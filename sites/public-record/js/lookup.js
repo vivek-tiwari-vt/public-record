@@ -35,7 +35,7 @@ const INDIVIDUALS = /arrestee|inmate|(^|[_ ])offender|defendant|decedent|contrib
 const TRAIT = /(?<!any|legal|one|other|school|verify)(^|[_ ])(age|sex|gender|race|ethnicity|dob|birth_?date)$/i;
 const WHERE = /addr|street|block|location|latitude|^(lat|x|point|geom\w*)$/i;
 const ANIMAL = /animal|breed|species/i;
-const PEOPLE_TITLE = /offender registry|sex offender|inmate|warrant(s|$)|wanted|missing person|jail booking/i;
+const PEOPLE_TITLE = /offender registry|sex offender|inmate|warrant(s|$)|wanted|missing person|jail booking|contributions? to|campaign contribution/i;
 
 /**
  * Tell whether a list seems to describe individual people.

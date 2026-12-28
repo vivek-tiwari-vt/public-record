@@ -231,6 +231,7 @@ test("a list of individual people is never offered or read", async () => {
   assert.ok(listsPeople("Log", [{ fieldName: "ar_nm", name: "Arrestee Name", dataTypeName: "text" }]));
   assert.ok(listsPeople("Cases", list("age", "race", "incident_street")));
   assert.ok(listsPeople("Contributions", list("contributor_city", "amount")));
+  assert.ok(listsPeople("Contributions to out-of-state political committees", list("address", "employer")));
   assert.ok(!listsPeople("Animal intakes", list("breed", "sex", "found_location")));
   assert.ok(!listsPeople("Jail totals", [{ fieldName: "inmate_count", name: "inmate_count", dataTypeName: "number" }]));
   assert.ok(!listsPeople("Streets", list("alias", "street_name")));
