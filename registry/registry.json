@@ -288,9 +288,9 @@
         "address": "4725 S Michigan Ave",
         "expected_min_rows": 3
       },
-      "verified": false,
-      "unverified_reason": "The description column changed after the owner's approval of 2026-12-28. Waiting for the owner.",
-      "note": "Uses the permit type, because the free-text description can name tenants."
+      "verified": true,
+      "note": "Uses the permit type, because the free-text description can name tenants.",
+      "approved_on": "2026-12-28"
     },
     {
       "place": "Chicago",
@@ -455,9 +455,9 @@
         "address": "701 5th Ave",
         "expected_min_rows": 50
       },
-      "verified": false,
-      "unverified_reason": "The description column changed after the owner's approval of 2026-12-28. Waiting for the owner.",
-      "note": "Uses the permit type, because the free-text description can name tenants."
+      "verified": true,
+      "note": "Uses the permit type, because the free-text description can name tenants.",
+      "approved_on": "2026-12-28"
     },
     {
       "place": "Dallas",

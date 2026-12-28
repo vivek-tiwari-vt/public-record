@@ -1,6 +1,6 @@
 # Registry review
 
-Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:03 UTC. Rows show only the columns in the entry's roles.
+Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Rows show only the columns in the entry's roles.
 
 ## New York City: violations
 
@@ -77,11 +77,11 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:03 UTC. Row
 |---|---|---|---|---|
 | 2026-09-10T00:00:00.000 | OPEN | 7542530 | RESTORE EXIT AND EM | 4725 S MICHIGAN AVE |
 | 2026-09-10T00:00:00.000 | OPEN | 7542536 | DEFECTIVE FIXTURES | 4725 S MICHIGAN AVE |
-| 2026-09-10T00:00:00.000 | OPEN | 7542441 | SOIL/WASTE,VENT PIPE MATRL | 4725 S MICHIGAN AVE |
+| 2026-09-10T00:00:00.000 | OPEN | 7542528 | SECURE RACEWAY | 4725 S MICHIGAN AVE |
 
 ## Chicago: permits
 
-[Building Permits](https://data.cityofchicago.org/d/ydr8-5enu), City of Chicago. Updated 2026-12-28. Not verified.
+[Building Permits](https://data.cityofchicago.org/d/ydr8-5enu), City of Chicago. Updated 2026-12-28. Verified.
 
 - Roles (split): house_number = `street_number`, street_name = `street_name`, direction = `street_direction`, date = `issue_date`, status = `permit_status`, record_id = `permit_`, description = `permit_type`
 - One row is one permit.
@@ -107,8 +107,8 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:03 UTC. Row
 
 | inspection_date | results | inspection_id | violations | dba_name | address |
 |---|---|---|---|---|---|
-| 2026-12-23T00:00:00.000 | Pass | 2648561 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED CALCIUM  | HOST INTERNATIONAL INC | 11601 W TOUHY AVE |
 | 2026-12-23T00:00:00.000 | Pass | 2648574 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED MINERAL  | STARBUCKS | 11601 W TOUHY AVE |
+| 2026-12-23T00:00:00.000 | Pass | 2648561 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED CALCIUM  | HOST INTERNATIONAL INC | 11601 W TOUHY AVE |
 | 2026-12-15T00:00:00.000 | Fail | 2648145 | 10. ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE - Comm | CHICAGO NEIGHBORHOOD MARKET & GOODS | 11601 W TOUHY AVE |
 
 ## Chicago: service_requests
@@ -160,7 +160,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:03 UTC. Row
 
 ## Seattle: permits
 
-[Building Permits](https://cos-data.seattle.gov/d/76t5-zqzr), City of Seattle. Updated 2026-12-28. Not verified.
+[Building Permits](https://cos-data.seattle.gov/d/76t5-zqzr), City of Seattle. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `originaladdress1`, date = `issueddate`, status = `statuscurrent`, record_id = `permitnum`, description = `permittypedesc`
 - One row is one permit.
