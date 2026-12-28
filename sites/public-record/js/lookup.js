@@ -1,0 +1,96 @@
+// Looks an address up in one dataset. Code builds every query from the registry's roles;
+// nothing a visitor or a model writes reaches Socrata except as an escaped value.
+import { addressColumns, addressFilter, addressLabel, areaOf, matchedFilter, parseAddress, pickMatches, typedArea } from "./address.js";
+
+const TIMEOUT_MS = 10000;
+const GROUP_LIMIT = 1000;
+// shortcut: rows come from the 100 most common spellings of an address, so the URL stays short, and
+// rows_complete says when there are more. Counts cover all. The most seen so far is 54.
+const SPELLING_LIMIT = 100;
+
+export class PortalError extends Error {}
+
+export async function getJson(url, timeout = TIMEOUT_MS) {
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
+  } catch (error) {
+    throw new PortalError(error.name === "TimeoutError" ? "The city's data portal did not answer in time." : "The city's data portal could not be reached.");
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw Object.assign(new PortalError(`The city's data portal answered with error ${response.status}.`), { status: response.status, code: body?.errorCode });
+  return body;
+}
+
+export const queryUrl = (entry, params) => `https://${entry.portal}/resource/${entry.dataset_id}.json?${new URLSearchParams(params)}`;
+
+/** The columns a row may show: the approved roles and nothing else, so no owner names. */
+export function shownColumns(roles) {
+  return [...new Set([roles.date, roles.status, roles.record_id, roles.description, roles.business, ...addressColumns(roles)].filter(Boolean))];
+}
+
+/**
+ * Count the records at an address and read the newest ones.
+ *
+ * :param entry: A registry entry.
+ * :param text: The address as typed.
+ * :param limit: How many rows to return, at most 20.
+ * :return: {ok: true, match, matched, total, open, by_status, rows, queries} or {ok: false, reason},
+ *   with choices or areas when the visitor must say which address they mean.
+ *   open is null when the dataset has no status that means open.
+ */
+export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
+  const { roles } = entry;
+  const address = parseAddress(text, entry.cities ?? [entry.place]);
+  if (!address) return { ok: false, reason: "Type a house number and a street name, such as 4725 S Michigan Ave." };
+  const columns = addressColumns(roles);
+  const groupBy = [...columns, roles.status].filter(Boolean).join(", ");
+  const countUrl = queryUrl(entry, { $select: `${groupBy}, count(*) as n`, $where: addressFilter(roles, address), $group: groupBy, $order: "n desc", $limit: GROUP_LIMIT });
+  const groups = await getJson(countUrl, timeout);
+  // The borough comes first, so a street in another borough never changes the match.
+  const area = roles.area ? typedArea(text, entry.areas) : "";
+  const picked = pickMatches(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, entry.cities ?? [entry.place]);
+  if (picked.kind === "several") return { ok: false, reason: `This could be more than one address: ${picked.choices.join("; ")}. Type the full one.`, choices: picked.choices };
+  const areas = roles.area ? [...new Set(picked.rows.map(row => areaOf(roles, row)).filter(Boolean))] : [];
+  if (areas.length > 1) return { ok: false, reason: `This address is in more than one area: ${areas.join(", ")}. Add the area after the address.`, areas };
+
+  const spellings = new Map();
+  const byStatus = new Map();
+  let total = 0;
+  for (const row of picked.rows) {
+    const key = JSON.stringify(columns.map(column => row[column]));
+    const spelling = spellings.get(key) ?? { row, label: addressLabel(roles, row), n: 0 };
+    spelling.n += Number(row.n);
+    spellings.set(key, spelling);
+    total += Number(row.n);
+    if (roles.status) byStatus.set(row[roles.status] ?? "(blank)", (byStatus.get(row[roles.status] ?? "(blank)") ?? 0) + Number(row.n));
+  }
+  const matched = [...spellings.values()].sort((a, b) => b.n - a.n);
+  // Spellings that differ only in spaces look the same to a visitor, so they show as one.
+  const labels = new Map();
+  for (const { label, n } of matched) labels.set(label, (labels.get(label) ?? 0) + n);
+  const openWords = new Set(entry.open_status_values.map(value => value.toUpperCase()));
+  const result = {
+    ok: true,
+    match: picked.kind,
+    matched: [...labels].map(([address, records]) => ({ address, records })),
+    total,
+    open: openWords.size ? [...byStatus].reduce((sum, [status, n]) => sum + (openWords.has(status.toUpperCase()) ? n : 0), 0) : null,
+    by_status: Object.fromEntries(byStatus),
+    // The portal cut the list, so the counts may be too low.
+    counts_complete: groups.length < GROUP_LIMIT,
+    rows_complete: matched.length <= SPELLING_LIMIT,
+    rows: [],
+    queries: [countUrl],
+  };
+  if (!total) return result;
+  const rowsUrl = queryUrl(entry, {
+    $select: shownColumns(roles).join(", "),
+    $where: matchedFilter(roles, matched.slice(0, SPELLING_LIMIT).map(({ row }) => row)),
+    ...(roles.date ? { $order: `${roles.date} DESC NULL LAST` } : {}),
+    $limit: Math.min(limit, 20),
+  });
+  result.queries.push(rowsUrl);
+  result.rows = await getJson(rowsUrl, timeout);
+  return result;
+}

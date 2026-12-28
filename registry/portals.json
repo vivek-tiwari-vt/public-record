@@ -1,0 +1,1928 @@
+{
+ "built": "2026-12-28",
+ "catalog_entries_read": 43149,
+ "catalog_read_completely": true,
+ "portals": [
+  {
+   "domain": "al-amcc.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "al-dcnr-harvests.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "albany.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "alpharetta.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "anokamn.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "atlanta.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 6
+  },
+  {
+   "domain": "bernalillocountynm.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "boulderco.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 4
+  },
+  {
+   "domain": "bridgeportct.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 4
+  },
+  {
+   "domain": "bronx.lehman.cuny.edu",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 352
+  },
+  {
+   "domain": "bythenumbers.sco.ca.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 101
+  },
+  {
+   "domain": "capecoral.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "carsoncity.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 19
+  },
+  {
+   "domain": "casagrandeaz.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 3
+  },
+  {
+   "domain": "celebratingcities.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 94
+  },
+  {
+   "domain": "citydata.mesaaz.gov",
+   "place": "Mesa",
+   "state": "AZ",
+   "aliases": [
+    "Mesa AZ",
+    "City of Mesa"
+   ],
+   "datasets": 305
+  },
+  {
+   "domain": "cityofchesapeake.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 15
+  },
+  {
+   "domain": "cityofcudahy.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "cityoffairfaxpd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 6
+  },
+  {
+   "domain": "cityoflaramie.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "cityofnampa.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 6
+  },
+  {
+   "domain": "cityofrockisland.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "cityoftulare.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "clatsop.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "collin-county-tx-ja.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 3
+  },
+  {
+   "domain": "columbiasc.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 11
+  },
+  {
+   "domain": "controllerdata.lacity.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 85
+  },
+  {
+   "domain": "conyersga.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "cookcounty.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 10
+  },
+  {
+   "domain": "corstat.coronaca.gov",
+   "place": "Corona",
+   "state": "CA",
+   "aliases": [
+    "Corona CA",
+    "City of Corona"
+   ],
+   "datasets": 91
+  },
+  {
+   "domain": "cos-data.seattle.gov",
+   "place": "Seattle",
+   "state": "WA",
+   "aliases": [
+    "Seattle WA",
+    "City of Seattle"
+   ],
+   "datasets": 148
+  },
+  {
+   "domain": "covid19.buffalony.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 21
+  },
+  {
+   "domain": "cthru.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 20
+  },
+  {
+   "domain": "cumberlandcounty.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "dashboard.plano.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 30
+  },
+  {
+   "domain": "data.auburnwa.gov",
+   "place": "Auburn",
+   "state": "WA",
+   "aliases": [
+    "Auburn WA",
+    "City of Auburn"
+   ],
+   "datasets": 31
+  },
+  {
+   "domain": "data.bayareametro.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1991
+  },
+  {
+   "domain": "data.bloomington.in.gov",
+   "place": "Bloomington",
+   "state": "IN",
+   "aliases": [
+    "Bloomington IN",
+    "City of Bloomington"
+   ],
+   "datasets": 203
+  },
+  {
+   "domain": "data.brla.gov",
+   "place": "Baton Rouge",
+   "state": "LA",
+   "aliases": [
+    "Baton Rouge LA",
+    "East Baton Rouge",
+    "East Baton Rouge Parish"
+   ],
+   "datasets": 240
+  },
+  {
+   "domain": "data.bts.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 153
+  },
+  {
+   "domain": "data.buffalony.gov",
+   "place": "Buffalo",
+   "state": "NY",
+   "aliases": [
+    "Buffalo NY",
+    "City of Buffalo"
+   ],
+   "datasets": 1
+  },
+  {
+   "domain": "data.calgary.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 416
+  },
+  {
+   "domain": "data.cambridgema.gov",
+   "place": "Cambridge",
+   "state": "MA",
+   "aliases": [
+    "Cambridge MA",
+    "City of Cambridge"
+   ],
+   "datasets": 294
+  },
+  {
+   "domain": "data.cdc.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1103
+  },
+  {
+   "domain": "data.cincinnati-oh.gov",
+   "place": "Cincinnati",
+   "state": "OH",
+   "aliases": [
+    "Cincinnati OH",
+    "City of Cincinnati"
+   ],
+   "datasets": 73
+  },
+  {
+   "domain": "data.cityofberkeley.info",
+   "place": "Berkeley",
+   "state": "CA",
+   "aliases": [
+    "Berkeley CA",
+    "City of Berkeley"
+   ],
+   "datasets": 44
+  },
+  {
+   "domain": "data.cityofchicago.org",
+   "place": "Chicago",
+   "state": "IL",
+   "aliases": [
+    "Chicago IL",
+    "City of Chicago"
+   ],
+   "datasets": 928
+  },
+  {
+   "domain": "data.cityofgainesville.org",
+   "place": "Gainesville",
+   "state": "FL",
+   "aliases": [
+    "Gainesville FL",
+    "City of Gainesville"
+   ],
+   "datasets": 86
+  },
+  {
+   "domain": "data.cityofnewyork.us",
+   "place": "New York City",
+   "state": "NY",
+   "aliases": [
+    "NYC",
+    "New York",
+    "New York NY",
+    "Manhattan",
+    "Brooklyn",
+    "Queens",
+    "Bronx",
+    "The Bronx",
+    "Staten Island"
+   ],
+   "datasets": 2427
+  },
+  {
+   "domain": "data.cityoforlando.net",
+   "place": "Orlando",
+   "state": "FL",
+   "aliases": [
+    "Orlando FL",
+    "City of Orlando"
+   ],
+   "datasets": 27
+  },
+  {
+   "domain": "data.colorado.gov",
+   "place": "State of Colorado",
+   "state": "CO",
+   "aliases": [
+    "State of Colorado CO",
+    "Colorado"
+   ],
+   "datasets": 640
+  },
+  {
+   "domain": "data.coloradosprings.gov",
+   "place": "Colorado Springs",
+   "state": "CO",
+   "aliases": [
+    "Colorado Springs CO",
+    "City of Colorado Springs"
+   ],
+   "datasets": 6
+  },
+  {
+   "domain": "data.countyofriverside.us",
+   "place": "Riverside County",
+   "state": "CA",
+   "aliases": [
+    "Riverside County CA"
+   ],
+   "datasets": 28
+  },
+  {
+   "domain": "data.cstx.gov",
+   "place": "College Station",
+   "state": "TX",
+   "aliases": [
+    "College Station TX",
+    "City of College Station"
+   ],
+   "datasets": 20
+  },
+  {
+   "domain": "data.ct.gov",
+   "place": "State of Connecticut",
+   "state": "CT",
+   "aliases": [
+    "State of Connecticut CT",
+    "Connecticut"
+   ],
+   "datasets": 593
+  },
+  {
+   "domain": "data.datacenterresearch.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 45
+  },
+  {
+   "domain": "data.delaware.gov",
+   "place": "State of Delaware",
+   "state": "DE",
+   "aliases": [
+    "State of Delaware DE",
+    "Delaware"
+   ],
+   "datasets": 183
+  },
+  {
+   "domain": "data.dumfriesva.gov",
+   "place": "Dumfries",
+   "state": "VA",
+   "aliases": [
+    "Dumfries VA",
+    "City of Dumfries"
+   ],
+   "datasets": 39
+  },
+  {
+   "domain": "data.edmonton.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1429
+  },
+  {
+   "domain": "data.energystar.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 53
+  },
+  {
+   "domain": "data.everettwa.gov",
+   "place": "Everett",
+   "state": "WA",
+   "aliases": [
+    "Everett WA",
+    "City of Everett"
+   ],
+   "datasets": 122
+  },
+  {
+   "domain": "data.fortworthtexas.gov",
+   "place": "Fort Worth",
+   "state": "TX",
+   "aliases": [
+    "Fort Worth TX",
+    "City of Fort Worth"
+   ],
+   "datasets": 10
+  },
+  {
+   "domain": "data.framinghamma.gov",
+   "place": "Framingham",
+   "state": "MA",
+   "aliases": [
+    "Framingham MA",
+    "City of Framingham"
+   ],
+   "datasets": 25
+  },
+  {
+   "domain": "data.fultoncountyga.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 18
+  },
+  {
+   "domain": "data.honolulu.gov",
+   "place": "Honolulu",
+   "state": "HI",
+   "aliases": [
+    "Honolulu HI",
+    "City of Honolulu"
+   ],
+   "datasets": 46
+  },
+  {
+   "domain": "data.kcmo.org",
+   "place": "Kansas City",
+   "state": "MO",
+   "aliases": [
+    "Kansas City MO",
+    "KCMO",
+    "Kansas City Missouri"
+   ],
+   "datasets": 193
+  },
+  {
+   "domain": "data.kingcounty.gov",
+   "place": "King County",
+   "state": "WA",
+   "aliases": [
+    "King County WA"
+   ],
+   "datasets": 266
+  },
+  {
+   "domain": "data.lacity.org",
+   "place": "Los Angeles",
+   "state": "CA",
+   "aliases": [
+    "LA",
+    "Los Angeles CA",
+    "City of Los Angeles"
+   ],
+   "datasets": 361
+  },
+  {
+   "domain": "data.macoupincountyil.gov",
+   "place": "Macoupin County",
+   "state": "IL",
+   "aliases": [
+    "Macoupin County IL"
+   ],
+   "datasets": 46
+  },
+  {
+   "domain": "data.marincounty.gov",
+   "place": "Marin County",
+   "state": "CA",
+   "aliases": [
+    "Marin County CA"
+   ],
+   "datasets": 40
+  },
+  {
+   "domain": "data.mesaaz.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 18
+  },
+  {
+   "domain": "data.miamigov.com",
+   "place": "Miami",
+   "state": "FL",
+   "aliases": [
+    "Miami FL",
+    "City of Miami"
+   ],
+   "datasets": 12
+  },
+  {
+   "domain": "data.mmcp.ms.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 29
+  },
+  {
+   "domain": "data.mo.gov",
+   "place": "State of Missouri",
+   "state": "MO",
+   "aliases": [
+    "State of Missouri MO",
+    "Missouri"
+   ],
+   "datasets": 262
+  },
+  {
+   "domain": "data.modestogov.com",
+   "place": "Modesto",
+   "state": "CA",
+   "aliases": [
+    "Modesto CA",
+    "City of Modesto"
+   ],
+   "datasets": 30
+  },
+  {
+   "domain": "data.montgomerycountymd.gov",
+   "place": "Montgomery County",
+   "state": "MD",
+   "aliases": [
+    "Montgomery County MD",
+    "Montgomery County Maryland",
+    "Bethesda",
+    "Silver Spring"
+   ],
+   "datasets": 477
+  },
+  {
+   "domain": "data.montgomeryschoolsmd.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 47
+  },
+  {
+   "domain": "data.napacounty.gov",
+   "place": "Napa County",
+   "state": "CA",
+   "aliases": [
+    "Napa County CA"
+   ],
+   "datasets": 82
+  },
+  {
+   "domain": "data.nhitc.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "data.nj.gov",
+   "place": "State of New Jersey",
+   "state": "NJ",
+   "aliases": [
+    "State of New Jersey NJ",
+    "New Jersey"
+   ],
+   "datasets": 116
+  },
+  {
+   "domain": "data.nola.gov",
+   "place": "New Orleans",
+   "state": "LA",
+   "aliases": [
+    "NOLA",
+    "New Orleans LA",
+    "Orleans Parish"
+   ],
+   "datasets": 210
+  },
+  {
+   "domain": "data.norfolk.gov",
+   "place": "Norfolk",
+   "state": "VA",
+   "aliases": [
+    "Norfolk VA",
+    "City of Norfolk"
+   ],
+   "datasets": 104
+  },
+  {
+   "domain": "data.novascotia.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 711
+  },
+  {
+   "domain": "data.ny.gov",
+   "place": "New York State",
+   "state": "NY",
+   "aliases": [
+    "New York State NY",
+    "State of New York",
+    "NY State"
+   ],
+   "datasets": 1039
+  },
+  {
+   "domain": "data.oaklandca.gov",
+   "place": "Oakland",
+   "state": "CA",
+   "aliases": [
+    "Oakland CA",
+    "City of Oakland"
+   ],
+   "datasets": 313
+  },
+  {
+   "domain": "data.oce.pr.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 9
+  },
+  {
+   "domain": "data.ohiocourtofclaims.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 10
+  },
+  {
+   "domain": "data.orcities.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 52
+  },
+  {
+   "domain": "data.oregon.gov",
+   "place": "State of Oregon",
+   "state": "OR",
+   "aliases": [
+    "State of Oregon OR",
+    "Oregon"
+   ],
+   "datasets": 541
+  },
+  {
+   "domain": "data.oxnard.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "data.pa.gov",
+   "place": "State of Pennsylvania",
+   "state": "PA",
+   "aliases": [
+    "State of Pennsylvania PA",
+    "Pennsylvania"
+   ],
+   "datasets": 364
+  },
+  {
+   "domain": "data.permits.performance.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "data.princegeorgescountymd.gov",
+   "place": "Prince George's County",
+   "state": "MD",
+   "aliases": [
+    "Prince George's County MD",
+    "Prince Georges County"
+   ],
+   "datasets": 139
+  },
+  {
+   "domain": "data.providenceri.gov",
+   "place": "Providence",
+   "state": "RI",
+   "aliases": [
+    "Providence RI",
+    "City of Providence"
+   ],
+   "datasets": 122
+  },
+  {
+   "domain": "data.ramseycountymn.gov",
+   "place": "Ramsey County",
+   "state": "MN",
+   "aliases": [
+    "Ramsey County MN"
+   ],
+   "datasets": 385
+  },
+  {
+   "domain": "data.readingpa.gov",
+   "place": "Reading",
+   "state": "PA",
+   "aliases": [
+    "Reading PA",
+    "City of Reading"
+   ],
+   "datasets": 19
+  },
+  {
+   "domain": "data.roseville.ca.us",
+   "place": "Roseville",
+   "state": "CA",
+   "aliases": [
+    "Roseville CA",
+    "City of Roseville"
+   ],
+   "datasets": 60
+  },
+  {
+   "domain": "data.rva.gov",
+   "place": "Richmond",
+   "state": "VA",
+   "aliases": [
+    "Richmond VA",
+    "City of Richmond"
+   ],
+   "datasets": 33
+  },
+  {
+   "domain": "data.sandiegocounty.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "data.sccgov.org",
+   "place": "Santa Clara County",
+   "state": "CA",
+   "aliases": [
+    "Santa Clara County CA"
+   ],
+   "datasets": 131
+  },
+  {
+   "domain": "data.sf.gov",
+   "place": "San Francisco",
+   "state": "CA",
+   "aliases": [
+    "San Francisco CA",
+    "City of San Francisco",
+    "SF"
+   ],
+   "datasets": 4
+  },
+  {
+   "domain": "data.smcgov.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 45
+  },
+  {
+   "domain": "data.somervillema.gov",
+   "place": "Somerville",
+   "state": "MA",
+   "aliases": [
+    "Somerville MA",
+    "City of Somerville"
+   ],
+   "datasets": 36
+  },
+  {
+   "domain": "data.sonomacounty.ca.gov",
+   "place": "Sonoma County",
+   "state": "CA",
+   "aliases": [
+    "Sonoma County CA"
+   ],
+   "datasets": 24
+  },
+  {
+   "domain": "data.sustainablesm.org",
+   "place": "Santa Monica",
+   "state": "CA",
+   "aliases": [
+    "Santa Monica CA",
+    "City of Santa Monica"
+   ],
+   "datasets": 134
+  },
+  {
+   "domain": "data.texas.gov",
+   "place": "State of Texas",
+   "state": "TX",
+   "aliases": [
+    "State of Texas TX",
+    "Texas"
+   ],
+   "datasets": 819
+  },
+  {
+   "domain": "data.tompsc.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 13
+  },
+  {
+   "domain": "data.transportation.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "data.urbanaillinois.us",
+   "place": "Urbana",
+   "state": "IL",
+   "aliases": [
+    "Urbana IL",
+    "City of Urbana"
+   ],
+   "datasets": 15
+  },
+  {
+   "domain": "data.vermont.gov",
+   "place": "State of Vermont",
+   "state": "VT",
+   "aliases": [
+    "State of Vermont VT",
+    "Vermont"
+   ],
+   "datasets": 175
+  },
+  {
+   "domain": "data.wa.gov",
+   "place": "Washington State",
+   "state": "WA",
+   "aliases": [
+    "Washington State WA",
+    "State of Washington"
+   ],
+   "datasets": 1085
+  },
+  {
+   "domain": "data.waterpointdata.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 15
+  },
+  {
+   "domain": "data.wcad.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 84
+  },
+  {
+   "domain": "data.weho.org",
+   "place": "West Hollywood",
+   "state": "CA",
+   "aliases": [
+    "West Hollywood CA",
+    "City of West Hollywood"
+   ],
+   "datasets": 38
+  },
+  {
+   "domain": "data.winnipeg.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 238
+  },
+  {
+   "domain": "dataacademy.maryland.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "datacatalog.cookcountyil.gov",
+   "place": "Cook County",
+   "state": "IL",
+   "aliases": [
+    "Cook County IL"
+   ],
+   "datasets": 526
+  },
+  {
+   "domain": "datadiscovery.nlm.nih.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 25
+  },
+  {
+   "domain": "datahub.austintexas.gov",
+   "place": "Austin",
+   "state": "TX",
+   "aliases": [
+    "Austin TX",
+    "City of Austin"
+   ],
+   "datasets": 669
+  },
+  {
+   "domain": "datahub.smcgov.org",
+   "place": "San Mateo County",
+   "state": "CA",
+   "aliases": [
+    "San Mateo County CA"
+   ],
+   "datasets": 443
+  },
+  {
+   "domain": "datahub.transportation.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 472
+  },
+  {
+   "domain": "datahub.usac.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 32
+  },
+  {
+   "domain": "datainsights.encinitasca.gov",
+   "place": "Encinitas",
+   "state": "CA",
+   "aliases": [
+    "Encinitas CA",
+    "City of Encinitas"
+   ],
+   "datasets": 78
+  },
+  {
+   "domain": "datamgmt.nassaucountyny.gov",
+   "place": "Nassau County",
+   "state": "NY",
+   "aliases": [
+    "Nassau County NY"
+   ],
+   "datasets": 17
+  },
+  {
+   "domain": "dcsheriff.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "dedhamma.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "douglasco.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 4
+  },
+  {
+   "domain": "dubuque.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 3
+  },
+  {
+   "domain": "edinamn-pd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "edinburgtx.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "edmondok.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 10
+  },
+  {
+   "domain": "educationtocareer.data.mass.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 105
+  },
+  {
+   "domain": "elkhartcountyin.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "erieco.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "fiscalfocus.pittsburghpa.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 15
+  },
+  {
+   "domain": "flaglercofl.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "fortlauderdale.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 25
+  },
+  {
+   "domain": "fusioncenter.nhit.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 112
+  },
+  {
+   "domain": "gnb.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 337
+  },
+  {
+   "domain": "goochlandva.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 8
+  },
+  {
+   "domain": "grandjunctionco.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 7
+  },
+  {
+   "domain": "grovecityohpd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 4
+  },
+  {
+   "domain": "health.data.ny.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 326
+  },
+  {
+   "domain": "healthdata.nj.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 134
+  },
+  {
+   "domain": "healthdata.tn.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 296
+  },
+  {
+   "domain": "henrycoga.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 9
+  },
+  {
+   "domain": "hickorync.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "hicscdata.hawaii.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 16
+  },
+  {
+   "domain": "hidot-contracts.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "highlandsranch.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 4
+  },
+  {
+   "domain": "highways.hidot.hawaii.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 311
+  },
+  {
+   "domain": "humboldtgov.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 16
+  },
+  {
+   "domain": "illinois-edp.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 297
+  },
+  {
+   "domain": "impact.stlouisco.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 77
+  },
+  {
+   "domain": "indio.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "insights.cincinnati-oh.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "iop.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "janesville.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 42
+  },
+  {
+   "domain": "jerseyvillagetx.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "johnstonia.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "kirklandwa-scgc.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "kirklandwa.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "lacoso.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 8
+  },
+  {
+   "domain": "laramiecounty.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "metroairports.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 6
+  },
+  {
+   "domain": "mi-treasury.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 31
+  },
+  {
+   "domain": "mischooldata.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 29
+  },
+  {
+   "domain": "moreno-valley.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "newcastle.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "nih-ncats.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 3
+  },
+  {
+   "domain": "nnps-odp.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "nvof-open.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 11
+  },
+  {
+   "domain": "nyc-scgc.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 7
+  },
+  {
+   "domain": "olmsteadcountymn.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "open.piercecountywa.gov",
+   "place": "Pierce County",
+   "state": "WA",
+   "aliases": [
+    "Pierce County WA"
+   ],
+   "datasets": 9
+  },
+  {
+   "domain": "opendata-augusta.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "opendata.cityofmesquite.com",
+   "place": "Mesquite",
+   "state": "TX",
+   "aliases": [
+    "Mesquite TX",
+    "City of Mesquite"
+   ],
+   "datasets": 2
+  },
+  {
+   "domain": "opendata.clermontauditor.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "opendata.fcc.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 56
+  },
+  {
+   "domain": "opendata.fcgov.com",
+   "place": "Fort Collins",
+   "state": "CO",
+   "aliases": [
+    "Fort Collins CO",
+    "City of Fort Collins"
+   ],
+   "datasets": 80
+  },
+  {
+   "domain": "opendata.howardcountymd.gov",
+   "place": "Howard County",
+   "state": "MD",
+   "aliases": [
+    "Howard County MD"
+   ],
+   "datasets": 125
+  },
+  {
+   "domain": "opendata.maryland.gov",
+   "place": "State of Maryland",
+   "state": "MD",
+   "aliases": [
+    "State of Maryland MD",
+    "Maryland"
+   ],
+   "datasets": 1517
+  },
+  {
+   "domain": "openinformation.novascotia.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "openperformance.edmonton.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 9
+  },
+  {
+   "domain": "orlandofl.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 9
+  },
+  {
+   "domain": "parkeronline.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "parksreporting.parks.ca.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "performance.austintexas.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "performance.ci.janesville.wi.us",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 73
+  },
+  {
+   "domain": "performance.cityofcamas.us",
+   "place": "Camas",
+   "state": "WA",
+   "aliases": [
+    "Camas WA",
+    "City of Camas"
+   ],
+   "datasets": 64
+  },
+  {
+   "domain": "performance.cityofdavenportiowa.com",
+   "place": "Davenport",
+   "state": "IA",
+   "aliases": [
+    "Davenport IA",
+    "City of Davenport"
+   ],
+   "datasets": 82
+  },
+  {
+   "domain": "performance.cityofrc.us",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 35
+  },
+  {
+   "domain": "performance.cookcountyil.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 12
+  },
+  {
+   "domain": "performance.franklintn.gov",
+   "place": "Franklin",
+   "state": "TN",
+   "aliases": [
+    "Franklin TN",
+    "City of Franklin"
+   ],
+   "datasets": 27
+  },
+  {
+   "domain": "performance.fultoncountyga.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 78
+  },
+  {
+   "domain": "performance.princegeorgescountymd.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 263
+  },
+  {
+   "domain": "performance.providenceri.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 26
+  },
+  {
+   "domain": "performance.seattle.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 932
+  },
+  {
+   "domain": "performance.smcgov.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 901
+  },
+  {
+   "domain": "perrycounty.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "pinellasparkpd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 8
+  },
+  {
+   "domain": "pleasantonpd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "plymouth-ma.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "policedata.coloradosprings.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 11
+  },
+  {
+   "domain": "policeview.johnscreekga.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 11
+  },
+  {
+   "domain": "prospertx.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "ptsd-va.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 17
+  },
+  {
+   "domain": "ranchocordovaca.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 6
+  },
+  {
+   "domain": "readingpa.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "rosevillepd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 8
+  },
+  {
+   "domain": "rrps.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 4
+  },
+  {
+   "domain": "sharefulton.fultoncountyga.gov",
+   "place": "Fulton County",
+   "state": "GA",
+   "aliases": [
+    "Fulton County GA"
+   ],
+   "datasets": 239
+  },
+  {
+   "domain": "shawneesheriff.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 18
+  },
+  {
+   "domain": "siouxfalls.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 17
+  },
+  {
+   "domain": "slo-co.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 6
+  },
+  {
+   "domain": "soquelcreekwdca.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "southfultonga.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "stat.montgomerycountymd.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 434
+  },
+  {
+   "domain": "stateofalaska.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 34
+  },
+  {
+   "domain": "stutsman.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 13
+  },
+  {
+   "domain": "summitcountyoh.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "townofpalmbeach-epl.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "transparencyarchive.michigan.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 56
+  },
+  {
+   "domain": "trca-epl.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "txcourts-reporting.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "unioncityhi-reporting.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "usc.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 160
+  },
+  {
+   "domain": "va-cca.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "vtmbl-reporting.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "wacotexas.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 3
+  },
+  {
+   "domain": "washoe.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 3
+  },
+  {
+   "domain": "weho.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 2
+  },
+  {
+   "domain": "weslacotx.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "westpalmbeach.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 5
+  },
+  {
+   "domain": "wicomicocountymd.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "wv-omc.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 1
+  },
+  {
+   "domain": "www.dallasopendata.com",
+   "place": "Dallas",
+   "state": "TX",
+   "aliases": [
+    "Dallas TX",
+    "City of Dallas"
+   ],
+   "datasets": 342
+  },
+  {
+   "domain": "www.data.act.gov.au",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 382
+  },
+  {
+   "domain": "www.datahub.va.gov",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 529
+  },
+  {
+   "domain": "www.datos.gov.co",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 8505
+  },
+  {
+   "domain": "www.thedatazone.ca",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 21
+  },
+  {
+   "domain": "www.transparentrichmond.org",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 142
+  },
+  {
+   "domain": "yumaaz.data.socrata.com",
+   "place": null,
+   "state": null,
+   "aliases": [],
+   "datasets": 9
+  }
+ ]
+}
