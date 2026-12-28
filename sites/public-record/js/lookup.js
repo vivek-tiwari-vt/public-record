@@ -11,7 +11,13 @@ const SPELLING_LIMIT = 100;
 export class PortalError extends Error {}
 
 // Columns that can hold a person's name, contact details or license plate are never read or shown.
-const PERSON = /owner|landlord|tenant|applicant|occupant|lessee|complainant|respondent|contact|phone|e_?mail|first_?name|last_?name|(^|[_ ])plate/i;
+// A word list cannot catch every column, so the page promises only to hide columns with these labels.
+const PERSON = new RegExp([
+  "owner|landlord|tenant|applicant|occupant|less[eo][er]|leaseholder|renter|resident(?!ial)|grant[eo][er]|taxpayer|licensee|employee|contractor|inspector|officer",
+  "complainant|respondent|defendant|plaintiff|victim|suspect|arrestee|driver|patient|student|voter|donor|payee|signature",
+  "contact|phone|fax|e_?mail|mailing|(first|last|full|middle|maiden|party|person)[_ ]?name|date_of_birth|birth_?date",
+  "(^|[_ ])(cell|dob|ssn|vin|plate|agent)($|[_ ])|(licen[sc]e|tag|plate)[_ ]?(plate|number|no)|^names?$",
+].join("|"), "i");
 export const namesPerson = column => PERSON.test(column);
 
 export async function getJson(url, timeout = TIMEOUT_MS) {
@@ -21,8 +27,12 @@ export async function getJson(url, timeout = TIMEOUT_MS) {
   } catch (error) {
     throw new PortalError(error.name === "TimeoutError" ? "The city's data portal did not answer in time." : "The city's data portal could not be reached.");
   }
-  const body = await response.json().catch(() => null);
+  const body = await response.json().catch(error => {
+    if (error.name === "TimeoutError") throw new PortalError("The city's data portal did not answer in time.");
+    return null;
+  });
   if (!response.ok) throw Object.assign(new PortalError(`The city's data portal answered with error ${response.status}.`), { status: response.status, code: body?.errorCode });
+  if (body === null) throw new PortalError("The city's data portal sent an answer this site cannot read.");
   return body;
 }
 
@@ -67,7 +77,7 @@ export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
     spelling.n += Number(row.n);
     spellings.set(key, spelling);
     total += Number(row.n);
-    if (roles.status) byStatus.set(row[roles.status] ?? "(blank)", (byStatus.get(row[roles.status] ?? "(blank)") ?? 0) + Number(row.n));
+    if (roles.status) byStatus.set(row[roles.status] || "(blank)", (byStatus.get(row[roles.status] || "(blank)") ?? 0) + Number(row.n));
   }
   const matched = [...spellings.values()].sort((a, b) => b.n - a.n);
   // Spellings that differ only in spaces look the same to a visitor, so they show as one.

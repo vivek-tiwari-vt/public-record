@@ -106,17 +106,20 @@ function showAnswer(result, asked) {
       source(dataset, result.queries, change));
     return;
   }
-  const open = result.open === null || !OPEN_WORDS[topic] ? "" : ` ${result.open ? number(result.open) : "None"} ${result.open === 1 ? "is" : "are"} ${OPEN_WORDS[topic]}.`;
+  // "None are open" would be a guess when some records have no status.
+  const unsure = result.open === null || !OPEN_WORDS[topic] || (!result.open && result.by_status["(blank)"]);
+  const open = unsure ? "" : ` ${result.open ? number(result.open) : "None"} ${result.open === 1 ? "is" : "are"} ${OPEN_WORDS[topic]}.`;
   const openWords = new Set(result.open === null ? [] : Object.keys(result.by_status).filter(status => result.open_statuses?.includes(status.toUpperCase())));
   const statuses = Object.entries(result.by_status).sort((a, b) => b[1] - a[1]);
   const columns = [[roles.date, "Date"], [roles.status, topic === "food_inspections" ? "Result or grade" : "Status"], [roles.description, "What it says"], [roles.business, "Business"], [roles.record_id, "Record number"]].filter(([name]) => name);
-  const several = result.matched.length > 1;
+  const several = result.spellings > 1;
+  const rest = result.spellings - result.matched.length;
   show(region,
     el("h2", {}, `${place} has ${records(total)} at ${where}.${open}`),
     el("p", { className: "lead" }, `These are ${label}. One record is one ${result.one_record_is}.`),
     statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
     notes(result.warnings),
-    several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.matched.length} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "))) : null,
+    several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.spellings} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "), rest ? `, and ${rest} more` : "")) : null,
     table(total > result.rows.length ? `The newest ${result.rows.length} of ${number(total)}` : "Every record, newest first", columns, result.rows),
     source(dataset, result.queries, change));
 }
@@ -166,7 +169,10 @@ async function choose(dataset) {
   chosen.add(keyOf(dataset.portal, dataset.dataset_id));
   const region = $("#picked");
   show(region, el("p", {}, `Reading the columns of ${dataset.name}.`));
-  const described = await describeDataset(dataset);
+  const described = await describeDataset(dataset, wasChosen).catch(error => {
+    console.error(error);
+    return { ok: false, reason: "Something went wrong on this page. Reload it and try again." };
+  });
   if (!described.ok) {
     show(region, el("p", { className: "note bad" }, described.reason));
     return;

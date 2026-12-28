@@ -25,6 +25,7 @@ const MAX_ROWS = 20;
 const MAX_COLUMNS = 12;
 const MAX_TEXT = 300;
 const MAX_BYTES = 60000;
+const MAX_SPELLINGS = 20;
 const STATES = Object.fromEntries("AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming".split(",").map(state => [state.slice(3).toUpperCase(), state.slice(0, 2)]));
 
 const covered = portalData.portals.filter(portal => portal.place);
@@ -84,7 +85,18 @@ function card(portal, id, view, entry) {
   };
 }
 
-const readView = (portal, id) => getJson(`https://${portal}/api/views/${id}.json`);
+async function readView(portal, id) {
+  const view = await getJson(`https://${portal}/api/views/${id}.json`);
+  if (!Array.isArray(view.columns)) throw new PortalError("The city's data portal did not describe this dataset.");
+  return view;
+}
+
+/** What a visitor must know about an approved dataset before reading its records. */
+const cautions = ({ caution, roles }) => [
+  caution,
+  roles.status ? null : "This list does not say whether a record is open or closed.",
+  roles.record_id ? null : "This list has no record numbers.",
+].filter(Boolean);
 
 function ageWarning(updated) {
   const age = Math.floor((Date.now() - Date.parse(updated)) / DAY);
@@ -115,7 +127,8 @@ function fit(result) {
 /**
  * Search one portal's catalog, in the catalog's own order, for current official datasets.
  *
- * :return: Up to five candidates, none of them verified.
+ * :return: {datasets, checked}: up to five candidates, none of them verified, and the
+ *   approved entry the search found, if any.
  */
 async function searchCatalog(portal, topic, keywords) {
   const words = keywords || TOPICS[topic].search;
@@ -124,11 +137,12 @@ async function searchCatalog(portal, topic, keywords) {
   try {
     found = (await getJson(url)).results;
   } catch (error) {
-    if (error.status === 404) return [];
+    if (error.status === 404) return { datasets: [] };
     throw error;
   }
   const parts = plain(words).split(" ").filter(word => word.length > 2 && !/^(THE|AND|FOR|DATA|CITY|ALL)$/.test(word)).map(word => word.replace(/S$/, ""));
-  return found.filter(({ resource, metadata, classification }) => {
+  const checked = found?.map(({ resource, metadata }) => approvedDataset(metadata.domain, resource.id)).find(Boolean);
+  const datasets = (found ?? []).filter(({ resource, metadata, classification }) => {
     const text = [resource.name, resource.description, ...(classification?.domain_tags ?? []), ...(classification?.tags ?? [])].join(" ");
     // A description can mention violations in passing, so a known topic must be in the name.
     const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : TOPICS[topic].about.test(resource.name);
@@ -145,6 +159,7 @@ async function searchCatalog(portal, topic, keywords) {
     updated: day(resource.data_updated_at),
     verified: false,
   }));
+  return { datasets, checked };
 }
 
 /** Find the approved dataset for a place and topic, or up to five candidates. */
@@ -157,33 +172,45 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
     return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset.updated) };
   }
   if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
-  const datasets = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
+  const { datasets, checked } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
+  if (!datasets.length && checked) return refuse(`The only match is ${checked.name}, which this site has already checked. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.`, { checked_topic: checked.topic });
   if (!datasets.length) return refuse(`${portal.place}'s portal has no current dataset for that.`, { portal_url: `https://${portal.domain}` });
   return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used."] };
 });
 
-const usable = column => !namesPerson(`${column.fieldName} ${column.name}`) && !column.fieldName.startsWith(":");
+// An approved dataset gives its approved columns and nothing else: the others can name people.
+const usableColumns = (view, entry) => {
+  const shown = entry && new Set(shownColumns(entry.roles));
+  return view.columns.filter(({ fieldName, name }) => (shown ? shown.has(fieldName) : !namesPerson(fieldName) && !namesPerson(name) && !fieldName.startsWith(":")));
+};
 
 /** Accept only a portal from the list and an ID in Socrata's form. */
 function datasetProblem({ portal, dataset_id: id }) {
-  if (!portalData.portals.some(({ domain }) => domain === portal)) return "This site does not know that portal. Use the portal and dataset_id that find_datasets returned.";
+  if (!covered.some(({ domain }) => domain === portal)) return "This site does not know that portal. Use the portal and dataset_id that find_datasets returned.";
   return /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(id) ? null : "That is not a dataset ID. Use the dataset_id that find_datasets returned.";
 }
 
-/** List a dataset's columns and their most common values. */
-export const describeDataset = ({ portal, dataset_id: id }) => answering(async () => {
+/**
+ * List a dataset's columns. Their common values are real record values, so an unchecked
+ * dataset gives them only after the visitor chose it.
+ */
+export const describeDataset = ({ portal, dataset_id: id }, isChosen = () => false) => answering(async () => {
   const problem = datasetProblem({ portal, dataset_id: id });
   if (problem) return refuse(problem);
   const view = await readView(portal, id);
-  const dataset = card(portal, id, view, approvedDataset(portal, id));
-  const columns = view.columns.filter(usable).slice(0, 60).map(column => ({
+  const entry = approvedDataset(portal, id);
+  const dataset = card(portal, id, view, entry);
+  const readable = Boolean(entry) || isChosen(portal, id);
+  const columns = usableColumns(view, entry).slice(0, 60).map(column => ({
     column: column.fieldName,
     type: column.dataTypeName,
     ...(column.description ? { about: short(column.description, 120) } : {}),
     // Free text can name people, so only short repeated values are listed.
-    common_values: (column.cachedContents?.top ?? []).filter(({ item, count }) => typeof item === "string" && item.length <= 40 && Number(count) > 20).slice(0, 8).map(({ item }) => item),
+    common_values: !readable ? [] : (column.cachedContents?.top ?? []).filter(({ item, count }) => typeof item === "string" && item.length <= 40 && Number(count) > 20).slice(0, 8).map(({ item }) => item),
   }));
-  return { ok: true, dataset, verified: dataset.verified, columns, warnings: ageWarning(dataset.updated) };
+  const warnings = [...ageWarning(dataset.updated), ...(entry ? cautions(entry) : [])];
+  if (!readable) warnings.push("Nobody has checked this dataset for this site. The visitor must choose it before any record or value is read.");
+  return { ok: true, dataset, verified: dataset.verified, columns, warnings };
 });
 
 /** Count and list the records at one address, in an approved dataset only. */
@@ -206,12 +233,13 @@ export const lookUp = ({ place, topic, address }) => answering(async () => {
   const found = await lookupAddress(entry, typed, { limit: MAX_ROWS });
   const dataset = card(entry.portal, entry.dataset_id, view, entry);
   if (!found.ok) return { ...found, dataset };
-  const warnings = ageWarning(dataset.updated);
+  const warnings = [...ageWarning(dataset.updated), ...cautions(entry)];
+  if (found.open !== null && found.by_status["(blank)"]) warnings.push(`${found.by_status["(blank)"]} of these records have no status, so the open count may be too low.`);
   if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only.");
   if (found.match === "close") warnings.push("The typed address was not complete, so check that the matched address is the right one.");
   if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
   if (!found.rows_complete) warnings.push("The newest records come from the most common spellings of this address only.");
-  return { ...found, place: entry.place, topic, one_record_is: entry.row_is, verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
+  return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
 });
 
 const escaped = value => `'${String(value).replaceAll("'", "''")}'`;
@@ -221,9 +249,10 @@ const COMPARE = { eq: "=", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 function condition(column, op, value) {
   const { fieldName: name, dataTypeName: type } = column;
   if (type === "text") {
-    // "%" is a wildcard; "_" matches it and any other single letter.
-    const text = String(value).toUpperCase().replaceAll("%", "_");
-    if (op === "eq") return { where: `upper(${name}) = ${escaped(String(value).toUpperCase())}` };
+    const text = String(value).toUpperCase();
+    if (op === "eq") return { where: `upper(${name}) = ${escaped(text)}` };
+    // In a portal's text search, "%" and "_" match anything, so the count would be wrong.
+    if (/[%_]/.test(text) || !/[\p{L}\p{N}]/u.test(text)) return { reason: "Search for a word or number, without the signs % and _." };
     if (op === "contains") return { where: `upper(${name}) like ${escaped(`%${text}%`)}` };
     if (op === "starts_with") return { where: `upper(${name}) like ${escaped(`${text}%`)}` };
     return { reason: `${name} holds text, so use eq, contains or starts_with.` };
@@ -255,12 +284,12 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   if (!entry && !isChosen(portal, id)) return refuse("Nobody has checked this dataset for this site, and the visitor has not chosen it. Nothing was read. The visitor must choose it on the Public Record page first.", { needs_choice: true, verified: false });
   if (!filters?.length) return refuse("Give at least one filter. This site never reads a whole dataset.");
   const view = await readView(portal, id);
-  const columns = view.columns.filter(column => usable(column) && SHOWN_TYPES.has(column.dataTypeName));
+  const columns = usableColumns(view, entry).filter(column => SHOWN_TYPES.has(column.dataTypeName));
   const byName = new Map(columns.map(column => [column.fieldName, column]));
   const valid = { valid_columns: [...byName.keys()].slice(0, 60) };
   for (const name of [...filters.map(filter => filter.column), ...(orderBy ? [orderBy] : [])]) {
     if (namesPerson(name)) return refuse(`${short(name, 60)} can hold a person's name or contact details, so this site does not use it.`, valid);
-    if (!byName.has(name)) return refuse(`This dataset has no usable column named ${short(name, 60)}.`, valid);
+    if (!byName.has(name)) return refuse(`${short(name, 60)} is not a column this site can use in this dataset.`, valid);
   }
   const conditions = filters.map(({ column, op, value }) => condition(byName.get(column), op, value));
   const wrong = conditions.find(item => item.reason);
@@ -269,15 +298,21 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   const dataset = card(portal, id, view, entry);
   const target = { portal, dataset_id: id };
   const queries = [queryUrl(target, { $select: "count(*) as n", $where: where, $limit: 1 })];
-  // An approved dataset shows its approved columns; another one shows the columns asked about first.
-  const first = [...new Set(filters.map(filter => filter.column))];
-  const others = entry ? shownColumns(entry.roles) : [...byName.keys()];
-  const select = [...new Set([...first, ...(orderBy ? [orderBy] : []), ...others])].slice(0, MAX_COLUMNS);
+  // The columns asked about come first.
+  const select = [...new Set([...filters.map(filter => filter.column), ...(orderBy ? [orderBy] : []), ...byName.keys()])].slice(0, MAX_COLUMNS);
   const sort = orderBy ?? entry?.roles.date;
   if (!countOnly) queries.push(queryUrl(target, { $select: select.join(", "), $where: where, ...(sort ? { $order: `${sort} DESC NULL LAST` } : {}), $limit: Math.min(Math.max(1, limit), MAX_ROWS) }));
-  const [count, rows] = await Promise.all(queries.map(url => getJson(url)));
-  const total = Number(count[0].n);
-  const warnings = ageWarning(dataset.updated);
+  let count;
+  let rows;
+  try {
+    [count, rows] = await Promise.all(queries.map(url => getJson(url)));
+  } catch (error) {
+    if (error.code === "query.soql.no-such-column") return refuse("The city changed this dataset's columns. Use one of the columns it has now.", valid);
+    throw error;
+  }
+  const total = Number(count[0]?.n);
+  if (!Number.isFinite(total)) throw new PortalError("The city's data portal did not send a count.");
+  const warnings = [...ageWarning(dataset.updated), ...(entry ? cautions(entry) : [])];
   if (!entry) warnings.push("Nobody has checked this dataset for this site. Say so in the answer.");
   if (!total) warnings.push("No matching records were found. That does not prove there are none.");
   return { ok: true, verified: Boolean(entry), dataset, total, ...(rows ? { columns: select.map(name => ({ column: name, name: byName.get(name)?.name ?? name })), rows } : {}), warnings, queries };

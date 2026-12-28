@@ -111,7 +111,8 @@
         "Queens",
         "Bronx",
         "Staten Island"
-      ]
+      ],
+      "caution": "The city keeps older permits in a different list, so they are missing here."
     },
     {
       "place": "New York City",
@@ -166,7 +167,8 @@
         "Queens",
         "Bronx",
         "Staten Island"
-      ]
+      ],
+      "caution": "A date of 1900-01-01 means the place has not been inspected yet."
     },
     {
       "place": "New York City",
@@ -388,7 +390,8 @@
       },
       "note": "Holds open cases only. Closed cases are in rken-a55j, so zero rows here does not mean a clean history.",
       "verified": true,
-      "approved_on": "2026-12-28"
+      "approved_on": "2026-12-28",
+      "caution": "This list holds open cases only, so closed cases are missing from it."
     },
     {
       "place": "Los Angeles",

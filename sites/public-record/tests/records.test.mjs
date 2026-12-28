@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { actionDefinitions } from "../js/action-definitions.js";
+import { namesPerson, shownColumns } from "../js/lookup.js";
 import { describeDataset, findDatasets, findPlace, lookUp, queryDataset } from "../js/records.js";
 
 const OAKLAND = "data.oaklandca.gov";
 const DAY = 86400000;
 const ago = days => new Date(Date.now() - days * DAY).toISOString();
-const COLUMNS = [["kind", "text"], ["owner_name", "text"], ["n", "number"], ["seen_on", "calendar_date"], [":@computed", "number"]].map(([fieldName, dataTypeName]) => ({ fieldName, name: fieldName, dataTypeName }));
+const VALUES = { top: [{ item: "JOHN Q PUBLIC", count: "50" }] };
+const COLUMNS = [["kind", "text"], ["owner_name", "text"], ["n", "number"], ["seen_on", "calendar_date"], [":@computed", "number"]].map(([fieldName, dataTypeName]) => ({ fieldName, name: fieldName, dataTypeName, cachedContents: VALUES }));
 
 /** Run work with fetch replaced, and return its result and the URLs it asked for. */
 async function faked(work, { results = [], view = {}, count = 3, rows = [{ kind: "Tree" }], status = 200 } = {}) {
@@ -62,7 +64,7 @@ test("another site can never read an unchecked dataset", async () => {
 });
 
 test("columns are checked before any query, and columns that name people are never used", async () => {
-  for (const column of ["owner_name", "plate", "nope", "kind; drop"]) {
+  for (const column of ["owner_name", "nope", "kind; drop"]) {
     const { result, asked } = await faked(() => queryDataset({ portal: OAKLAND, dataset_id: "aaaa-1111", filters: [{ column, op: "eq", value: "x" }] }, chosen));
     assert.equal(result.ok, false, column);
     assert.ok(asked.every(url => url.pathname.startsWith("/api/views")), column);
@@ -81,7 +83,8 @@ test("code writes the query, and values cannot break out of it", async () => {
     return result.ok ? asked[1].searchParams.get("$where") : result.reason;
   };
   assert.equal(await where("kind", "eq", "O'Neil' or 1=1"), "upper(kind) = 'O''NEIL'' OR 1=1'");
-  assert.equal(await where("kind", "contains", "50%"), "upper(kind) like '%50_%'");
+  assert.equal(await where("kind", "contains", "oak"), "upper(kind) like '%OAK%'");
+  for (const value of ["%", "50%", "a_b", "--"]) assert.match(await where("kind", "contains", value), /without the signs/);
   assert.equal(await where("n", "gte", "5"), "n >= 5");
   assert.match(await where("n", "eq", "5 or 1=1"), /not one/);
   assert.equal(await where("seen_on", "gt", "2026-01-31"), "seen_on > '2026-01-31T23:59:59'");
@@ -120,4 +123,76 @@ test("a result fits the runtime's limit", async () => {
   const rows = Array.from({ length: 20 }, () => Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c${i}`, "é".repeat(900)])));
   const { result } = await faked(() => queryDataset({ portal: OAKLAND, dataset_id: "aaaa-1111", filters }, chosen), { rows });
   assert.ok(new TextEncoder().encode(JSON.stringify(result)).length <= 64000 && result.rows_cut);
+});
+
+test("a checked dataset gives only its approved columns, to filter, sort or read", async () => {
+  const columns = ["address", "issue_date", "permit_status", "permit_", "permit_type", "work_description", "ward"].map(name => ({ fieldName: name, name, dataTypeName: "text", cachedContents: VALUES }));
+  const permits = { portal: "data.cityofchicago.org", dataset_id: "ydr8-5enu" };
+  const described = await faked(() => describeDataset(permits), { view: { columns } });
+  assert.deepEqual([described.result.verified, described.result.columns.some(({ column }) => column === "work_description")], [true, false]);
+  for (const query of [{ filters: [{ column: "work_description", op: "contains", value: "tenant" }] }, { filters: [{ column: "permit_status", op: "eq", value: "ACTIVE" }], order_by: "work_description" }]) {
+    const { result, asked } = await faked(() => queryDataset({ ...permits, ...query }), { view: { columns } });
+    assert.deepEqual([result.ok, asked.length], [false, 1]);
+  }
+});
+
+test("values of an unchecked dataset are given only after the visitor chose it", async () => {
+  const dataset = { portal: OAKLAND, dataset_id: "aaaa-1111" };
+  const action = actionDefinitions().find(({ name }) => name === "describe_dataset");
+  const before = await faked(() => action.execute(dataset));
+  assert.ok(before.result.ok && !JSON.stringify(before.result).includes("JOHN"));
+  assert.ok(JSON.stringify((await faked(() => describeDataset(dataset, chosen))).result).includes("JOHN"));
+  assert.equal((await faked(() => describeDataset({ ...dataset, portal: "al-amcc.data.socrata.com" }))).asked.length, 0);
+});
+
+test("columns about people are recognised, and approved columns are not", async () => {
+  for (const name of ["name", "Name", "full_name", "party_name", "grantor", "grantee", "taxpayer_name", "licensee_name", "employee_name", "contractor_full_name", "resident", "renter", "leaseholder", "defendant", "mailing_address", "fax", "cell", "vin", "tag_number", "license_plate", "plate", "Owner Name", "lessor"]) assert.ok(namesPerson(name), name);
+  for (const name of ["street_name", "dba_name", "business_name", "residential_units", "cancelled_date", "template", "license_type", "animal_s_name", "agency", "case_number"]) assert.ok(!namesPerson(name), name);
+  const { entries } = JSON.parse(await readFile(new URL("../data/registry.json", import.meta.url), "utf8"));
+  for (const entry of entries.filter(({ verified }) => verified)) for (const column of shownColumns(entry.roles)) assert.ok(!namesPerson(column), `${entry.place} ${column}`);
+});
+
+test("a search that finds only the checked dataset says so", async () => {
+  const results = [{ resource: { id: "22u3-xenr", name: "Building Violations", provenance: "official", data_updated_at: ago(1) }, metadata: { domain: "data.cityofchicago.org" } }];
+  const { result } = await faked(() => findDatasets({ place: "Chicago", topic: "other", keywords: "building violations" }), { results });
+  assert.match(result.reason, /already checked/);
+});
+
+test("a broken reply is a plain refusal, not a crash", async () => {
+  const query = () => queryDataset({ portal: OAKLAND, dataset_id: "aaaa-1111", filters }, chosen);
+  assert.equal((await faked(query, { view: { columns: undefined } })).result.portal_failed, true);
+  assert.equal((await faked(query, { count: "none" })).result.portal_failed, true);
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("<html>");
+    assert.equal((await query()).portal_failed, true);
+    globalThis.fetch = async address => (address.includes("/api/views") ? Response.json({ name: "Trees", columns: COLUMNS, rowsUpdatedAt: Date.now() / 1000 }) : Response.json({ errorCode: "query.soql.no-such-column" }, { status: 400 }));
+    assert.deepEqual((await query()).valid_columns, ["kind", "n", "seen_on"]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("a lookup passes on what the visitor must know, and never a list too long to send", async () => {
+  const real = globalThis.fetch;
+  const { entries } = JSON.parse(await readFile(new URL("../data/registry.json", import.meta.url), "utf8"));
+  const look = async (place, topic, address, groups) => {
+    const { roles } = entries.find(entry => entry.place === place && entry.topic === topic);
+    const columns = Object.entries(roles).filter(([role, column]) => role !== "address_mode" && column).map(([, fieldName]) => ({ fieldName }));
+    globalThis.fetch = async url => (url.includes("/api/views") ? Response.json({ columns, rowsUpdatedAt: Date.now() / 1000 }) : Response.json(new URL(url).searchParams.has("$group") ? groups(roles) : [{}]));
+    return lookUp({ place, topic, address });
+  };
+  try {
+    const blank = await look("Chicago", "permits", "4725 S Michigan Ave", roles => [{ [roles.address ?? "x"]: "4725 S MICHIGAN AVE", ...Object.fromEntries(Object.entries(roles).map(([role, column]) => [column, { house_number: "4725", street_direction: "S", street_name: "MICHIGAN AVE" }[role]]).filter(([, value]) => value)), n: "12" }]);
+    assert.deepEqual([blank.total, blank.open, /12 of these records have no status/.test(blank.warnings.join(" "))], [12, 0, true]);
+    const grades = await look("New York City", "food_inspections", "200 Broadway, Manhattan", roles => [{ ...Object.fromEntries(Object.values(roles).filter(column => typeof column === "string").map(column => [column, "200"])), [roles.status]: undefined, n: "28" }]);
+    assert.deepEqual([grades.open, /open count/.test(grades.warnings.join(" "))], [null, false]);
+    const none = await look("Los Angeles", "violations", "1600 N Vine St", () => []);
+    assert.match(none.warnings.join(" "), /open cases only/);
+    const many = await look("Chicago", "violations", "4725 S Michigan Ave", roles => Array.from({ length: 999 }, (_, i) => ({ [roles.address]: `4725 S MICHIGAN AVE UNIT ${i}`, n: "1" })));
+    assert.deepEqual([many.total, many.matched.length, many.spellings], [999, 20, 999]);
+    assert.ok(JSON.stringify(many).length < 60000);
+  } finally {
+    globalThis.fetch = real;
+  }
 });

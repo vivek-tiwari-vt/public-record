@@ -43,10 +43,10 @@ export function actionDefinitions({ isChosen = () => false, onFound = () => {} }
     },
     {
       name: "describe_dataset",
-      description: "List a dataset's columns, their types and their common values. Call it after find_datasets and before query_dataset, so filters use real columns and values.",
+      description: "List a dataset's columns and types, and their common values once it is checked or chosen. Call it after find_datasets and before query_dataset, so filters use real columns and values.",
       effect: "read",
       inputSchema: object(["portal", "dataset_id"], { portal, dataset_id: datasetId }),
-      execute: args => describeDataset(args),
+      execute: args => describeDataset(args, isChosen),
     },
     {
       name: "query_dataset",
