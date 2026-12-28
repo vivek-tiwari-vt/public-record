@@ -124,6 +124,8 @@ function fit(result) {
   return result;
 }
 
+const catalogColumns = resource => (resource.columns_field_name ?? []).map((fieldName, index) => ({ fieldName, name: resource.columns_name?.[index] ?? fieldName, dataTypeName: String(resource.columns_datatype?.[index]).toLowerCase() }));
+
 /**
  * Search one portal's catalog, in the catalog's own order, for current official datasets.
  *
@@ -144,14 +146,14 @@ async function searchCatalog(portal, topic, keywords) {
   if (!Array.isArray(found)) throw new PortalError("The catalog of city data sent an answer this site cannot read.");
   // The catalog also returns loose matches, so a checked dataset counts only when it fits.
   const checked = found.map(({ resource, metadata }) => approvedDataset(metadata.domain, resource.id)).find(entry => entry
-    && (keywords ? parts.length && parts.every(word => plain(entry.name).includes(word)) : entry.topic === topic));
+    && (keywords ? parts.length && parts.every(word => plain(`${entry.name} ${TOPICS[entry.topic].label}`).includes(word)) : entry.topic === topic));
   const datasets = found.filter(({ resource, metadata, classification }) => {
     const text = [resource.name, resource.description, ...(classification?.domain_tags ?? []), ...(classification?.tags ?? [])].join(" ");
     // A description can mention violations in passing, so a known topic must be in the name.
     const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : TOPICS[topic].about.test(resource.name);
     return onTopic && resource.provenance === "official" && !metadata.domain.includes("demo.socrata.com")
       && Date.now() - Date.parse(resource.data_updated_at) <= MAX_CANDIDATE_AGE * DAY
-      && !approvedDataset(metadata.domain, resource.id) && !listsPeople(resource.columns_field_name ?? []);
+      && !approvedDataset(metadata.domain, resource.id) && !listsPeople(resource.name, catalogColumns(resource));
   }).slice(0, 5).map(({ resource, metadata }) => ({
     name: resource.name,
     publisher: resource.attribution || metadata.domain,
@@ -187,7 +189,7 @@ const usableColumns = (view, entry) => {
   return view.columns.filter(({ fieldName, name, dataTypeName: type }) => (shown ? shown.has(fieldName) : !namesPerson(fieldName, type) && !namesPerson(name, type) && !fieldName.startsWith(":")));
 };
 
-const ABOUT_PEOPLE = "This dataset describes individual people, so this site does not read it.";
+const ABOUT_PEOPLE = "This dataset may describe individual people, so this site does not read it.";
 
 /** Accept only a portal from the list and an ID in Socrata's form. */
 function datasetProblem({ portal, dataset_id: id }) {
@@ -204,7 +206,7 @@ export const describeDataset = ({ portal, dataset_id: id }, isChosen = () => fal
   if (problem) return refuse(problem);
   const view = await readView(portal, id);
   const entry = approvedDataset(portal, id);
-  if (!entry && listsPeople(view.columns.map(column => column.fieldName))) return refuse(ABOUT_PEOPLE);
+  if (!entry && listsPeople(view.name, view.columns)) return refuse(ABOUT_PEOPLE);
   const dataset = card(portal, id, view, entry);
   const readable = Boolean(entry) || isChosen(portal, id);
   const columns = usableColumns(view, entry).slice(0, 60).map(column => ({
@@ -256,9 +258,10 @@ function condition(column, op, value) {
   const { fieldName: name, dataTypeName: type } = column;
   if (type === "text") {
     const text = String(value).toUpperCase();
-    if (op === "eq") return { where: `upper(${name}) = ${escaped(text)}` };
     // In a portal's text search, "%" and "_" match anything and "\\" cancels the next sign, so the count would be wrong.
-    if (/[%_\\]/.test(text) || !/[\p{L}\p{N}]/u.test(text)) return { reason: "Search for a word or number, without the signs %, _ and \\." };
+    if (text.includes("\\")) return { reason: "Search without the sign \\." };
+    if (op === "eq") return { where: `upper(${name}) = ${escaped(text)}` };
+    if (/[%_]/.test(text) || !/[\p{L}\p{N}]/u.test(text)) return { reason: "Search for a word or number, without the signs % and _." };
     if (op === "contains") return { where: `upper(${name}) like ${escaped(`%${text}%`)}` };
     if (op === "starts_with") return { where: `upper(${name}) like ${escaped(`${text}%`)}` };
     return { reason: `${name} holds text, so use eq, contains or starts_with.` };
@@ -290,7 +293,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   if (!entry && !isChosen(portal, id)) return refuse("Nobody has checked this dataset for this site, and the visitor has not chosen it. Nothing was read. The visitor must choose it on the Public Record page first.", { needs_choice: true, verified: false });
   if (!filters?.length) return refuse("Give at least one filter. This site never reads a whole dataset.");
   const view = await readView(portal, id);
-  if (!entry && listsPeople(view.columns.map(column => column.fieldName))) return refuse(ABOUT_PEOPLE);
+  if (!entry && listsPeople(view.name, view.columns)) return refuse(ABOUT_PEOPLE);
   const columns = usableColumns(view, entry).filter(column => SHOWN_TYPES.has(column.dataTypeName));
   const byName = new Map(columns.map(column => [column.fieldName, column]));
   const valid = { valid_columns: [...byName.keys()].slice(0, 60) };

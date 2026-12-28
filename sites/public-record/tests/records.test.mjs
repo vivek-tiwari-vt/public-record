@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { actionDefinitions } from "../js/action-definitions.js";
-import { namesPerson, shownColumns } from "../js/lookup.js";
+import { listsPeople, namesPerson, shownColumns } from "../js/lookup.js";
 import { describeDataset, findDatasets, findPlace, lookUp, queryDataset } from "../js/records.js";
 
 const OAKLAND = "data.oaklandca.gov";
@@ -84,7 +84,8 @@ test("code writes the query, and values cannot break out of it", async () => {
   };
   assert.equal(await where("kind", "eq", "O'Neil' or 1=1"), "upper(kind) = 'O''NEIL'' OR 1=1'");
   assert.equal(await where("kind", "contains", "oak"), "upper(kind) like '%OAK%'");
-  for (const value of ["%", "50%", "a_b", "--", "ab\\"]) assert.match(await where("kind", "contains", value), /without the signs/);
+  for (const value of ["%", "50%", "a_b", "--", "ab\\"]) assert.match(await where("kind", "contains", value), /without the sign/);
+  assert.match(await where("kind", "eq", "ab\\"), /without the sign/);
   assert.equal(await where("n", "gte", "5"), "n >= 5");
   assert.match(await where("n", "eq", "5 or 1=1"), /not one/);
   assert.equal(await where("seen_on", "gt", "2026-01-31"), "seen_on > '2026-01-31T23:59:59'");
@@ -146,8 +147,8 @@ test("values of an unchecked dataset are given only after the visitor chose it",
 });
 
 test("columns about people are recognised, and approved columns are not", async () => {
-  for (const name of ["name", "Name", "full_name", "party_name", "grantor", "grantee", "taxpayer_name", "licensee_name", "employee_name", "contractor_full_name", "resident", "renter", "leaseholder", "defendant", "mailing_address", "fax", "cell", "vin", "tag_number", "license_plate", "plate", "Owner Name", "lessor", "mobile", "tel_no", "mail_address", "E-Mail", "lname", "fname", "surname", "name_1", "customer_name", "permittee", "permit_holder", "proprietor", "requestor", "registrant"]) assert.ok(namesPerson(name), name);
-  for (const name of ["street_name", "dba_name", "business_name", "residential_units", "cancelled_date", "template", "license_type", "animal_s_name", "agency", "case_number", "license_number", "ownership_type", "president", "lieutenant_governor", "lesser_amount", "mobile_food_facility", "tag_notes"]) assert.ok(!namesPerson(name), name);
+  for (const name of ["name", "Name", "full_name", "party_name", "grantor", "grantee", "taxpayer_name", "licensee_name", "employee_name", "contractor_full_name", "resident", "renter", "leaseholder", "defendant", "mailing_address", "fax", "cell", "vin", "tag_number", "license_plate", "plate", "Owner Name", "lessor", "mobile", "tel_no", "mail_address", "E-Mail", "lname", "fname", "surname", "name_1", "customer_name", "permittee", "permit_holder", "proprietor", "requestor", "registrant", "first", "last", "candlast", "contributor_name", "contributor_address", "home_address", "subject_name", "lobbyistname", "filer_name", "case_name", "petitioner_name", "legal_name", "contractsigner4firstname", "city_official_last_name", "lobbyist_address"]) assert.ok(namesPerson(name), name);
+  for (const name of ["street_name", "dba_name", "business_name", "residential_units", "cancelled_date", "template", "license_type", "animal_s_name", "agency", "case_number", "license_number", "ownership_type", "president", "lieutenant_governor", "lesser_amount", "mobile_food_facility", "tag_notes", "stname", "on_street_name", "project_name", "agency_name", "pet_name", "species_name", "last_updated", "permitname", "court_name", "landmark_name", "sec_contributory_cause"]) assert.ok(!namesPerson(name), name);
   for (const name of ["student_count", "number_of_employees", "registered_voters"]) assert.ok(!namesPerson(name, "number"), name);
   assert.ok(namesPerson("phone", "number"));
   const { entries } = JSON.parse(await readFile(new URL("../data/registry.json", import.meta.url), "utf8"));
@@ -158,6 +159,8 @@ test("a search that finds only the checked dataset says so", async () => {
   const results = [{ resource: { id: "22u3-xenr", name: "Building Violations", provenance: "official", data_updated_at: ago(1) }, metadata: { domain: "data.cityofchicago.org" } }];
   const { result } = await faked(() => findDatasets({ place: "Chicago", topic: "other", keywords: "building violations" }), { results });
   assert.match(result.reason, /already checked Building Violations/i);
+  const food = [{ resource: { id: "43nn-pn8j", name: "DOHMH New York City Restaurant Inspection Results", provenance: "official", data_updated_at: ago(1) }, metadata: { domain: "data.cityofnewyork.us" } }];
+  assert.match((await faked(() => findDatasets({ place: "New York City", topic: "other", keywords: "food inspections" }), { results: food })).result.reason, /already checked/);
   assert.ok(result.portal_url);
   const others = [...results, { ...results[0], resource: { ...results[0].resource, id: "aaaa-0009", name: "Ordinance Violations" } }];
   const more = await faked(() => findDatasets({ place: "Chicago", topic: "other", keywords: "building violations" }), { results: others });
@@ -223,4 +226,14 @@ test("a list of individual people is never offered or read", async () => {
     const refused = await faked(read, { view: { columns } });
     assert.deepEqual([/individual people/.test(refused.result.reason), refused.asked.length], [true, 1]);
   }
+  const list = (...names) => names.map(name => ({ fieldName: name, name, dataTypeName: "text" }));
+  assert.ok(listsPeople("Sex Offenders", list("last", "block")));
+  assert.ok(listsPeople("Log", [{ fieldName: "ar_nm", name: "Arrestee Name", dataTypeName: "text" }]));
+  assert.ok(listsPeople("Cases", list("age", "race", "incident_street")));
+  assert.ok(listsPeople("Contributions", list("contributor_city", "amount")));
+  assert.ok(!listsPeople("Animal intakes", list("breed", "sex", "found_location")));
+  assert.ok(!listsPeople("Jail totals", [{ fieldName: "inmate_count", name: "inmate_count", dataTypeName: "number" }]));
+  assert.ok(!listsPeople("Streets", list("alias", "street_name")));
+  assert.ok(!listsPeople("Permits", list("building_height", "address", "legal_age")));
+  assert.ok(!listsPeople("Crashes", list("prim_contributory_cause", "street_name")));
 });
