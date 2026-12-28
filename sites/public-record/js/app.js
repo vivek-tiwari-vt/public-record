@@ -1,0 +1,224 @@
+// The page: the lookup form, the answer, and the choice between unchecked datasets.
+import { TOPICS, coveredPlaces, describeDataset, findDatasets, lookUp, lookupPlaces, queryDataset } from "./records.js";
+
+const $ = selector => document.querySelector(selector);
+const EXAMPLES = [
+  ["violations", "Chicago", "4725 S Michigan Ave", "Building violations at 4725 S Michigan Ave, Chicago"],
+  ["permits", "Seattle", "701 5th Ave", "Permits at 701 5th Ave, Seattle"],
+  ["food_inspections", "New York City", "200 Broadway, Manhattan", "Food inspections at 200 Broadway, Manhattan"],
+  ["service_requests", "Baton Rouge", "222 St Louis St", "311 requests at Baton Rouge City Hall"],
+];
+const places = lookupPlaces();
+const chosen = new Set();
+const keyOf = (portal, id) => `${portal}/${id}`;
+
+/** Tells the assistant's actions whether the visitor chose a dataset in this session. */
+export const wasChosen = (portal, id) => chosen.has(keyOf(portal, id));
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.flat().filter(child => child !== null && child !== undefined));
+  return node;
+}
+const number = value => Number(value).toLocaleString("en-US");
+const longDate = date => (date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" }) : "an unknown date");
+const records = total => `${number(total)} ${Number(total) === 1 ? "record" : "records"}`;
+const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
+const action = (text, onclick) => el("button", { type: "button", className: "plain", onclick }, text);
+const notes = warnings => (warnings ?? []).map(text => el("p", { className: "note" }, text));
+
+function cell(value) {
+  if (value === undefined || value === null || value === "") return el("td", { className: "quiet" }, "Not given");
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(text)) return el("td", { className: "date" }, text.slice(0, 10));
+  return el("td", { className: text.length > 60 ? "long" : "" }, text);
+}
+
+function table(caption, columns, rows) {
+  return el("div", { className: "scroll", tabIndex: 0 }, el("table", {},
+    el("caption", {}, caption),
+    el("thead", {}, el("tr", {}, columns.map(([, label]) => el("th", { scope: "col" }, label)))),
+    el("tbody", {}, rows.map(row => el("tr", {}, columns.map(([name]) => cell(row[name])))))));
+}
+
+/** The strip that says which dataset answered. */
+function source(dataset, queries, onSwitch) {
+  return el("aside", { className: "source" },
+    el("h3", {}, dataset.name, el("span", { className: `badge ${dataset.verified ? "yes" : "no"}` }, dataset.verified ? "Checked by a person" : "Not checked")),
+    el("p", {}, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}.`),
+    el("div", { className: "actions" }, link(dataset.url, "Open it on the city's site"), onSwitch ? action("Wrong records? Pick another list", onSwitch) : null),
+    queries?.length ? el("details", {}, el("summary", {}, "Show the exact requests"), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
+}
+
+function show(region, ...content) {
+  region.hidden = false;
+  region.replaceChildren(...content.flat().filter(Boolean));
+  const heading = region.querySelector("h2, h3");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+  region.scrollIntoView({ block: "nearest" });
+}
+
+/** Disable a form while it works, and report anything unexpected in plain words. */
+async function busy(form, region, message, work) {
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  region.hidden = false;
+  region.replaceChildren(el("p", { className: "lead" }, message));
+  region.scrollIntoView({ block: "nearest" });
+  try {
+    await work();
+  } catch (error) {
+    console.error(error);
+    show(region, el("p", { className: "note bad" }, "Something went wrong on this page, so there is no answer. Reload it and try again."));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+const OPEN_WORDS = { violations: "still open", permits: "active", service_requests: "still open" };
+
+function showAnswer(result, asked) {
+  const region = $("#answer");
+  const { place, topic, address } = asked;
+  const again = text => run({ place, topic, address: text });
+  if (!result.ok) {
+    const options = result.choices ?? result.areas?.map(area => `${address}, ${area}`);
+    show(region,
+      el("h2", {}, options ? "Which address do you mean?" : "No answer yet"),
+      options ? el("ul", { className: "counts" }, options.map(text => el("li", {}, action(text, () => again(text))))) : el("p", { className: "note bad" }, result.reason),
+      result.portal_failed ? el("p", {}, action("Try again", () => again(address))) : null,
+      result.dataset ? source(result.dataset) : null);
+    return;
+  }
+  const { dataset, roles, total } = result;
+  const where = result.matched[0]?.address ?? address;
+  const label = TOPICS[topic].label;
+  const change = () => search(place, label, topic);
+  if (!total) {
+    const shorter = address.split(",")[0].replace(/\s+(?:APT|UNIT|STE|SUITE|#).*$/i, "").replace(/^(\S+)\s+[NSEW]\s+/i, "$1 ").replace(/\s+(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|LN|PL|CT|PKWY)\.?$/i, "").trim();
+    show(region,
+      el("h2", {}, `No matching records found at ${address}`),
+      notes(result.warnings),
+      shorter && shorter !== address ? el("p", {}, action(`Try ${shorter}`, () => again(shorter))) : null,
+      source(dataset, result.queries, change));
+    return;
+  }
+  const open = result.open === null || !OPEN_WORDS[topic] ? "" : ` ${result.open ? number(result.open) : "None"} ${result.open === 1 ? "is" : "are"} ${OPEN_WORDS[topic]}.`;
+  const openWords = new Set(result.open === null ? [] : Object.keys(result.by_status).filter(status => result.open_statuses?.includes(status.toUpperCase())));
+  const statuses = Object.entries(result.by_status).sort((a, b) => b[1] - a[1]);
+  const columns = [[roles.date, "Date"], [roles.status, topic === "food_inspections" ? "Result or grade" : "Status"], [roles.description, "What it says"], [roles.business, "Business"], [roles.record_id, "Record number"]].filter(([name]) => name);
+  const several = result.matched.length > 1;
+  show(region,
+    el("h2", {}, `${place} has ${records(total)} at ${where}.${open}`),
+    el("p", { className: "lead" }, `These are ${label}. One record is one ${result.one_record_is}.`),
+    statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
+    notes(result.warnings),
+    several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.matched.length} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "))) : null,
+    table(total > result.rows.length ? `The newest ${result.rows.length} of ${number(total)}` : "Every record, newest first", columns, result.rows),
+    source(dataset, result.queries, change));
+}
+
+/** Fill in the form and look the address up, as if the visitor had typed it. */
+async function run(asked) {
+  $("#place").value = asked.place;
+  fillTopics(asked.topic);
+  $("#address").value = asked.address;
+  await busy($("#lookup"), $("#answer"), `Asking ${asked.place}'s data portal. Some cities take a few seconds.`, async () => showAnswer(await lookUp(asked), asked));
+}
+
+function fillTopics(wanted = $("#topic").value) {
+  const { topics } = places.find(item => item.place === $("#place").value);
+  $("#topic").replaceChildren(...topics.map(topic => el("option", { value: topic }, TOPICS[topic].label)));
+  $("#topic").value = topics.includes(wanted) ? wanted : topics[0];
+}
+
+/** Offer the candidates of a search. Choosing one is the only way it can be read. */
+function offer(result) {
+  const region = $("#candidates");
+  if (!result.ok) {
+    show(region, el("h3", {}, "Nothing to choose from"), el("p", { className: "note" }, result.reason, " ", result.portal_url ? link(result.portal_url, "Browse the portal yourself") : ""));
+    return;
+  }
+  show(region,
+    el("h3", {}, `${result.place} publishes ${result.datasets.length === 1 ? "one list" : `${result.datasets.length} lists`} that may fit`),
+    el("p", { className: "quiet" }, "Nobody has checked these for this site. Read what each one says it holds."),
+    el("ul", {}, result.datasets.map(dataset => el("li", {},
+      el("div", {},
+        el("h3", {}, dataset.name),
+        el("p", { className: "quiet" }, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}. `, link(dataset.url, "Open it")),
+        el("p", {}, dataset.description || "The publisher gives no description.")),
+      el("button", { type: "button", className: "choose", onclick: () => choose(dataset) }, "Use this one")))),
+    el("div", { id: "picked" }));
+}
+
+/** The assistant searched: show the same candidates here, so the visitor can choose. */
+export function offerFromAssistant(result) {
+  const chat = document.activeElement;
+  offer(result);
+  chat?.focus?.();
+}
+
+/** Remember the visitor's choice for this session and let them filter that dataset. */
+async function choose(dataset) {
+  chosen.add(keyOf(dataset.portal, dataset.dataset_id));
+  const region = $("#picked");
+  show(region, el("p", {}, `Reading the columns of ${dataset.name}.`));
+  const described = await describeDataset(dataset);
+  if (!described.ok) {
+    show(region, el("p", { className: "note bad" }, described.reason));
+    return;
+  }
+  const names = new Map(described.columns.filter(column => column.type === "text").map(column => [column.column, column.column.replaceAll("_", " ")]));
+  if (!names.size) {
+    show(region, el("p", { className: "note" }, "This list has no text to search here. The chat can still read it, now that you have chosen it."));
+    return;
+  }
+  const column = el("select", {}, [...names].map(([value, text]) => el("option", { value }, text)));
+  const values = el("datalist", { id: "common-values" });
+  const suggest = () => values.replaceChildren(...described.columns.find(item => item.column === column.value).common_values.map(value => el("option", { value })));
+  column.onchange = suggest;
+  suggest();
+  const word = el("input", { required: true, maxLength: 120 });
+  word.setAttribute("list", "common-values");
+  const out = el("div", { className: "answer" });
+  const form = el("form", { className: "row" }, el("label", {}, "Where", column), el("label", {}, "contains", word, values), el("button", { type: "submit" }, "Show records"));
+  form.onsubmit = event => {
+    event.preventDefault();
+    busy(form, out, "Reading the records.", async () => {
+      const found = await queryDataset({ ...dataset, filters: [{ column: column.value, op: "contains", value: word.value }], limit: 20 }, wasChosen);
+      if (!found.ok) show(out, el("p", { className: "note bad" }, found.reason));
+      else show(out,
+        el("h2", {}, found.total ? `${records(found.total)} where ${names.get(column.value)} contains "${word.value}"` : `No matching records found for "${word.value}"`),
+        notes(found.warnings.map(text => text.replace(" Say so in the answer.", ""))),
+        found.rows.length ? table(`${found.rows.length} of ${number(found.total)}`, found.columns.map(item => [item.column, item.name]), found.rows) : null,
+        source(found.dataset, found.queries));
+    });
+  };
+  show(region, el("h3", {}, `You chose ${dataset.name}`), el("p", {}, "Search it here, or ask about it in the chat below."), form, out);
+}
+
+async function search(place, words, topic = "other") {
+  $("#search-place").value = place;
+  $("#search-words").value = words;
+  $("#more").scrollIntoView();
+  await busy($("#search"), $("#candidates"), `Searching what ${place} publishes.`, async () => offer(await findDatasets({ place, topic, keywords: topic === "other" ? words : "", skip_verified: true })));
+}
+
+$("#place").replaceChildren(...places.map(({ place }) => el("option", { value: place }, place)));
+$("#place").value = "Chicago";
+fillTopics("violations");
+$("#place").onchange = () => fillTopics();
+$("#lookup").onsubmit = event => {
+  event.preventDefault();
+  run({ place: $("#place").value, topic: $("#topic").value, address: $("#address").value.trim() });
+};
+$("#examples").replaceChildren(...EXAMPLES.filter(([topic, place]) => places.find(item => item.place === place)?.topics.includes(topic)).map(([topic, place, address, text]) => el("li", {}, action(text, () => run({ topic, place, address })))));
+$("#places").replaceChildren(...coveredPlaces().map(value => el("option", { value })));
+$("#search").onsubmit = event => {
+  event.preventDefault();
+  search($("#search-place").value.trim(), $("#search-words").value.trim());
+};
+$("#coverage").textContent = `Address lookups work in ${places.map(item => item.place).join(", ")}, on records a person has checked. You can also search what ${coveredPlaces().length} cities, counties and states publish.`;

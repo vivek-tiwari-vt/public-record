@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "public_record",
+      "front_man": "records_clerk",
+      "aliases": [
+        "public_record",
+        "records_clerk"
+      ],
+      "url": "public_record"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

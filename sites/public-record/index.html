@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Public Record: what a city has on file for an address</title>
+  <meta name="description" content="Look up building violations, permits, food inspections and 311 requests at a US address, and see exactly which public record answered.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lookup">Skip to the lookup</a>
+  <header class="top">
+    <a class="name" href="./">Public Record</a>
+    <nav aria-label="Main">
+      <a href="#more">Other records</a>
+      <a href="#assistant">Ask a question</a>
+      <a href="connect.html">Use this on your site</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="sign">
+      <h1>See what the city has on file for an address</h1>
+      <form id="lookup" autocomplete="off">
+        <span class="say">Show</span>
+        <label><span class="hidden">Kind of record</span><select id="topic"></select></label>
+        <span class="say">in</span>
+        <label><span class="hidden">City</span><select id="place"></select></label>
+        <label class="wide"><span class="say">at</span><span class="hidden">House number and street</span><input id="address" type="text" required maxlength="160" placeholder="4725 S Michigan Ave"></label>
+        <button type="submit">Look it up</button>
+      </form>
+    </section>
+
+    <div class="examples">
+      <p id="examples-label">Or start with one of these:</p>
+      <ul id="examples" aria-labelledby="examples-label"></ul>
+    </div>
+
+    <section id="answer" class="answer" aria-live="polite" hidden></section>
+
+    <section id="more" class="more" aria-labelledby="more-heading">
+      <h2 id="more-heading">Pick the right records</h2>
+      <p>Looking for something else, such as pet licenses or towed cars? Search what a place publishes, then choose the list that fits. Nothing is read from it until you do.</p>
+      <form id="search" class="row">
+        <label>City, county or state <input id="search-place" list="places" required maxlength="80" placeholder="Seattle"></label>
+        <datalist id="places"></datalist>
+        <label>What to look for <input id="search-words" required maxlength="80" placeholder="pet licenses"></label>
+        <button type="submit">Search</button>
+      </form>
+      <div id="candidates" aria-live="polite"></div>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask in your own words</h2>
+      <p>The chat answers from the same public records and names its source each time. It needs an AI provider, which you connect yourself.</p>
+      <p class="assistant-note">Your messages, and the records the chat reads, go to the AI provider you choose in the settings below. The lookup above sends the address only to the city's data portal.</p>
+      <p id="assistant-status" role="status">Loading the chat. If this message stays, the chat could not load, and the lookup above still works.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="coverage"></p>
+    <p>Boston, Philadelphia, Detroit, San Diego and Nashville are not covered: they do not publish in the catalog this site reads.</p>
+    <p>The records belong to the governments that publish them. This site is not a government site, and it does not show names of owners or tenants.</p>
+  </footer>
+</body>
+</html>

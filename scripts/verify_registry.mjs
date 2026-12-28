@@ -8,13 +8,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { PortalError, getJson, lookupAddress, shownColumns } from "../sites/public-record/js/lookup.js";
+import { PortalError, getJson, lookupAddress, namesPerson, shownColumns } from "../sites/public-record/js/lookup.js";
 
 const MAX_AGE_DAYS = 400;
 const RETRY_TIMEOUT_MS = 30000;
 const REQUIRED = ["place", "aliases", "state", "portal", "topic", "dataset_id", "name", "publisher", "row_is", "roles", "open_status_values", "test_address"];
-// No column that names a person may ever be a role.
-const PERSON = /owner|landlord|tenant|applicant|first_?name|last_?name/i;
 
 /** Find the problems that need no lookup: shape, columns, provenance and age. */
 export function staticProblems(entry, view, now = Date.now()) {
@@ -24,7 +22,7 @@ export function staticProblems(entry, view, now = Date.now()) {
   const used = Object.entries(entry.roles).filter(([role, column]) => role !== "address_mode" && column);
   for (const [role, column] of used) {
     if (!known.has(column)) problems.push(`column ${column} (${role}) does not exist`);
-    if (PERSON.test(column)) problems.push(`column ${column} (${role}) may name a person`);
+    if (namesPerson(column)) problems.push(`column ${column} (${role}) may name a person`);
   }
   const dateType = view.columns.find(column => column.fieldName === entry.roles.date)?.dataTypeName;
   if (dateType && !/date/.test(dateType)) problems.push(`date column ${entry.roles.date} holds ${dateType}, not dates`);
@@ -112,7 +110,10 @@ async function main() {
       flipped += 1;
     }
   }
-  if (flipped) await writeFile(file, `${JSON.stringify(registry, null, 2)}\n`);
+  const text = `${JSON.stringify(registry, null, 2)}\n`;
+  if (flipped) await writeFile(file, text);
+  // The site reads its own copy, so a dataset that is switched off here is off there too.
+  await writeFile(path.join(root, "sites/public-record/data/registry.json"), text);
   if (process.argv.includes("--review")) await writeFile(path.join(root, "registry/REVIEW.md"), review(results));
 
   const count = test => results.filter(test).length;

@@ -1,0 +1,80 @@
+{
+  "brand": "Public Record",
+  "networks": [
+    {
+      "name": "public_record",
+      "front_man": "records_clerk",
+      "hocon": "./public_record.network.json",
+      "description": "Ask about public records at a US address, and see exactly which dataset answered.",
+      "tags": [
+        "agentified-website",
+        "open-data",
+        "government"
+      ],
+      "sample_queries": [
+        "How many open building violations are at 4725 S Michigan Ave in Chicago?",
+        "What building permits were issued at 701 5th Ave, Seattle?",
+        "Which 311 requests are open at 801 Plum St in Cincinnati?",
+        "Who owns 4725 S Michigan Ave?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls no other sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "public_record",
+    "front_man": "records_clerk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0b5d45"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "public_record",
+        "front_man": "records_clerk",
+        "aliases": [
+          "public_record",
+          "records_clerk"
+        ],
+        "url": "public_record"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "lookup_address",
+      "find_datasets",
+      "describe_dataset",
+      "query_dataset"
+    ]
+  }
+}

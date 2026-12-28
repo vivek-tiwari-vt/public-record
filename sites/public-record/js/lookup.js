@@ -10,6 +10,10 @@ const SPELLING_LIMIT = 100;
 
 export class PortalError extends Error {}
 
+// Columns that can hold a person's name, contact details or license plate are never read or shown.
+const PERSON = /owner|landlord|tenant|applicant|occupant|lessee|complainant|respondent|contact|phone|e_?mail|first_?name|last_?name|(^|[_ ])plate/i;
+export const namesPerson = column => PERSON.test(column);
+
 export async function getJson(url, timeout = TIMEOUT_MS) {
   let response;
   try {

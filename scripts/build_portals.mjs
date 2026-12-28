@@ -62,7 +62,9 @@ for (const { domain, place, aliases } of rows) {
     taken.set(name, domain);
   }
 }
-await writeFile(file, `${JSON.stringify({ built: new Date().toISOString().slice(0, 10), catalog_entries_read: read, catalog_read_completely: complete, portals: rows }, null, 1)}\n`);
+const text = `${JSON.stringify({ built: new Date().toISOString().slice(0, 10), catalog_entries_read: read, catalog_read_completely: complete, portals: rows }, null, 1)}\n`;
+await writeFile(file, text);
+await writeFile(new URL("../sites/public-record/data/portals.json", import.meta.url), text); // the site's own copy
 console.log(`Read ${read} datasets${complete ? "" : " (stopped early)"}: ${rows.length} portals, ${skipped.size} demo and test domains skipped.`);
 const unnamed = rows.filter(row => !row.place);
 console.log(`${rows.length - unnamed.length} have a place name. Never matched, because they have none: ${unnamed.map(row => row.domain).join(", ") || "none"}`);

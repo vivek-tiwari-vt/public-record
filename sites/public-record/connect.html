@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use Public Record on your site</title>
+  <meta name="description" content="How another website's assistant can call Public Record.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/connect.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="name" href="./">Public Record</a>
+    <nav aria-label="Main"><a href="./">Look up an address</a></nav>
+  </header>
+  <main class="doc">
+    <h1>Use Public Record on your site</h1>
+    <p>If your site has an assistant built on the open agentic web, it can ask Public Record for you. Your visitor agrees on a card first. The request then runs in their browser, on the AI provider they already use with your site. There is nothing to sign up to.</p>
+
+    <h2>Add it to your assistant</h2>
+    <p>Put this address in the <code>tools</code> list of the agent that should call it:</p>
+    <pre id="network-url"></pre>
+    <p>Name it on the consent card, in your <code>.hocon</code> file:</p>
+    <pre id="label"></pre>
+    <p>Allow its address, in your <code>agent-manifest.json</code>:</p>
+    <pre id="peers"></pre>
+    <p>Then tell your agent what to send. The card shows the first 140 characters of a request, so keep it short: "Open building violations at 4725 S Michigan Ave, Chicago?"</p>
+
+    <h2>What you can trust</h2>
+    <p>Every answer names its dataset and says whether it is <code>verified</code>. That is true only when a person has checked the dataset for that place and topic. Public Record never reads an unchecked dataset for another site, because a visitor there cannot see it and choose it. Your assistant still gets its name and link.</p>
+
+    <h2>What it can do</h2>
+    <p>These four actions only read public records. Any site may call them.</p>
+    <div id="actions"></div>
+  </main>
+  <footer><p>Public Record is not a government site. The records belong to the governments that publish them.</p></footer>
+</body>
+</html>

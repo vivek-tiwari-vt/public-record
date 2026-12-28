@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "public_record"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

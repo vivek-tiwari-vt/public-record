@@ -1,0 +1,284 @@
+// The four reads this site offers. The page, its assistant and other sites all use them.
+//
+// The trust rule lives here, not in the assistant's instructions:
+//   1. Code picks the dataset for a (place, topic) that the owner has approved.
+//   2. Any other dataset is only a candidate until the visitor chooses it.
+//   3. With no current candidate, the answer is that there is none.
+import portalData from "../data/portals.json" with { type: "json" };
+import registryData from "../data/registry.json" with { type: "json" };
+import { parseAddress, typedArea } from "./address.js";
+import { PortalError, getJson, lookupAddress, namesPerson, queryUrl, shownColumns } from "./lookup.js";
+
+export const TOPICS = {
+  violations: { label: "building violations", search: "code violations", about: /violation|code (enforcement|case|complaint)/i },
+  permits: { label: "building permits", search: "building permits", about: /permit/i },
+  food_inspections: { label: "food inspections", search: "food inspections", about: /food|restaurant/i },
+  service_requests: { label: "311 service requests", search: "311 service requests", about: /\b311\b|service request/i },
+};
+
+const CATALOG = "https://api.us.socrata.com/api/catalog/v1";
+const NOT_COVERED = ["Boston", "Philadelphia", "Detroit", "San Diego", "Nashville"];
+const DAY = 86400000;
+const MAX_CANDIDATE_AGE = 400;
+const OLD_AFTER = 365;
+const MAX_ROWS = 20;
+const MAX_COLUMNS = 12;
+const MAX_TEXT = 300;
+const MAX_BYTES = 60000;
+const STATES = Object.fromEntries("AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming".split(",").map(state => [state.slice(3).toUpperCase(), state.slice(0, 2)]));
+
+const covered = portalData.portals.filter(portal => portal.place);
+const approved = registryData.entries.filter(entry => entry.verified);
+const plain = text => String(text ?? "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+const short = (text, length = MAX_TEXT) => (text.length > length ? `${text.slice(0, length - 1)}…` : text);
+const refuse = (reason, more = {}) => ({ ok: false, reason, ...more });
+const day = time => new Date(time).toISOString().slice(0, 10);
+
+/** The places with an address lookup, each with its topics. */
+export const lookupPlaces = () => [...Map.groupBy(approved, entry => entry.place)].map(([place, entries]) => ({ place, topics: entries.map(entry => entry.topic) }));
+
+/** Every place whose portal can be searched. */
+export const coveredPlaces = () => covered.map(portal => portal.place).sort();
+
+const approvedDataset = (portal, id) => approved.find(entry => entry.portal === portal && entry.dataset_id === id);
+
+/**
+ * Match a place name to one portal: the exact name or an alias, never a guess.
+ *
+ * :return: {portal} or {reason, nearest}.
+ */
+export function findPlace(text) {
+  const typed = plain(text);
+  const named = name => covered.filter(portal => [portal.place, ...portal.aliases].some(known => plain(known) === name));
+  let found = named(typed);
+  if (!found.length) {
+    // "Chicago, Illinois" is Chicago, but "Kansas City, Kansas" is not the one in Missouri.
+    const state = Object.keys(STATES).find(name => typed.endsWith(` ${name}`)) ?? "";
+    if (state) found = named(typed.slice(0, -state.length - 1)).filter(portal => portal.state === STATES[state]);
+  }
+  if (found.length === 1) return { portal: found[0] };
+  const pairs = word => new Set([...word].slice(1).map((letter, index) => word[index] + letter));
+  const wanted = pairs(typed);
+  const score = portal => Math.max(...[portal.place, ...portal.aliases].map(name => {
+    const has = pairs(plain(name));
+    return (2 * [...wanted].filter(pair => has.has(pair)).length) / (wanted.size + has.size || 1);
+  }));
+  const nearest = covered.map(portal => [score(portal), portal.place]).filter(([value]) => value > 0.4).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, place]) => place);
+  const known = NOT_COVERED.some(city => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
+  return {
+    reason: `${known ? `${text} does not publish its records in the catalog this site reads` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
+    nearest,
+  };
+}
+
+/** The facts about a dataset that go with every answer. */
+function card(portal, id, view, entry) {
+  return {
+    name: entry?.name ?? view.name,
+    publisher: entry?.publisher ?? view.attribution ?? portal,
+    portal,
+    dataset_id: id,
+    url: `https://${portal}/d/${id}`,
+    updated: view.rowsUpdatedAt ? day(view.rowsUpdatedAt * 1000) : null,
+    verified: Boolean(entry),
+  };
+}
+
+const readView = (portal, id) => getJson(`https://${portal}/api/views/${id}.json`);
+
+function ageWarning(updated) {
+  const age = Math.floor((Date.now() - Date.parse(updated)) / DAY);
+  return age > OLD_AFTER ? [`This dataset was last updated ${age} days ago, on ${updated}. Newer records may be missing.`] : [];
+}
+
+/** Turn a portal's failure into a plain reason. Anything else is a bug and is thrown. */
+async function answering(work) {
+  try {
+    return fit(await work());
+  } catch (error) {
+    if (error instanceof PortalError) return refuse(error.message, { portal_failed: true });
+    throw error;
+  }
+}
+
+/** Shorten long text and drop the last rows until the result fits the runtime's 64 KB. */
+function fit(result) {
+  if (!result.rows) return result;
+  result.rows = result.rows.map(row => Object.fromEntries(Object.entries(row).map(([column, value]) => [column, typeof value === "string" ? short(value) : value])));
+  while (result.rows.length && new TextEncoder().encode(JSON.stringify(result)).length > MAX_BYTES) {
+    result.rows.pop();
+    result.rows_cut = true;
+  }
+  return result;
+}
+
+/**
+ * Search one portal's catalog, in the catalog's own order, for current official datasets.
+ *
+ * :return: Up to five candidates, none of them verified.
+ */
+async function searchCatalog(portal, topic, keywords) {
+  const words = keywords || TOPICS[topic].search;
+  const url = `${CATALOG}?${new URLSearchParams({ domains: portal.domain, q: words, only: "datasets", limit: 10 })}`;
+  let found;
+  try {
+    found = (await getJson(url)).results;
+  } catch (error) {
+    if (error.status === 404) return [];
+    throw error;
+  }
+  const parts = plain(words).split(" ").filter(word => word.length > 2 && !/^(THE|AND|FOR|DATA|CITY|ALL)$/.test(word)).map(word => word.replace(/S$/, ""));
+  return found.filter(({ resource, metadata, classification }) => {
+    const text = [resource.name, resource.description, ...(classification?.domain_tags ?? []), ...(classification?.tags ?? [])].join(" ");
+    // A description can mention violations in passing, so a known topic must be in the name.
+    const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : TOPICS[topic].about.test(resource.name);
+    return onTopic && resource.provenance === "official" && !metadata.domain.includes("demo.socrata.com")
+      && Date.now() - Date.parse(resource.data_updated_at) <= MAX_CANDIDATE_AGE * DAY
+      && !approvedDataset(metadata.domain, resource.id);
+  }).slice(0, 5).map(({ resource, metadata }) => ({
+    name: resource.name,
+    publisher: resource.attribution || metadata.domain,
+    portal: metadata.domain,
+    dataset_id: resource.id,
+    url: `https://${metadata.domain}/d/${resource.id}`,
+    description: short(String(resource.description ?? "").replace(/\s+/g, " ").trim()),
+    updated: day(resource.data_updated_at),
+    verified: false,
+  }));
+}
+
+/** Find the approved dataset for a place and topic, or up to five candidates. */
+export const findDatasets = ({ place, topic, keywords = "", skip_verified = false }) => answering(async () => {
+  const { portal, reason, nearest } = findPlace(place);
+  if (!portal) return refuse(reason, { nearest });
+  const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
+  if (entry && !skip_verified) {
+    const dataset = card(entry.portal, entry.dataset_id, await readView(entry.portal, entry.dataset_id), entry);
+    return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset.updated) };
+  }
+  if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
+  const datasets = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
+  if (!datasets.length) return refuse(`${portal.place}'s portal has no current dataset for that.`, { portal_url: `https://${portal.domain}` });
+  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used."] };
+});
+
+const usable = column => !namesPerson(`${column.fieldName} ${column.name}`) && !column.fieldName.startsWith(":");
+
+/** Accept only a portal from the list and an ID in Socrata's form. */
+function datasetProblem({ portal, dataset_id: id }) {
+  if (!portalData.portals.some(({ domain }) => domain === portal)) return "This site does not know that portal. Use the portal and dataset_id that find_datasets returned.";
+  return /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(id) ? null : "That is not a dataset ID. Use the dataset_id that find_datasets returned.";
+}
+
+/** List a dataset's columns and their most common values. */
+export const describeDataset = ({ portal, dataset_id: id }) => answering(async () => {
+  const problem = datasetProblem({ portal, dataset_id: id });
+  if (problem) return refuse(problem);
+  const view = await readView(portal, id);
+  const dataset = card(portal, id, view, approvedDataset(portal, id));
+  const columns = view.columns.filter(usable).slice(0, 60).map(column => ({
+    column: column.fieldName,
+    type: column.dataTypeName,
+    ...(column.description ? { about: short(column.description, 120) } : {}),
+    // Free text can name people, so only short repeated values are listed.
+    common_values: (column.cachedContents?.top ?? []).filter(({ item, count }) => typeof item === "string" && item.length <= 40 && Number(count) > 20).slice(0, 8).map(({ item }) => item),
+  }));
+  return { ok: true, dataset, verified: dataset.verified, columns, warnings: ageWarning(dataset.updated) };
+});
+
+/** Count and list the records at one address, in an approved dataset only. */
+export const lookUp = ({ place, topic, address }) => answering(async () => {
+  const { portal, reason, nearest } = findPlace(place);
+  if (!portal) return refuse(reason, { nearest });
+  const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
+  if (!entry) {
+    const topics = approved.filter(item => item.portal === portal.domain).map(item => TOPICS[item.topic].label);
+    return refuse(`This site has no checked dataset of ${TOPICS[topic]?.label ?? topic} for ${portal.place}.${topics.length ? ` It has: ${topics.join(", ")}.` : ""}`, { not_verified: true });
+  }
+  // "Brooklyn" as the place says which borough the address is in.
+  const borough = entry.areas?.find(area => plain(place).replace(/^THE /, "") === plain(area));
+  const typed = borough && !typedArea(address, entry.areas) ? `${address}, ${borough}` : address;
+  if (!parseAddress(typed, entry.cities ?? [entry.place])) return refuse("Type a house number and a street name, such as 4725 S Michigan Ave.");
+  const view = await readView(entry.portal, entry.dataset_id);
+  const known = new Set(view.columns.map(column => column.fieldName));
+  const missing = Object.entries(entry.roles).filter(([role, column]) => role !== "address_mode" && column && !known.has(column));
+  if (missing.length) return refuse(`${entry.place} changed this dataset, so it cannot be read safely until it is checked again.`);
+  const found = await lookupAddress(entry, typed, { limit: MAX_ROWS });
+  const dataset = card(entry.portal, entry.dataset_id, view, entry);
+  if (!found.ok) return { ...found, dataset };
+  const warnings = ageWarning(dataset.updated);
+  if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only.");
+  if (found.match === "close") warnings.push("The typed address was not complete, so check that the matched address is the right one.");
+  if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
+  if (!found.rows_complete) warnings.push("The newest records come from the most common spellings of this address only.");
+  return { ...found, place: entry.place, topic, one_record_is: entry.row_is, verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
+});
+
+const escaped = value => `'${String(value).replaceAll("'", "''")}'`;
+const COMPARE = { eq: "=", gt: ">", gte: ">=", lt: "<", lte: "<=" };
+
+/** Write one condition, or say why it cannot be written. */
+function condition(column, op, value) {
+  const { fieldName: name, dataTypeName: type } = column;
+  if (type === "text") {
+    // "%" is a wildcard; "_" matches it and any other single letter.
+    const text = String(value).toUpperCase().replaceAll("%", "_");
+    if (op === "eq") return { where: `upper(${name}) = ${escaped(String(value).toUpperCase())}` };
+    if (op === "contains") return { where: `upper(${name}) like ${escaped(`%${text}%`)}` };
+    if (op === "starts_with") return { where: `upper(${name}) like ${escaped(`${text}%`)}` };
+    return { reason: `${name} holds text, so use eq, contains or starts_with.` };
+  }
+  if (!COMPARE[op]) return { reason: `${name} holds ${type}, so use eq, gt, gte, lt or lte.` };
+  if (["number", "money", "percent"].includes(type)) {
+    return String(value).trim() && Number.isFinite(Number(value)) ? { where: `${name} ${COMPARE[op]} ${Number(value)}` } : { reason: `${name} holds numbers, and "${short(String(value), 40)}" is not one.` };
+  }
+  if (["calendar_date", "date"].includes(type)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return { reason: `${name} holds dates. Write one as 2026-12-28.` };
+    if (op === "eq") return { where: `${name} between '${value}T00:00:00' and '${value}T23:59:59'` };
+    return { where: `${name} ${COMPARE[op]} '${value}T${op === "gt" || op === "lte" ? "23:59:59" : "00:00:00"}'` };
+  }
+  if (type === "checkbox" && op === "eq" && /^(true|false)$/i.test(value)) return { where: `${name} = ${String(value).toLowerCase()}` };
+  return { reason: `This site cannot filter on ${name}.` };
+}
+
+const SHOWN_TYPES = new Set(["text", "number", "money", "percent", "calendar_date", "date", "checkbox"]);
+
+/**
+ * Filter one dataset. The caller names columns and values; code writes the query.
+ *
+ * :param isChosen: Tells whether the visitor chose this dataset in this session.
+ */
+export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderBy, limit = 10, count_only: countOnly = false }, isChosen = () => false) => answering(async () => {
+  const problem = datasetProblem({ portal, dataset_id: id });
+  if (problem) return refuse(problem);
+  const entry = approvedDataset(portal, id);
+  if (!entry && !isChosen(portal, id)) return refuse("Nobody has checked this dataset for this site, and the visitor has not chosen it. Nothing was read. The visitor must choose it on the Public Record page first.", { needs_choice: true, verified: false });
+  if (!filters?.length) return refuse("Give at least one filter. This site never reads a whole dataset.");
+  const view = await readView(portal, id);
+  const columns = view.columns.filter(column => usable(column) && SHOWN_TYPES.has(column.dataTypeName));
+  const byName = new Map(columns.map(column => [column.fieldName, column]));
+  const valid = { valid_columns: [...byName.keys()].slice(0, 60) };
+  for (const name of [...filters.map(filter => filter.column), ...(orderBy ? [orderBy] : [])]) {
+    if (namesPerson(name)) return refuse(`${short(name, 60)} can hold a person's name or contact details, so this site does not use it.`, valid);
+    if (!byName.has(name)) return refuse(`This dataset has no usable column named ${short(name, 60)}.`, valid);
+  }
+  const conditions = filters.map(({ column, op, value }) => condition(byName.get(column), op, value));
+  const wrong = conditions.find(item => item.reason);
+  if (wrong) return refuse(wrong.reason);
+  const where = conditions.map(item => item.where).join(" and ");
+  const dataset = card(portal, id, view, entry);
+  const target = { portal, dataset_id: id };
+  const queries = [queryUrl(target, { $select: "count(*) as n", $where: where, $limit: 1 })];
+  // An approved dataset shows its approved columns; another one shows the columns asked about first.
+  const first = [...new Set(filters.map(filter => filter.column))];
+  const others = entry ? shownColumns(entry.roles) : [...byName.keys()];
+  const select = [...new Set([...first, ...(orderBy ? [orderBy] : []), ...others])].slice(0, MAX_COLUMNS);
+  const sort = orderBy ?? entry?.roles.date;
+  if (!countOnly) queries.push(queryUrl(target, { $select: select.join(", "), $where: where, ...(sort ? { $order: `${sort} DESC NULL LAST` } : {}), $limit: Math.min(Math.max(1, limit), MAX_ROWS) }));
+  const [count, rows] = await Promise.all(queries.map(url => getJson(url)));
+  const total = Number(count[0].n);
+  const warnings = ageWarning(dataset.updated);
+  if (!entry) warnings.push("Nobody has checked this dataset for this site. Say so in the answer.");
+  if (!total) warnings.push("No matching records were found. That does not prove there are none.");
+  return { ok: true, verified: Boolean(entry), dataset, total, ...(rows ? { columns: select.map(name => ({ column: name, name: byName.get(name)?.name ?? name })), rows } : {}), warnings, queries };
+});
