@@ -20,22 +20,23 @@ const PEOPLE = new RegExp([
   "owner(?!ship[_ ]type)|landlord|(?<!lieu)tenant|applicant|occupant|lessee|lessor|leaseholder|renter|(?<!p)resident(?!ial)|grantee|grantor|taxpayer|licensee|permittee|holder|proprietor",
   "employee|contractor|inspector|officer|complainant|respondent|defendant|plaintiff|victim|suspect|arrestee|driver|patient|student|voter|donor|payee|signature|request[eo]r|registrant",
   "contributor(?!y)|lobbyist|treasurer|bookkeeper|signer|(recipient|payer|client)[_ ]?addr|(first|last|full|middle|maiden)[_ ]?name|surname|(^|[_ ])([flm]name|agent)($|[_ ])|^(cand)?(first|last)$|(^|[_ ])home($|[_ ])",
+  "nam[lfst]$|^payer$|^claimant$|representative$|person[_ ]corp|of[_ ]persons?[_ ]w|chair_?person",
 ].join("|"), "i");
 // Any other name is a person's until its label says it names a thing.
 const THING = new RegExp([
   "street|road|route|(^|[_ ])(st|str|nta|pet)[_ ]?name|county|(?<!capa)city|muni|town|village|borough|state|area|district|neighbou?rhood|region|place|location|site|park|school|station|facility",
   "building|landmark|center|court|permit[_ ]?name|property|structure|project|program|event|agency|dep(t|artment)|org|company|business|dba|trade|firm|vendor|corp|store|restaurant|establishment|charity|carrier|utility|hospital|community",
-  "animal|breed|species|common|scientific|botanical|product|brand|file(?!r)|field|fund|grant|layer|dataset|election|contract|category|type|river|stream|lake|trail|bridge|vessel|sensor|service",
+  "animal|breed|species|common|scientific|botanical|product|brand|file(?!r)|field|fund|grant|layer|dataset|election|contract|category|type|restname|offense|crime|truck|farm|(^|[_ ])mine|festival|library|institution|river|stream|lake|trail|bridge|vessel|sensor|service",
 ].join("|"), "i");
 /** A number cannot be a name, so a count such as student_count stays; a phone number does not. */
 export const namesPerson = (column, type) => CONTACT.test(column) || (type !== "number" && (PEOPLE.test(column) || (/name/i.test(column) && !THING.test(column))));
 
 // Some lists identify people even with the name column hidden: arrests, offenders, deaths, contributors.
-const INDIVIDUALS = /arrestee|inmate|(^|[_ ])offender|defendant|decedent|contributor(?!y)|occupation$|nick_?name|alias_?name|birth_?place|tatt?oo|^(hair|eyes)$/i;
+const INDIVIDUALS = /arrestee|inmate|(^|[_ ])offender|defendant(?![_ ](owner|signature))|decedent|contributor(?!y)|occupation$|nick_?name|alias_?name|birth_?place|tatt?oo|^(hair|eyes)$/i;
 const TRAIT = /(?<!any|legal|one|other|school|verify)(^|[_ ])(age|sex|gender|race|ethnicity|dob|birth_?date)$/i;
 const WHERE = /addr|street|block|location|latitude|^(lat|x|point|geom\w*)$/i;
 const ANIMAL = /animal|breed|species/i;
-const PEOPLE_TITLE = /offender registry|sex offender|inmate|warrant(s|$)|wanted|missing person|jail booking|contributions? to|campaign contribution/i;
+const PEOPLE_TITLE = /offender registry|sex offender|inmate|warrant(s|$)|wanted|missing person|jail booking|contributions? to|campaign contribution|campaign finance - credits|fppc form|ballot application|missing heir|debarred|debtor|secured part(y|ies)|\bucc\b|notary/i;
 
 /**
  * Tell whether a list seems to describe individual people.
