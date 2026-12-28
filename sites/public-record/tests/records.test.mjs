@@ -213,3 +213,14 @@ test("a lookup passes on what the visitor must know, and never a list too long t
     globalThis.fetch = real;
   }
 });
+
+test("a list of individual people is never offered or read", async () => {
+  const columns = ["incidentnum", "arresteename", "nickname", "haddress"].map(fieldName => ({ fieldName, name: fieldName, dataTypeName: "text" }));
+  const results = [candidate("aaaa-0001", { columns_field_name: columns.map(({ fieldName }) => fieldName) }), candidate("aaaa-0002", { columns_field_name: ["tree_id"] })];
+  const { result } = await faked(() => findDatasets({ place: "Oakland", topic: "other", keywords: "tree" }), { results });
+  assert.deepEqual(result.datasets.map(({ dataset_id: id }) => id), ["aaaa-0002"]);
+  for (const read of [() => describeDataset({ portal: OAKLAND, dataset_id: "aaaa-0001" }, chosen), () => queryDataset({ portal: OAKLAND, dataset_id: "aaaa-0001", filters: [{ column: "incidentnum", op: "eq", value: "1" }] }, chosen)]) {
+    const refused = await faked(read, { view: { columns } });
+    assert.deepEqual([/individual people/.test(refused.result.reason), refused.asked.length], [true, 1]);
+  }
+});

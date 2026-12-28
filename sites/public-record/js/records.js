@@ -7,7 +7,7 @@
 import portalData from "../data/portals.json" with { type: "json" };
 import registryData from "../data/registry.json" with { type: "json" };
 import { parseAddress, typedArea } from "./address.js";
-import { getJson, getRows, lookupAddress, namesPerson, PortalError, queryUrl, shownColumns } from "./lookup.js";
+import { getJson, getRows, listsPeople, lookupAddress, namesPerson, PortalError, queryUrl, shownColumns } from "./lookup.js";
 
 export const TOPICS = {
   violations: { label: "building violations", search: "code violations", about: /violation|code (enforcement|case|complaint)/i },
@@ -151,7 +151,7 @@ async function searchCatalog(portal, topic, keywords) {
     const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : TOPICS[topic].about.test(resource.name);
     return onTopic && resource.provenance === "official" && !metadata.domain.includes("demo.socrata.com")
       && Date.now() - Date.parse(resource.data_updated_at) <= MAX_CANDIDATE_AGE * DAY
-      && !approvedDataset(metadata.domain, resource.id);
+      && !approvedDataset(metadata.domain, resource.id) && !listsPeople(resource.columns_field_name ?? []);
   }).slice(0, 5).map(({ resource, metadata }) => ({
     name: resource.name,
     publisher: resource.attribution || metadata.domain,
@@ -187,6 +187,8 @@ const usableColumns = (view, entry) => {
   return view.columns.filter(({ fieldName, name, dataTypeName: type }) => (shown ? shown.has(fieldName) : !namesPerson(fieldName, type) && !namesPerson(name, type) && !fieldName.startsWith(":")));
 };
 
+const ABOUT_PEOPLE = "This dataset describes individual people, so this site does not read it.";
+
 /** Accept only a portal from the list and an ID in Socrata's form. */
 function datasetProblem({ portal, dataset_id: id }) {
   if (!covered.some(({ domain }) => domain === portal)) return "This site does not know that portal. Use the portal and dataset_id that find_datasets returned.";
@@ -202,6 +204,7 @@ export const describeDataset = ({ portal, dataset_id: id }, isChosen = () => fal
   if (problem) return refuse(problem);
   const view = await readView(portal, id);
   const entry = approvedDataset(portal, id);
+  if (!entry && listsPeople(view.columns.map(column => column.fieldName))) return refuse(ABOUT_PEOPLE);
   const dataset = card(portal, id, view, entry);
   const readable = Boolean(entry) || isChosen(portal, id);
   const columns = usableColumns(view, entry).slice(0, 60).map(column => ({
@@ -287,6 +290,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   if (!entry && !isChosen(portal, id)) return refuse("Nobody has checked this dataset for this site, and the visitor has not chosen it. Nothing was read. The visitor must choose it on the Public Record page first.", { needs_choice: true, verified: false });
   if (!filters?.length) return refuse("Give at least one filter. This site never reads a whole dataset.");
   const view = await readView(portal, id);
+  if (!entry && listsPeople(view.columns.map(column => column.fieldName))) return refuse(ABOUT_PEOPLE);
   const columns = usableColumns(view, entry).filter(column => SHOWN_TYPES.has(column.dataTypeName));
   const byName = new Map(columns.map(column => [column.fieldName, column]));
   const valid = { valid_columns: [...byName.keys()].slice(0, 60) };

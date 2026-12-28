@@ -24,6 +24,10 @@ const PEOPLE = new RegExp([
 /** A number cannot be a name, so a count such as student_count stays; a phone number does not. */
 export const namesPerson = (column, type) => CONTACT.test(column) || (type !== "number" && PEOPLE.test(column));
 
+// A list of arrested or jailed people identifies them even with the name column hidden.
+const INDIVIDUALS = /arrestee|inmate|offender|defendant|decedent|nick_?name|^alias|birth_?place|tatt?oo|^(hair|eyes)$/i;
+export const listsPeople = columns => columns.some(column => INDIVIDUALS.test(column));
+
 const OUT_OF_TIME = /^(Timeout|Abort)Error$/;
 
 export async function getJson(url, timeout = TIMEOUT_MS) {
