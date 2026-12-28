@@ -7,7 +7,7 @@
 import portalData from "../data/portals.json" with { type: "json" };
 import registryData from "../data/registry.json" with { type: "json" };
 import { parseAddress, typedArea } from "./address.js";
-import { PortalError, getJson, lookupAddress, namesPerson, queryUrl, shownColumns } from "./lookup.js";
+import { getJson, getRows, lookupAddress, namesPerson, PortalError, queryUrl, shownColumns } from "./lookup.js";
 
 export const TOPICS = {
   violations: { label: "building violations", search: "code violations", about: /violation|code (enforcement|case|complaint)/i },
@@ -25,7 +25,7 @@ const MAX_ROWS = 20;
 const MAX_COLUMNS = 12;
 const MAX_TEXT = 300;
 const MAX_BYTES = 60000;
-const MAX_SPELLINGS = 20;
+const MAX_SPELLINGS = 5;
 const STATES = Object.fromEntries("AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming".split(",").map(state => [state.slice(3).toUpperCase(), state.slice(0, 2)]));
 
 const covered = portalData.portals.filter(portal => portal.place);
@@ -128,7 +128,7 @@ function fit(result) {
  * Search one portal's catalog, in the catalog's own order, for current official datasets.
  *
  * :return: {datasets, checked}: up to five candidates, none of them verified, and the
- *   approved entry the search found, if any.
+ *   approved entry that fits the search, if any.
  */
 async function searchCatalog(portal, topic, keywords) {
   const words = keywords || TOPICS[topic].search;
@@ -141,8 +141,11 @@ async function searchCatalog(portal, topic, keywords) {
     throw error;
   }
   const parts = plain(words).split(" ").filter(word => word.length > 2 && !/^(THE|AND|FOR|DATA|CITY|ALL)$/.test(word)).map(word => word.replace(/S$/, ""));
-  const checked = found?.map(({ resource, metadata }) => approvedDataset(metadata.domain, resource.id)).find(Boolean);
-  const datasets = (found ?? []).filter(({ resource, metadata, classification }) => {
+  if (!Array.isArray(found)) throw new PortalError("The catalog of city data sent an answer this site cannot read.");
+  // The catalog also returns loose matches, so a checked dataset counts only when it fits.
+  const checked = found.map(({ resource, metadata }) => approvedDataset(metadata.domain, resource.id)).find(entry => entry
+    && (keywords ? parts.length && parts.every(word => plain(entry.name).includes(word)) : entry.topic === topic));
+  const datasets = found.filter(({ resource, metadata, classification }) => {
     const text = [resource.name, resource.description, ...(classification?.domain_tags ?? []), ...(classification?.tags ?? [])].join(" ");
     // A description can mention violations in passing, so a known topic must be in the name.
     const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : TOPICS[topic].about.test(resource.name);
@@ -173,15 +176,15 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
   }
   if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
   const { datasets, checked } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
-  if (!datasets.length && checked) return refuse(`The only match is ${checked.name}, which this site has already checked. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.`, { checked_topic: checked.topic });
-  if (!datasets.length) return refuse(`${portal.place}'s portal has no current dataset for that.`, { portal_url: `https://${portal.domain}` });
-  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used."] };
+  const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
+  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}`, { portal_url: `https://${portal.domain}` });
+  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : [])] };
 });
 
 // An approved dataset gives its approved columns and nothing else: the others can name people.
 const usableColumns = (view, entry) => {
   const shown = entry && new Set(shownColumns(entry.roles));
-  return view.columns.filter(({ fieldName, name }) => (shown ? shown.has(fieldName) : !namesPerson(fieldName) && !namesPerson(name) && !fieldName.startsWith(":")));
+  return view.columns.filter(({ fieldName, name, dataTypeName: type }) => (shown ? shown.has(fieldName) : !namesPerson(fieldName, type) && !namesPerson(name, type) && !fieldName.startsWith(":")));
 };
 
 /** Accept only a portal from the list and an ID in Socrata's form. */
@@ -251,8 +254,8 @@ function condition(column, op, value) {
   if (type === "text") {
     const text = String(value).toUpperCase();
     if (op === "eq") return { where: `upper(${name}) = ${escaped(text)}` };
-    // In a portal's text search, "%" and "_" match anything, so the count would be wrong.
-    if (/[%_]/.test(text) || !/[\p{L}\p{N}]/u.test(text)) return { reason: "Search for a word or number, without the signs % and _." };
+    // In a portal's text search, "%" and "_" match anything and "\\" cancels the next sign, so the count would be wrong.
+    if (/[%_\\]/.test(text) || !/[\p{L}\p{N}]/u.test(text)) return { reason: "Search for a word or number, without the signs %, _ and \\." };
     if (op === "contains") return { where: `upper(${name}) like ${escaped(`%${text}%`)}` };
     if (op === "starts_with") return { where: `upper(${name}) like ${escaped(`${text}%`)}` };
     return { reason: `${name} holds text, so use eq, contains or starts_with.` };
@@ -288,8 +291,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   const byName = new Map(columns.map(column => [column.fieldName, column]));
   const valid = { valid_columns: [...byName.keys()].slice(0, 60) };
   for (const name of [...filters.map(filter => filter.column), ...(orderBy ? [orderBy] : [])]) {
-    if (namesPerson(name)) return refuse(`${short(name, 60)} can hold a person's name or contact details, so this site does not use it.`, valid);
-    if (!byName.has(name)) return refuse(`${short(name, 60)} is not a column this site can use in this dataset.`, valid);
+    if (!byName.has(name)) return refuse(`${short(name, 60)} ${namesPerson(name) ? "can hold a person's name or contact details, so this site does not use it" : "is not a column this site can use in this dataset"}.`, valid);
   }
   const conditions = filters.map(({ column, op, value }) => condition(byName.get(column), op, value));
   const wrong = conditions.find(item => item.reason);
@@ -305,7 +307,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   let count;
   let rows;
   try {
-    [count, rows] = await Promise.all(queries.map(url => getJson(url)));
+    [count, rows] = await Promise.all(queries.map(url => getRows(url)));
   } catch (error) {
     if (error.code === "query.soql.no-such-column") return refuse("The city changed this dataset's columns. Use one of the columns it has now.", valid);
     throw error;

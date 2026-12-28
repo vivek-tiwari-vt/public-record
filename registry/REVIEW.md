@@ -1,6 +1,6 @@
 # Registry review
 
-Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Rows show only the columns in the entry's roles.
+Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Rows show only the columns in the entry's roles.
 
 ## New York City: violations
 
@@ -25,6 +25,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Row
 - One row is one permit or renewal. A renewal repeats the permit number.
 - Means open: Permit Issued
 - Note: Replaces the seed's ipu4-2q9a, whose issue date is text that cannot be sorted. Older permits are only in ipu4-2q9a.
+- Visitors are told: The city keeps older permits in a different list, so they are missing here.
 - Test "350 5 Avenue, Manhattan": pass. exact match, 645 rows, open 104. Matched: 350 FIFTH AVENUE (Manhattan) (622); 350 5 AVENUE (Manhattan) (23)
 
 | issued_date | permit_status | work_permit | work_type | house_no | street_name | borough |
@@ -41,6 +42,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Row
 - One row is one violation found at an inspection.
 - Means open: not counted
 - Note: The date 1900-01-01 means not inspected yet. The dataset has no inspection number.
+- Visitors are told: A date of 1900-01-01 means the place has not been inspected yet.
 - Test "200 Broadway, Manhattan": pass. exact match, 66 rows, open not counted. Matched: 200 BROADWAY (Manhattan) (66)
 
 | inspection_date | grade | violation_description | dba | building | street | boro |
@@ -77,7 +79,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Row
 |---|---|---|---|---|
 | 2026-09-10T00:00:00.000 | OPEN | 7542530 | RESTORE EXIT AND EM | 4725 S MICHIGAN AVE |
 | 2026-09-10T00:00:00.000 | OPEN | 7542536 | DEFECTIVE FIXTURES | 4725 S MICHIGAN AVE |
-| 2026-09-10T00:00:00.000 | OPEN | 7542528 | SECURE RACEWAY | 4725 S MICHIGAN AVE |
+| 2026-09-10T00:00:00.000 | OPEN | 7542441 | SOIL/WASTE,VENT PIPE MATRL | 4725 S MICHIGAN AVE |
 
 ## Chicago: permits
 
@@ -107,8 +109,8 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Row
 
 | inspection_date | results | inspection_id | violations | dba_name | address |
 |---|---|---|---|---|---|
-| 2026-12-23T00:00:00.000 | Pass | 2648574 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED MINERAL  | STARBUCKS | 11601 W TOUHY AVE |
 | 2026-12-23T00:00:00.000 | Pass | 2648561 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED CALCIUM  | HOST INTERNATIONAL INC | 11601 W TOUHY AVE |
+| 2026-12-23T00:00:00.000 | Pass | 2648574 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED MINERAL  | STARBUCKS | 11601 W TOUHY AVE |
 | 2026-12-15T00:00:00.000 | Fail | 2648145 | 10. ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE - Comm | CHICAGO NEIGHBORHOOD MARKET & GOODS | 11601 W TOUHY AVE |
 
 ## Chicago: service_requests
@@ -134,6 +136,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Row
 - One row is one open case.
 - Means open: O
 - Note: Holds open cases only. Closed cases are in rken-a55j, so zero rows here does not mean a clean history.
+- Visitors are told: This list holds open cases only, so closed cases are missing from it.
 - Test "1600 N Vine St": pass. exact match, 6 rows, open 6. Matched: 1600 N VINE ST (6)
 
 | adddttm | stat | apno | aptype | stno | predir | stname | suffix |
@@ -253,13 +256,19 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:08 UTC. Row
 
 ## Montgomery County: food_inspections
 
-[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated unknown. Not verified.
+[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated 2026-12-28. Not verified.
 
 - Roles (single): address = `address`, business = `business_name`, date = `inspection_start_date`, status = `status`, record_id = `inspection_number`, description = `inspection_type`
 - One row is one row.
 - Means open: not counted
 - Note: One inspection number has hundreds of rows (10,726 rows for 41 inspections at the test address), so no count is right. Recommended: leave unverified.
-- Test "11160 Veirs Mill Rd": could not check (The city's data portal did not answer in time.)
+- Test "11160 Veirs Mill Rd": FAIL, 18 of 20 sample rows repeat a record number, so counts would be too high. exact match, 34197 rows, open not counted. Matched: 11160 VEIRS MILL RD (10726); 11160 VEIRS MILL RD, SPACE P208 (1719); 11160 VEIRS MILL RD FC09 (1648); 11160 VEIRS MILL RD SPACE P208C (1540); and 27 more spellings
+
+| inspection_start_date | status | inspection_number | inspection_type | business_name | address |
+|---|---|---|---|---|---|
+| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
+| 2026-12-08T00:00:00.000 | Pass | 26-11456 | Monitoring | CHIPOTLE MEXICAN GRILL #2055 | 11160 VEIRS MILL RD SPACE P208C |
+| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
 
 ## Kansas City: service_requests
 

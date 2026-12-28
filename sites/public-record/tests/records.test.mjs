@@ -84,7 +84,7 @@ test("code writes the query, and values cannot break out of it", async () => {
   };
   assert.equal(await where("kind", "eq", "O'Neil' or 1=1"), "upper(kind) = 'O''NEIL'' OR 1=1'");
   assert.equal(await where("kind", "contains", "oak"), "upper(kind) like '%OAK%'");
-  for (const value of ["%", "50%", "a_b", "--"]) assert.match(await where("kind", "contains", value), /without the signs/);
+  for (const value of ["%", "50%", "a_b", "--", "ab\\"]) assert.match(await where("kind", "contains", value), /without the signs/);
   assert.equal(await where("n", "gte", "5"), "n >= 5");
   assert.match(await where("n", "eq", "5 or 1=1"), /not one/);
   assert.equal(await where("seen_on", "gt", "2026-01-31"), "seen_on > '2026-01-31T23:59:59'");
@@ -146,8 +146,10 @@ test("values of an unchecked dataset are given only after the visitor chose it",
 });
 
 test("columns about people are recognised, and approved columns are not", async () => {
-  for (const name of ["name", "Name", "full_name", "party_name", "grantor", "grantee", "taxpayer_name", "licensee_name", "employee_name", "contractor_full_name", "resident", "renter", "leaseholder", "defendant", "mailing_address", "fax", "cell", "vin", "tag_number", "license_plate", "plate", "Owner Name", "lessor"]) assert.ok(namesPerson(name), name);
-  for (const name of ["street_name", "dba_name", "business_name", "residential_units", "cancelled_date", "template", "license_type", "animal_s_name", "agency", "case_number"]) assert.ok(!namesPerson(name), name);
+  for (const name of ["name", "Name", "full_name", "party_name", "grantor", "grantee", "taxpayer_name", "licensee_name", "employee_name", "contractor_full_name", "resident", "renter", "leaseholder", "defendant", "mailing_address", "fax", "cell", "vin", "tag_number", "license_plate", "plate", "Owner Name", "lessor", "mobile", "tel_no", "mail_address", "E-Mail", "lname", "fname", "surname", "name_1", "customer_name", "permittee", "permit_holder", "proprietor", "requestor", "registrant"]) assert.ok(namesPerson(name), name);
+  for (const name of ["street_name", "dba_name", "business_name", "residential_units", "cancelled_date", "template", "license_type", "animal_s_name", "agency", "case_number", "license_number", "ownership_type", "president", "lieutenant_governor", "lesser_amount", "mobile_food_facility", "tag_notes"]) assert.ok(!namesPerson(name), name);
+  for (const name of ["student_count", "number_of_employees", "registered_voters"]) assert.ok(!namesPerson(name, "number"), name);
+  assert.ok(namesPerson("phone", "number"));
   const { entries } = JSON.parse(await readFile(new URL("../data/registry.json", import.meta.url), "utf8"));
   for (const entry of entries.filter(({ verified }) => verified)) for (const column of shownColumns(entry.roles)) assert.ok(!namesPerson(column), `${entry.place} ${column}`);
 });
@@ -155,7 +157,19 @@ test("columns about people are recognised, and approved columns are not", async 
 test("a search that finds only the checked dataset says so", async () => {
   const results = [{ resource: { id: "22u3-xenr", name: "Building Violations", provenance: "official", data_updated_at: ago(1) }, metadata: { domain: "data.cityofchicago.org" } }];
   const { result } = await faked(() => findDatasets({ place: "Chicago", topic: "other", keywords: "building violations" }), { results });
-  assert.match(result.reason, /already checked/);
+  assert.match(result.reason, /already checked Building Violations/i);
+  assert.ok(result.portal_url);
+  const others = [...results, { ...results[0], resource: { ...results[0].resource, id: "aaaa-0009", name: "Ordinance Violations" } }];
+  const more = await faked(() => findDatasets({ place: "Chicago", topic: "other", keywords: "building violations" }), { results: others });
+  assert.deepEqual([more.result.datasets.map(({ name }) => name), /already checked/.test(more.result.warnings.join(" "))], [["Ordinance Violations"], true]);
+});
+
+test("a checked dataset that does not fit the search is never called a match", async () => {
+  const requests = (id, domain) => [{ resource: { id, name: "311 Service Requests", description: "All requests", provenance: "official", data_updated_at: ago(1) }, metadata: { domain } }];
+  for (const [place, topic, keywords, id, domain] of [["Chicago", "other", "pet licenses", "v6vf-nfxy", "data.cityofchicago.org"], ["Dallas", "violations", "", "d7e7-envw", "www.dallasopendata.com"]]) {
+    const { result } = await faked(() => findDatasets({ place, topic, keywords }), { results: requests(id, domain) });
+    assert.deepEqual([result.ok, /no current dataset/.test(result.reason), Boolean(result.portal_url)], [false, true, true], place);
+  }
 });
 
 test("a broken reply is a plain refusal, not a crash", async () => {
@@ -166,6 +180,9 @@ test("a broken reply is a plain refusal, not a crash", async () => {
   try {
     globalThis.fetch = async () => new Response("<html>");
     assert.equal((await query()).portal_failed, true);
+    globalThis.fetch = async address => Response.json(address.includes("/api/views") ? { name: "Trees", columns: COLUMNS } : { message: "not a list" });
+    assert.equal((await query()).portal_failed, true);
+    assert.equal((await findDatasets({ place: "Oakland", topic: "other", keywords: "tree" })).portal_failed, true);
     globalThis.fetch = async address => (address.includes("/api/views") ? Response.json({ name: "Trees", columns: COLUMNS, rowsUpdatedAt: Date.now() / 1000 }) : Response.json({ errorCode: "query.soql.no-such-column" }, { status: 400 }));
     assert.deepEqual((await query()).valid_columns, ["kind", "n", "seen_on"]);
   } finally {
@@ -190,7 +207,7 @@ test("a lookup passes on what the visitor must know, and never a list too long t
     const none = await look("Los Angeles", "violations", "1600 N Vine St", () => []);
     assert.match(none.warnings.join(" "), /open cases only/);
     const many = await look("Chicago", "violations", "4725 S Michigan Ave", roles => Array.from({ length: 999 }, (_, i) => ({ [roles.address]: `4725 S MICHIGAN AVE UNIT ${i}`, n: "1" })));
-    assert.deepEqual([many.total, many.matched.length, many.spellings], [999, 20, 999]);
+    assert.deepEqual([many.total, many.matched.length, many.spellings], [999, 5, 999]);
     assert.ok(JSON.stringify(many).length < 60000);
   } finally {
     globalThis.fetch = real;

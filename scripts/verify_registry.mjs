@@ -83,6 +83,7 @@ function review(results) {
     lines.push(`- One row is one ${entry.row_is}.${entry.record_repeats ? ` ${entry.record_repeats}` : ""}`);
     lines.push(`- Means open: ${entry.open_status_values.join(", ") || "not counted"}`);
     if (entry.note) lines.push(`- Note: ${entry.note}`);
+    if (entry.caution) lines.push(`- Visitors are told: ${entry.caution}`);
     lines.push(`- Test "${entry.test_address.address}": ${unreachable ? `could not check (${unreachable})` : problems.length ? `FAIL, ${problems.join("; ")}` : "pass"}${lookup?.ok ? `. ${lookup.match} match, ${lookup.total} rows, open ${lookup.open ?? "not counted"}. Matched: ${lookup.matched.slice(0, 4).map(m => `${cell(m.address)} (${m.records})`).join("; ")}${lookup.matched.length > 4 ? `; and ${lookup.matched.length - 4} more spellings` : ""}` : ""}`, "");
     if (lookup?.rows?.length) {
       const columns = shownColumns(entry.roles);

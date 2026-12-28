@@ -12,28 +12,41 @@ export class PortalError extends Error {}
 
 // Columns that can hold a person's name, contact details or license plate are never read or shown.
 // A word list cannot catch every column, so the page promises only to hide columns with these labels.
-const PERSON = new RegExp([
-  "owner|landlord|tenant|applicant|occupant|less[eo][er]|leaseholder|renter|resident(?!ial)|grant[eo][er]|taxpayer|licensee|employee|contractor|inspector|officer",
-  "complainant|respondent|defendant|plaintiff|victim|suspect|arrestee|driver|patient|student|voter|donor|payee|signature",
-  "contact|phone|fax|e_?mail|mailing|(first|last|full|middle|maiden|party|person)[_ ]?name|date_of_birth|birth_?date",
-  "(^|[_ ])(cell|dob|ssn|vin|plate|agent)($|[_ ])|(licen[sc]e|tag|plate)[_ ]?(plate|number|no)|^names?$",
+const CONTACT = new RegExp([
+  "contact|phone|fax|e[-_ ]?mail|mailing|(^|[_ ])mail($|[_ ])|(mobile|tel)[_ ]?(no|num|number)($|[_ ])|^(mobile|tel)$",
+  "date_of_birth|birth_?date|(^|[_ ])(cell|dob|ssn|vin|plate)($|[_ ])|licen[sc]e[_ ]?plate|(tag|plate)[_ ]?(number|no)($|[_ ])",
 ].join("|"), "i");
-export const namesPerson = column => PERSON.test(column);
+const PEOPLE = new RegExp([
+  "owner(?!ship[_ ]type)|landlord|(?<!lieu)tenant|applicant|occupant|lessee|lessor|leaseholder|renter|(?<!p)resident(?!ial)|grantee|grantor|taxpayer|licensee|permittee|holder|proprietor",
+  "employee|contractor|inspector|officer|complainant|respondent|defendant|plaintiff|victim|suspect|arrestee|driver|patient|student|voter|donor|payee|signature|request[eo]r|registrant",
+  "(first|last|full|middle|maiden|party|person|customer|client)[_ ]?name|surname|(^|[_ ])([flm]name|agent)($|[_ ])|^names?([_ ]?\\d+)?$",
+].join("|"), "i");
+/** A number cannot be a name, so a count such as student_count stays; a phone number does not. */
+export const namesPerson = (column, type) => CONTACT.test(column) || (type !== "number" && PEOPLE.test(column));
+
+const OUT_OF_TIME = /^(Timeout|Abort)Error$/;
 
 export async function getJson(url, timeout = TIMEOUT_MS) {
   let response;
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
   } catch (error) {
-    throw new PortalError(error.name === "TimeoutError" ? "The city's data portal did not answer in time." : "The city's data portal could not be reached.");
+    throw new PortalError(OUT_OF_TIME.test(error.name) ? "The city's data portal did not answer in time." : "The city's data portal could not be reached.");
   }
   const body = await response.json().catch(error => {
-    if (error.name === "TimeoutError") throw new PortalError("The city's data portal did not answer in time.");
+    if (OUT_OF_TIME.test(error.name)) throw new PortalError("The city's data portal did not answer in time.");
     return null;
   });
   if (!response.ok) throw Object.assign(new PortalError(`The city's data portal answered with error ${response.status}.`), { status: response.status, code: body?.errorCode });
   if (body === null) throw new PortalError("The city's data portal sent an answer this site cannot read.");
   return body;
+}
+
+/** Read a list of rows. */
+export async function getRows(url, timeout) {
+  const rows = await getJson(url, timeout);
+  if (!Array.isArray(rows)) throw new PortalError("The city's data portal sent an answer this site cannot read.");
+  return rows;
 }
 
 export const queryUrl = (entry, params) => `https://${entry.portal}/resource/${entry.dataset_id}.json?${new URLSearchParams(params)}`;
@@ -60,7 +73,7 @@ export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
   const columns = addressColumns(roles);
   const groupBy = [...columns, roles.status].filter(Boolean).join(", ");
   const countUrl = queryUrl(entry, { $select: `${groupBy}, count(*) as n`, $where: addressFilter(roles, address), $group: groupBy, $order: "n desc", $limit: GROUP_LIMIT });
-  const groups = await getJson(countUrl, timeout);
+  const groups = await getRows(countUrl, timeout);
   // The borough comes first, so a street in another borough never changes the match.
   const area = roles.area ? typedArea(text, entry.areas) : "";
   const picked = pickMatches(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, entry.cities ?? [entry.place]);
@@ -105,6 +118,6 @@ export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
     $limit: Math.min(limit, 20),
   });
   result.queries.push(rowsUrl);
-  result.rows = await getJson(rowsUrl, timeout);
+  result.rows = await getRows(rowsUrl, timeout);
   return result;
 }

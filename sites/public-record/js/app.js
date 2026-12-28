@@ -148,6 +148,7 @@ function offer(result) {
   show(region,
     el("h3", {}, `${result.place} publishes ${result.datasets.length === 1 ? "one list" : `${result.datasets.length} lists`} that may fit`),
     el("p", { className: "quiet" }, "Nobody has checked these for this site. Read what each one says it holds."),
+    notes(result.warnings.slice(1)),
     el("ul", {}, result.datasets.map(dataset => el("li", {},
       el("div", {},
         el("h3", {}, dataset.name),
