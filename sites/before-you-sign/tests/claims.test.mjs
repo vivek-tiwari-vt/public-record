@@ -229,6 +229,8 @@ test("another street's records never decide a verdict, whichever way the directi
 test("lists that found different buildings lead to a question, and each choice answers it", () => {
   const boroughs = oneBuilding([at("violations", "exact", "100 BROADWAY (BROOKLYN)"), at("permits", "exact", "100 BROADWAY (MANHATTAN)")], "100 Broadway", NYC);
   assert.deepEqual(boroughs.options, ["100 Broadway, Brooklyn", "100 Broadway, Manhattan"]);
+  // A city typed after the street, with or without a comma, would become part of the street name in a choice.
+  for (const end of [" New York, NY 10038", " New York NY 10038", ", New York, NY 10038"]) assert.deepEqual(oneBuilding([{ ok: false, topic: "violations", areas: ["MANHATTAN", "BROOKLYN"] }], `100 Broadway${end}`, NYC).options, ["100 Broadway, Manhattan", "100 Broadway, Brooklyn"], end);
   assert.deepEqual(oneBuilding([{ ok: false, topic: "violations", areas: ["BROOKLYN", "QUEENS"] }, at("permits", "exact", "100 BROADWAY (Manhattan)")], "100 Broadway", NYC).options.length, 3);
   assert.deepEqual(oneBuilding([at("service_requests", "exact", "100 BROADWAY (Unspecified)"), at("permits", "exact", "100 BROADWAY (MANHATTAN)")], "100 Broadway", NYC).options, []);
   const state = oneBuilding([at("violations", "close", "100 N STATE ST"), at("permits", "close", "100 S STATE ST", "100 S STATE ST FL 2")], "100 State St", CHICAGO);

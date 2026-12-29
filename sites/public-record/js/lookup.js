@@ -103,6 +103,9 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   if (town.towns) return { ok: false, reason: `This address is in more than one town: ${town.towns.join(", ")}. Add the town after the address.`, towns: town.towns, choices: town.towns.map(name => `${streetOf(text, cities)}, ${name}`) };
   const picked = pickMatches(roles, address, town.rows, cities);
   if (picked.kind === "several") return { ok: false, reason: `This could be more than one address: ${picked.choices.join("; ")}. Type the full one.`, choices: picked.choices };
+  // New York's food list has a borough "0", often for places in New Jersey. Next to a real borough it is another building.
+  const known = (entry.areas ?? []).map(name => name.toUpperCase());
+  if (picked.rows.some(row => known.includes(areaOf(roles, row)))) picked.rows = picked.rows.filter(row => ["", ...known].includes(areaOf(roles, row)));
   const areas = roles.area ? [...new Set(picked.rows.map(row => areaOf(roles, row)).filter(Boolean))] : [];
   if (areas.length > 1) return { ok: false, reason: `This address is in more than one area: ${areas.join(", ")}. Add the area after the address.`, areas };
 

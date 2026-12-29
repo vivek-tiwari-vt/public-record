@@ -1,7 +1,7 @@
 // What a listing claims, which records to ask for, and what those records say about it.
 // Verdicts come from this file and data/claims.json, never from a model.
 import data from "../data/claims.json" with { type: "json" };
-import { parseAddress } from "./address.js";
+import { parseAddress, streetOf } from "./address.js";
 
 export const CLAIMS = data.claims;
 export const VERDICTS = { agree: "Records agree", disagree: "Records disagree", none: "No record either way" };
@@ -158,7 +158,7 @@ export function oneBuilding(given, address, { place, cities = [place], areas = [
   const inTowns = answers.flatMap(answer => (answer.towns ? answer.choices : []));
   if (inTowns.length) return { answers, options: [...new Set(inTowns)] };
   const inAreas = new Set([...used.map(answer => streets.get(answer).area), ...answers.flatMap(answer => answer.areas ?? [])].filter(Boolean));
-  if (inAreas.size > 1) return { answers, options: [...inAreas].map(area => `${address}, ${areas.find(name => name.toUpperCase() === area) ?? area}`) };
+  if (inAreas.size > 1) return { answers, options: [...inAreas].map(area => `${streetOf(address, cities)}, ${areas.find(name => name.toUpperCase() === area) ?? area}`) };
   const choices = answers.flatMap(answer => answer.choices ?? []);
   if (!choices.length && !differ("direction") && !differ("type")) return { answers, options: [] };
   // The shortest way to write each street, in the city's own words, so typing it back finds it.
