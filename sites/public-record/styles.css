@@ -129,7 +129,7 @@ pre { background: var(--road); border-radius: 8px; padding: 16px; overflow-x: au
   .sign::before { inset: 7px; border-width: 2px; }
   #lookup .say { width: 100%; margin-bottom: -10px; }
   #lookup label, #lookup select, #lookup button { width: 100%; }
-  #lookup .wide { flex-basis: 100%; flex-wrap: wrap; gap: 4px; }
+  #lookup .wide { flex-basis: 100%; flex-wrap: wrap; gap: 4px; } #lookup .wide .say { margin-bottom: 0; }
   #lookup .wide input { flex-basis: 100%; }
   .assistant-panels { grid-template-columns: 1fr; }
   .candidates > li { grid-template-columns: 1fr; }
