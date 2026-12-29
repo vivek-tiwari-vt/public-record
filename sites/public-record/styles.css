@@ -7,6 +7,8 @@
   --road: #f3f6f4;
   --placard: #ffc83d;
   --alert: #9c2a10;
+  /* Two chart colors that also differ for color-blind readers. */
+  --yc-open: #c98500; --yc-rest: #2a8c6a; --yc-ink: var(--ink); --yc-quiet: var(--quiet); --yc-line: var(--kerb); --yc-paper: #fff;
   --face: Overpass, "Highway Gothic", "Interstate", "Helvetica Neue", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -47,6 +49,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .answer { margin-top: 44px; scroll-margin-top: 16px; }
 .answer h2 { font-size: clamp(26px, 3.6vw, 38px); max-width: 26ch; }
 .answer h2:focus { outline: 0; box-shadow: none; }
+.records.waiting { opacity: 0.45; }
 .answer .lead { font-size: 19px; max-width: 66ch; margin: 0 0 18px; }
 .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
 .counts li { border: 1.5px solid var(--kerb); border-radius: 6px; padding: 8px 14px 6px; }

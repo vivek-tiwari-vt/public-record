@@ -1,12 +1,14 @@
 // Looks an address up in one dataset. Code builds every query from the registry's roles;
 // nothing a visitor or a model writes reaches Socrata except as an escaped value.
-import { addressColumns, addressFilter, addressLabel, areaOf, matchedFilter, parseAddress, pickMatches, typedArea } from "./address.js";
+import { addressColumns, addressFilter, addressLabel, areaOf, matchedFilter, parseAddress, pickMatches, quote, typedArea } from "./address.js";
 
 const TIMEOUT_MS = 10000;
 const GROUP_LIMIT = 1000;
 // shortcut: rows come from the 100 most common spellings of an address, so the URL stays short, and
 // rows_complete says when there are more. Counts cover all. The most seen so far is 54.
 const SPELLING_LIMIT = 100;
+// Portals write a missing date as 1900 or leave it out.
+const FIRST_YEAR = 1950;
 
 export class PortalError extends Error {}
 
@@ -80,17 +82,43 @@ export function shownColumns(roles) {
   return [...new Set([roles.date, roles.status, roles.record_id, roles.description, roles.business, ...addressColumns(roles)].filter(Boolean))];
 }
 
+/** Add up rows of {year, status, n} by year and by status. */
+function addUp(rows, { status: column }, openWords) {
+  const years = new Map();
+  const byStatus = new Map();
+  let undated = 0;
+  for (const row of rows) {
+    const n = Number(row.n);
+    const year = Number(row.year);
+    const status = row[column] || "(blank)";
+    if (column) byStatus.set(status, (byStatus.get(status) ?? 0) + n);
+    if (!(year >= FIRST_YEAR && year <= new Date().getUTCFullYear())) {
+      undated += n;
+      continue;
+    }
+    const sum = years.get(year) ?? { year, total: 0, ...(openWords.size ? { open: 0 } : {}) };
+    sum.total += n;
+    if (openWords.has(status.toUpperCase())) sum.open += n;
+    years.set(year, sum);
+  }
+  return { by_year: [...years.values()].sort((a, b) => a.year - b.year), undated, byStatus };
+}
+
 /**
  * Count the records at an address and read the newest ones.
  *
  * :param entry: A registry entry.
  * :param text: The address as typed.
  * :param limit: How many rows to return, at most 20.
- * :return: {ok: true, match, matched, total, open, by_status, rows, queries} or {ok: false, reason},
- *   with choices or areas when the visitor must say which address they mean.
- *   open is null when the dataset has no status that means open.
+ * :param year: Count and read only the records of this year.
+ * :param mentions: Count and read only the records whose description has one of these words.
+ *   Both apply after the address is matched, so they cannot change which address it is.
+ * :return: {ok: true, match, matched, total, address_total, open, by_status, by_year, undated, rows, queries}
+ *   or {ok: false, reason}, with choices or areas when the visitor must say which address they mean.
+ *   open is null when the dataset has no status that means open, and by_year is null when the
+ *   years could not be counted.
  */
-export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
+export async function lookupAddress(entry, text, { limit = 5, timeout, year, mentions = [] } = {}) {
   const { roles } = entry;
   const address = parseAddress(text, entry.cities ?? [entry.place]);
   if (!address) return { ok: false, reason: "Type a house number and a street name, such as 4725 S Michigan Ave." };
@@ -121,13 +149,17 @@ export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
   const labels = new Map();
   for (const { label, n } of matched) labels.set(label, (labels.get(label) ?? 0) + n);
   const openWords = new Set(entry.open_status_values.map(value => value.toUpperCase()));
+  const openCount = counts => (openWords.size ? [...counts].reduce((sum, [status, n]) => sum + (openWords.has(status.toUpperCase()) ? n : 0), 0) : null);
   const result = {
     ok: true,
     match: picked.kind,
     matched: [...labels].map(([address, records]) => ({ address, records })),
     total,
-    open: openWords.size ? [...byStatus].reduce((sum, [status, n]) => sum + (openWords.has(status.toUpperCase()) ? n : 0), 0) : null,
+    address_total: total,
+    open: openCount(byStatus),
     by_status: Object.fromEntries(byStatus),
+    by_year: null,
+    undated: 0,
     // The portal cut the list, so the counts may be too low.
     counts_complete: groups.length < GROUP_LIMIT,
     rows_complete: matched.length <= SPELLING_LIMIT,
@@ -135,13 +167,30 @@ export async function lookupAddress(entry, text, { limit = 5, timeout } = {}) {
     queries: [countUrl],
   };
   if (!total) return result;
+  const narrowed = [
+    ...(year ? [`${roles.date} >= '${year}-01-01T00:00:00'`, `${roles.date} < '${year + 1}-01-01T00:00:00'`] : []),
+    ...(mentions.length ? [`(${mentions.map(word => `upper(${roles.description}) like ${quote(`%${word.toUpperCase()}%`)}`).join(" OR ")})`] : []),
+  ];
+  const where = [`(${matchedFilter(roles, matched.slice(0, SPELLING_LIMIT).map(({ row }) => row))})`, ...narrowed].join(" AND ");
   const rowsUrl = queryUrl(entry, {
     $select: shownColumns(roles).join(", "),
-    $where: matchedFilter(roles, matched.slice(0, SPELLING_LIMIT).map(({ row }) => row)),
+    $where: where,
     ...(roles.date ? { $order: `${roles.date} DESC NULL LAST` } : {}),
     $limit: Math.min(limit, 20),
   });
+  const parts = [roles.date ? `date_extract_y(${roles.date}) as year` : "", roles.status].filter(Boolean);
+  const yearsUrl = queryUrl(entry, { $select: [...parts, "count(*) as n"].join(", "), $where: where, ...(parts.length ? { $group: [roles.date ? "year" : "", roles.status].filter(Boolean).join(", ") } : {}), $limit: GROUP_LIMIT });
+  // Without the years the page only loses its chart. A narrowed lookup has no other count, so it fails.
+  const [rows, counted] = await Promise.all([getRows(rowsUrl, timeout), getRows(yearsUrl, timeout).catch(error => {
+    if (narrowed.length || !(error instanceof PortalError)) throw error;
+    return null;
+  })]);
+  result.rows = rows;
   result.queries.push(rowsUrl);
-  result.rows = await getRows(rowsUrl, timeout);
+  if (!counted) return result;
+  result.queries.push(yearsUrl);
+  const sums = addUp(counted, roles, openWords);
+  if (roles.date) Object.assign(result, { by_year: sums.by_year, undated: sums.undated });
+  if (narrowed.length) Object.assign(result, { total: counted.reduce((sum, row) => sum + Number(row.n), 0), open: openCount(sums.byStatus), by_status: Object.fromEntries(sums.byStatus) });
   return result;
 }

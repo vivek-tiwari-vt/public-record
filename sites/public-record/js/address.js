@@ -39,7 +39,7 @@ function typePrefix(word) {
   return spellings[0].slice(0, length);
 }
 
-const quote = text => `'${String(text).replaceAll("'", "''")}'`;
+export const quote = text => `'${String(text).replaceAll("'", "''")}'`;
 
 // "5TH", "FIFTH" and "5" are one street name, and so are "SAINT" and "ST".
 function plainWord(word) {

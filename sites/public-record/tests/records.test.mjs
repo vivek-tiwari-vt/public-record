@@ -271,3 +271,10 @@ test("a list of individual people is never offered or read", async () => {
   assert.ok(!listsPeople("Permits", list("building_height", "address", "legal_age")));
   assert.ok(!listsPeople("Crashes", list("prim_contributory_cause", "street_name")));
 });
+
+test("a year or a word that a portal could misread is refused before any request", async () => {
+  for (const more of [{ year: 1800 }, { year: "2024" }, { mentions: ["50%"] }, { mentions: ["a_b"] }, { mentions: ["ab"] }, { mentions: Array(9).fill("mice") }]) {
+    const { result, asked } = await faked(() => lookUp({ place: "Chicago", topic: "violations", address: "4725 S Michigan Ave", ...more }));
+    assert.deepEqual([result.ok, asked.length], [false, 0], JSON.stringify(more));
+  }
+});

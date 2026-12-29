@@ -17,12 +17,14 @@ export function actionDefinitions({ isChosen = () => false, onFound = () => {} }
   return [
     {
       name: "lookup_address",
-      description: "Count and list the public records at one street address: building violations, building permits, food inspections or 311 service requests. Call it for any question about an address. Code picks the checked dataset. Returns the matched address, total, open, by_status, the newest rows, the dataset and the query links. With choices or areas, ask the visitor which one they mean.",
+      description: "Count and list the public records at one street address: building violations, building permits, food inspections or 311 service requests. Call it for any question about an address. Code picks the checked dataset. Returns the matched address, total, open, by_status, by_year, the newest rows, the dataset and the query links. With choices or areas, ask the visitor which one they mean.",
       effect: "read",
       inputSchema: object(["place", "topic", "address"], {
         place,
         topic: topic(Object.keys(TOPICS), "violations, permits, food_inspections (restaurants) or service_requests (311 complaints)."),
         address: { type: "string", minLength: 3, maxLength: 160, description: "House number and street, such as 4725 S Michigan Ave." },
+        year: { type: "integer", minimum: 1950, maximum: 2100, description: "Only when the question names one year." },
+        mentions: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", minLength: 3, maxLength: 40 }, description: "Only when the question is about one kind of record: words the record must say, any of them, such as rodent, mice." },
       }),
       execute: args => lookUp(args),
     },

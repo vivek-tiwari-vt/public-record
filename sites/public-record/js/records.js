@@ -228,8 +228,22 @@ export const describeDataset = ({ portal, dataset_id: id }, isChosen = () => fal
   return { ok: true, dataset, verified: dataset.verified, columns, warnings };
 });
 
-/** Count and list the records at one address, in an approved dataset only. */
-export const lookUp = ({ place, topic, address }) => answering(async () => {
+/** Say why a year or a word cannot narrow a lookup, if it cannot. */
+function narrowingProblem({ roles }, year, mentions) {
+  if (year !== undefined && !(Number.isInteger(year) && year >= 1950 && year <= new Date().getUTCFullYear())) return "Give the year as a number, such as 2024.";
+  if (year !== undefined && !roles.date) return "This list has no dates, so it cannot be read by year.";
+  if (mentions.length && !roles.description) return "This list does not say what each record is about, so it cannot be searched for a word.";
+  // In a portal's text search, "%" and "_" match anything and "\\" cancels the next sign.
+  return mentions.length > 8 || mentions.some(word => typeof word !== "string" || word.trim().length < 3 || word.length > 40 || /[%_\\]/.test(word)) ? "Give up to 8 words of 3 letters or more, without the signs %, _ and \\." : null;
+}
+
+/**
+ * Count and list the records at one address, in an approved dataset only.
+ *
+ * :param year: Only the records of this year.
+ * :param mentions: Only the records that say one of these words.
+ */
+export const lookUp = ({ place, topic, address, year, mentions = [] }) => answering(async () => {
   const { portal, reason, nearest } = findPlace(place);
   if (!portal) return refuse(reason, { nearest });
   const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
@@ -241,20 +255,23 @@ export const lookUp = ({ place, topic, address }) => answering(async () => {
   const borough = entry.areas?.find(area => plain(place).replace(/^THE /, "") === plain(area));
   const typed = borough && !typedArea(address, entry.areas) ? `${address}, ${borough}` : address;
   if (!parseAddress(typed, entry.cities ?? [entry.place])) return refuse("Type a house number and a street name, such as 4725 S Michigan Ave.");
+  const problem = narrowingProblem(entry, year, mentions);
+  if (problem) return refuse(problem);
   const view = await readView(entry.portal, entry.dataset_id);
   const known = new Set(view.columns.map(column => column.fieldName));
   const missing = Object.entries(entry.roles).filter(([role, column]) => role !== "address_mode" && column && !known.has(column));
   if (missing.length) return refuse(`${entry.place} changed this dataset, so it cannot be read safely until it is checked again.`);
-  const found = await lookupAddress(entry, typed, { limit: MAX_ROWS });
+  const found = await lookupAddress(entry, typed, { limit: MAX_ROWS, year, mentions });
   const dataset = card(entry.portal, entry.dataset_id, view, entry);
   if (!found.ok) return { ...found, dataset };
   const warnings = [...ageWarning(dataset.updated), ...cautions(entry)];
   if (found.open !== null && found.by_status["(blank)"]) warnings.push(`${found.by_status["(blank)"]} of these records have no status, so the open count may be too low.`);
-  if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only, or write the street name with or without a space.");
+  if (!found.total && found.address_total) warnings.push(`None of the ${found.address_total} records at this address ${[mentions.length ? `say ${mentions.join(" or ")}` : "", year ? `are from ${year}` : ""].filter(Boolean).join(" and ")}.${mentions.length ? " The city may use other words." : ""}`);
+  else if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only, or write the street name with or without a space.");
   if (found.match === "close") warnings.push("The typed address was not complete, so check that the matched address is the right one.");
   if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
-  if (!found.rows_complete) warnings.push("The newest records come from the most common spellings of this address only.");
-  return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
+  if (!found.rows_complete) warnings.push("The newest records and the counts per year come from the most common spellings of this address only.");
+  return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, ...(year ? { year } : {}), ...(mentions.length ? { mentions } : {}), verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
 });
 
 const escaped = value => `'${String(value).replaceAll("'", "''")}'`;

@@ -1,5 +1,6 @@
 // The page: the lookup form, the answer, and the choice between unchecked datasets.
 import { TOPICS, coveredPlaces, describeDataset, findDatasets, lookUp, lookupPlaces, queryDataset } from "./records.js";
+import { yearChart } from "./year-chart.js";
 
 const $ = selector => document.querySelector(selector);
 const EXAMPLES = [
@@ -47,8 +48,10 @@ function source(dataset, queries, onSwitch) {
     el("h3", {}, dataset.name, el("span", { className: `badge ${dataset.verified ? "yes" : "no"}` }, dataset.verified ? "Checked by a person" : "Not checked")),
     el("p", {}, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}.`),
     el("div", { className: "actions" }, link(dataset.url, "Open it on the city's site"), onSwitch ? action("Wrong records? Pick another list", onSwitch) : null),
-    queries?.length ? el("details", {}, el("summary", {}, "Show the exact requests"), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
+    requests(queries));
 }
+
+const requests = queries => (queries?.length ? el("details", {}, el("summary", {}, "Show the exact requests"), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
 
 function show(region, ...content) {
   region.hidden = false;
@@ -76,6 +79,34 @@ async function busy(form, region, message, work) {
   } finally {
     button.disabled = false;
   }
+}
+
+/** The chart of counts per year, and the records under it. Pressing a year reads that year's records. */
+function yearsAndRecords(result, asked, columns) {
+  const caption = ({ rows, total, year }) => (total > rows.length ? `The newest ${rows.length} of ${number(total)}${year ? ` from ${year}` : ""}` : `Every record${year ? ` from ${year}` : ""}, newest first`);
+  const newest = table(caption(result), columns, result.rows);
+  const region = el("div", { className: "records" }, newest);
+  region.ariaLive = "polite";
+  let latest = 0;
+  const onPick = async year => {
+    const mine = ++latest;
+    if (!year) {
+      region.classList.remove("waiting");
+      region.replaceChildren(newest);
+      return;
+    }
+    region.classList.add("waiting");
+    const found = await lookUp({ ...asked, year }).catch(error => {
+      console.error(error);
+      return { ok: false, reason: "Something went wrong on this page. Reload it and try again." };
+    });
+    if (mine !== latest) return;
+    region.classList.remove("waiting");
+    region.replaceChildren(...(found.ok ? [table(caption(found), columns, found.rows), requests(found.queries)] : [el("p", { className: "note bad" }, found.reason)]).filter(Boolean));
+  };
+  const words = { permits: ["Still active", "No longer active"] }[asked.topic] ?? ["Still open", "No longer open"];
+  const chart = result.by_year?.length ? yearChart({ title: `${TOPICS[asked.topic].label[0].toUpperCase()}${TOPICS[asked.topic].label.slice(1)} per year at this address.`, years: result.by_year, undated: result.undated, open: words[0], rest: words[1], onPick }) : null;
+  return [chart, region];
 }
 
 const OPEN_WORDS = { violations: "still open", permits: "active", service_requests: "still open" };
@@ -120,7 +151,7 @@ function showAnswer(result, asked) {
     statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
     notes(result.warnings),
     several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.spellings} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "), rest ? `, and ${rest} more` : "")) : null,
-    table(total > result.rows.length ? `The newest ${result.rows.length} of ${number(total)}` : "Every record, newest first", columns, result.rows),
+    yearsAndRecords(result, asked, columns),
     source(dataset, result.queries, change));
 }
 

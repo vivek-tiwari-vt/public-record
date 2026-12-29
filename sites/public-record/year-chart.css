@@ -1,0 +1,35 @@
+/* The year chart. A site sets --yc-open, --yc-rest, --yc-ink, --yc-quiet, --yc-line and --yc-paper. */
+.yc { margin: 0 0 28px; color: var(--yc-ink); }
+.yc figcaption { margin: 0 0 6px; }
+.yc-key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.yc-key li::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 3px; vertical-align: -1px; background: var(--yc-rest); }
+.yc-key .open::before { background: var(--yc-open); }
+.yc-plot { position: relative; height: 190px; margin: 26px 0 30px 40px; }
+.yc-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--yc-line); pointer-events: none; }
+.yc-line span { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 9px; color: var(--yc-quiet); font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.yc-years { position: absolute; inset: 0; display: flex; }
+.yc-slot { flex: 1 1 0; min-width: 0; }
+.yc-year { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.yc-year:disabled { cursor: default; opacity: 1; }
+.yc-year:not(:disabled):hover { background: color-mix(in srgb, var(--yc-line) 45%, transparent); }
+.yc-stack { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; transform-origin: bottom; animation: yc-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.yc-part { flex: none; width: min(24px, 72%); background: var(--yc-rest); border-radius: 4px 4px 0 0; }
+.yc-part.open { background: var(--yc-open); }
+.one .yc-part.open { background: var(--yc-rest); }
+/* The gap between the two parts, in the color of the page. */
+.yc-part.rest + .open { border-radius: 0; box-shadow: 0 -2px 0 var(--yc-paper); }
+.yc-value { font-size: 15px; line-height: 20px; }
+.yc-tick { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 8px; color: var(--yc-quiet); font-size: 14px; line-height: 1; }
+.picked .yc-year[aria-pressed="false"] .yc-part { opacity: 0.35; }
+.yc-year[aria-pressed="true"] .yc-tick, .yc-year[aria-pressed="true"]:hover .yc-tick { color: var(--yc-ink); font-weight: 700; }
+.yc-tip { position: absolute; bottom: calc(100% + 4px); z-index: 1; display: flex; gap: 2px 12px; white-space: nowrap; padding: 6px 12px 5px; border-radius: 6px; background: var(--yc-ink); color: var(--yc-paper); font-size: 15px; pointer-events: none; }
+.yc-tip[hidden] { display: none; }
+.yc-tip[data-side="middle"] { transform: translateX(-50%); }
+.yc-tip[data-side="left"] { transform: translateX(-90%); }
+.yc-tip[data-side="right"] { transform: translateX(-10%); }
+.yc-left { margin: 0 0 6px; color: var(--yc-quiet); font-size: 15px; }
+.yc table { width: auto; }
+.yc td, .yc th { min-width: 0; padding-right: 32px; font-variant-numeric: tabular-nums; }
+@keyframes yc-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .yc-stack { animation: none; } }
+@media (forced-colors: active) { .yc-part, .yc-key li::before { forced-color-adjust: none; } }
