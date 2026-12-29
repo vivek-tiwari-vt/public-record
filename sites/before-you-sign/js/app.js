@@ -54,13 +54,13 @@ function edit() {
 function confirm(items) {
   const card = $("#consent");
   $("#consent-host").textContent = new URL(PARTNER.origin).host;
-  $("#consent-items").replaceChildren(...items.map(({ words }) => el("li", {}, words)));
+  $("#consent-items").replaceChildren(...items.map(({ words, args }) => el("li", {}, words, args.mentions ? el("span", { className: "quiet" }, ` (words: ${args.mentions.map(word => word.trim()).join(", ")})`) : "")));
   card.returnValue = "";
   card.showModal();
   return new Promise(resolve => card.addEventListener("close", () => resolve(card.returnValue === "allow"), { once: true }));
 }
 
-function showLog() {
+export function showLog() {
   $("#sent").hidden = !log.length;
   $("#sent-list").replaceChildren(...log.map(({ at, words, args, decision }) => el("li", {},
     el("b", {}, words), el("span", { className: "quiet" }, ` ${at.toLocaleTimeString("en-US")}. ${decision}.`),
@@ -97,15 +97,12 @@ function source(answer, warned) {
 
 /** The listing's own words, with each checked claim marked and its verdict written after it. */
 function markUp(text, results) {
-  const found = findClaims(text);
-  const marks = results.flatMap(({ claim, quote, verdict }) => {
-    const at = quote ? text.toLowerCase().indexOf(quote.toLowerCase()) : -1;
-    return at >= 0 ? [{ start: at, end: at + quote.length, verdict }] : found.filter(({ id }) => id === claim.id).map(({ start, end }) => ({ start, end, verdict }));
-  }).sort((a, b) => a.start - b.start);
+  const verdicts = new Map(results.map(({ claim, verdict }) => [claim.id, verdict]));
   const parts = [];
   let from = 0;
-  for (const { start, end, verdict } of marks) {
-    if (start < from) continue;
+  for (const { id, start, end } of findClaims(text)) {
+    const verdict = verdicts.get(id);
+    if (!verdict) continue;
     // A comma or a full stop stays with its word, before the verdict.
     const after = text.slice(end).match(/^[.,;:!?)]*/)[0];
     parts.push(text.slice(from, start), el("mark", { className: verdict }, text.slice(start, end)), `${after}\u00a0`, chip(verdict));
@@ -117,14 +114,15 @@ function markUp(text, results) {
 function finding({ claim, quote, verdict, because, from }, warned) {
   const shown = from.filter(answer => answer.rows?.length && verdict !== "none");
   return el("li", { className: `finding ${verdict}` },
-    el("h3", {}, quote ? `“${quote}”` : claim.label, " ", chip(verdict)),
+    el("h3", {}, claim.label, " ", chip(verdict)),
+    quote ? el("p", { className: "quiet" }, `The listing says “${quote}”.`) : null,
     el("p", { className: "because" }, because),
     shown.map(answer => recordsTable(answer, `The newest ${TOPIC_NAMES[answer.topic]}${answer.about ? ` ${answer.about}` : ""}`, 3)),
     from.map(answer => source(answer, warned)));
 }
 
 /** One chart for each list, all starting in the same year, so a year lines up from chart to chart. */
-function history(where, answers) {
+function history(where, answers, warned) {
   const counted = answers.filter(answer => answer.ok && !answer.about && answer.by_year?.length);
   const first = Math.min(...counted.flatMap(answer => answer.by_year.map(({ year }) => year)));
   return counted.map(answer => {
@@ -139,8 +137,8 @@ function history(where, answers) {
       if (mine !== latest) return undefined;
       return region.replaceChildren(!found ? "" : found.ok ? recordsTable(found, found.total > found.rows.length ? `The newest ${found.rows.length} of ${found.total} from ${year}` : `Every record from ${year}`, 20) : el("p", {}, found.reason));
     };
-    const words = answer.topic === "permits" ? ["Still active", "No longer active"] : ["Still open", "No longer open"];
-    return el("div", { className: "chart" }, yearChart({ title: `${capital(TOPIC_NAMES[answer.topic])} per year.`, years: answer.by_year, undated: answer.undated, open: words[0], rest: words[1], first, onPick }), region);
+    const words = answer.topic === "permits" ? ["Still active", "Not marked active"] : ["Still open", "Not marked open"];
+    return el("div", { className: "chart" }, yearChart({ title: `${capital(TOPIC_NAMES[answer.topic])} per year.`, years: answer.by_year, undated: answer.undated, open: words[0], rest: words[1], first, onPick }), source(answer, warned), region);
   });
 }
 
@@ -167,7 +165,7 @@ let running = false;
 /**
  * Check claims about an address. The form and the assistant both use this.
  *
- * :param claims: [{claim, quote}]: claim IDs, with the listing's words when there are any.
+ * :param claims: The IDs of the claims.
  * :param text: The listing in the form, to mark. The assistant's listing is in the chat, so it gives none.
  * :return: What the assistant reads: the verdicts and their sources, or a reason.
  */
@@ -178,7 +176,11 @@ export async function check({ place, address, claims, text = "" }) {
   button.disabled = true;
   try {
     clear();
-    const wanted = CLAIMS.filter(({ id }) => claims.some(item => item.claim === id)).map(claim => ({ claim, quote: claims.find(item => item.claim === claim.id).quote?.trim() }));
+    const found = findClaims(text);
+    const wanted = CLAIMS.filter(({ id }) => claims.includes(id)).map(claim => {
+      const words = found.find(({ id }) => id === claim.id);
+      return { claim, quote: words && text.slice(words.start, words.end) };
+    });
     const where = { place, address };
     const requests = requestsFor(wanted.map(({ claim }) => claim.id), topicsOf(place));
     const answers = await askAndLog(where, requests);
@@ -193,11 +195,12 @@ export async function check({ place, address, claims, text = "" }) {
       return { ok: false, reason: `The city has more than one address like this: ${options.join("; ")}. Ask the visitor which one it is.` };
     }
     const failed = answers.filter(answer => !answer.ok);
-    if (failed.length === answers.length && new Set(failed.map(({ reason }) => reason)).size === 1) {
-      show(el("h2", {}, "Nothing could be checked"), el("p", { className: "lead" }, failed[0].reason));
-      return { ok: false, reason: failed[0].reason };
+    if (failed.length === answers.length) {
+      const reason = [...new Set(failed.map(answer => answer.reason))].join(" ");
+      show(el("h2", {}, "Nothing could be checked"), el("p", { className: "lead" }, reason));
+      return { ok: false, reason };
     }
-    const partly = failed.length ? `${failed.length} of the ${answers.length} requests got no answer, so a claim below may be only partly checked. City portals are sometimes slow, and a second try often works.` : "";
+    const partly = failed.length ? `${failed.length} of the ${answers.length} requests got no answer, so a claim below may be only partly checked. City portals are sometimes slow. A later try may work.` : "";
     const results = wanted.map(({ claim, quote }) => ({ claim, quote, ...judge(claim, answers.filter(answer => claim.topics.includes(answer.topic) && answer.about === claim.about), place) }));
     for (const { claim, verdict } of results) {
       const tab = tabs.get(claim.id);
@@ -209,17 +212,18 @@ export async function check({ place, address, claims, text = "" }) {
       $("#marked").hidden = false;
       $("#ad-field").hidden = true;
     }
-    const charts = history(where, answers);
     const warned = new Set();
+    const findings = results.map(result => finding(result, warned));
+    const charts = history(where, answers, warned);
     show(
       el("h2", {}, headline(results)),
       el("p", { className: "lead" }, `Checked against ${place}'s own records at ${address}. ${NOTE}`),
       partly ? [el("p", { className: "lead warning" }, partly), el("p", {}, el("button", { type: "button", className: "again", onclick: () => check({ place, address, claims, text }) }, "Check again"))] : null,
-      el("ul", { className: "findings" }, results.map(result => finding(result, warned))),
+      el("ul", { className: "findings" }, findings),
       charts.length ? [el("h2", { className: "second" }, "What the city has on file at this address, year by year"), ...charts] : null);
     return {
       ok: true, place, address,
-      verdicts: results.map(({ claim, quote, verdict, because, from }) => ({ claim: claim.label, ...(quote ? { quote } : {}), verdict: VERDICTS[verdict], because, sources: from.map(({ dataset }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url })) })),
+      verdicts: results.map(({ claim, verdict, because, from }) => ({ claim: claim.label, verdict: VERDICTS[verdict], because, sources: from.map(({ dataset }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url })) })),
       warnings: [...(partly ? [partly] : []), ...warned],
       note: NOTE,
       partner: { name: PARTNER.name, link: PARTNER.origin },
@@ -236,7 +240,7 @@ export function checkFromAssistant({ place, address, claims }) {
   edit();
   $("#place").value = place;
   $("#address").value = address;
-  tick(claims.map(({ claim }) => claim));
+  tick(claims);
   return check({ place, address, claims });
 }
 
@@ -262,19 +266,14 @@ $("#example").onclick = () => {
 };
 $("#check").onsubmit = event => {
   event.preventDefault();
-  const text = $("#ad").value;
-  const found = findClaims(text);
-  const claims = [...tabs].filter(([, { box }]) => box.checked).map(([id]) => {
-    const words = found.find(item => item.id === id);
-    return { claim: id, ...(words ? { quote: text.slice(words.start, words.end) } : {}) };
-  });
+  const claims = [...tabs].filter(([, { box }]) => box.checked).map(([id]) => id);
   const first = tabs.values().next().value.box;
   first.setCustomValidity(claims.length ? "" : "Tick at least one claim to check.");
   if (!claims.length) {
     first.reportValidity();
     return;
   }
-  check({ place: $("#place").value, address: $("#address").value.trim(), claims, text }).catch(error => {
+  check({ place: $("#place").value, address: $("#address").value.trim(), claims, text: $("#ad").value }).catch(error => {
     console.error(error);
     show(el("h2", {}, "Something went wrong on this page, so nothing was checked"), el("p", { className: "lead" }, "Reload it and try again."));
   });

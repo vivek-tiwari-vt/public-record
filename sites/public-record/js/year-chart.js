@@ -33,11 +33,11 @@ export function everyYear(years, thisYear, first = Math.min(...years.map(({ year
  * :param years: [{year, total, open}], as lookup_address returns them. Without open there is one color.
  * :param undated: How many records have no usable date.
  * :param open: What the open part means, such as "Still open".
- * :param rest: What the other part means, such as "Closed".
+ * :param rest: What the other part means, such as "Not marked open".
  * :param first: The first year to draw, so that several charts line up.
  * :param onPick: Called with a year, or null when the visitor lets go of it.
  */
-export function yearChart({ title, years, undated = 0, open = "Still open", rest = "No longer open", first, onPick }) {
+export function yearChart({ title, years, undated = 0, open = "Still open", rest = "Not marked open", first, onPick }) {
   const thisYear = new Date().getUTCFullYear();
   const { columns, earlier } = everyYear(years, thisYear, first);
   const steps = axisSteps(Math.max(1, ...columns.map(({ total }) => total)));

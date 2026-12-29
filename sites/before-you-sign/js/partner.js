@@ -1,5 +1,6 @@
-// The only code that contacts Public Record. It asks the visitor first and logs every request.
-// The form and the assistant both go through ask().
+// Contacts Public Record for a check, after asking the visitor, and logs every request. The form and
+// the chat's check both go through ask(). The chat's own questions to Public Record's assistant go
+// through the runtime, which shows its own card: watchChat() completes that card and logs them too.
 import manifest from "../agent-manifest.json" with { type: "json" };
 import { ActionBridgeClient } from "../runtime/action-transport.js";
 import { TOPIC_NAMES } from "./claims.js";
@@ -48,4 +49,24 @@ export async function ask(where, requests, confirm) {
   if (!yes) return null;
   allowed.add(keyOf(where));
   return Promise.all(items.map(async ({ args }, index) => ({ ...await call(args), topic: args.topic, about: requests[index].about })));
+}
+
+/**
+ * Put the chat's questions to Public Record in the same log, and ask about each one.
+ *
+ * :param engine: The runtime's engine. Its card shows only the first 140 characters.
+ * :param changed: Called after each decision.
+ */
+export function watchChat(engine, changed) {
+  const card = engine.onConsent;
+  engine.onConsent = async info => {
+    const asked = card(info);
+    const shown = [...document.querySelectorAll("#agent-app .ns-consent-req")].at(-1);
+    if (shown && info.requestText) shown.textContent = `“${info.requestText}”`;
+    const yes = await asked !== "decline";
+    log.push({ words: `A question from the chat to ${info.peerLabel}'s assistant`, args: info.requestText, at: new Date(), decision: yes ? "You allowed it" : "You said no, so it was not sent" });
+    changed();
+    // Never "always": the next question gets its own card.
+    return yes ? "allow" : "decline";
+  };
 }

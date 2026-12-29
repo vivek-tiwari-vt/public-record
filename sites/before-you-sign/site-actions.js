@@ -15,7 +15,7 @@ export function registerActions(actions) {
         address: { type: "string", minLength: 3, maxLength: 160, description: "House number and street, such as 4725 S Michigan Ave." },
         claims: {
           type: "array", minItems: 1, maxItems: CLAIMS.length, description: "The claims the listing makes, each once.",
-          items: { type: "object", additionalProperties: false, required: ["claim"], properties: { claim: { type: "string", enum: CLAIMS.map(({ id }) => id) }, quote: { type: "string", maxLength: 120, description: "The listing's exact words for this claim." } } },
+          items: { type: "string", enum: CLAIMS.map(({ id }) => id) },
         },
       },
     },

@@ -2,11 +2,13 @@
   "about": "What a listing can claim, and which city records speak to it. The owner approves this file. Code reads it; a model never decides a verdict.",
   "approved_on": null,
   "recent_years": 3,
+  "closed_statuses": ["CLOSE", "CLOSED", "CLOS", "COMPLIED"],
+  "stopped_permits": ["cancel", "revoke", "suspend", "withdraw", "void", "abort", "application", "review", "appeal"],
   "claims": [
     {
       "id": "up_to_code",
       "label": "Up to code",
-      "phrases": ["up to code", "code compliant", "no violations", "no code violations", "violation free", "passed inspection", "passed all inspections", "fully compliant"],
+      "phrases": ["up to code", "code compliant", "no open violations", "no open code violations", "no outstanding violations"],
       "topics": ["violations"],
       "rule": "none_open"
     },
@@ -40,7 +42,7 @@
     {
       "id": "quiet",
       "label": "Quiet building",
-      "phrases": ["quiet building", "quiet and secure building", "quiet residential building", "quiet block", "quiet street", "quiet unit", "quiet apartment", "peaceful building", "very quiet"],
+      "phrases": ["quiet building", "quiet and secure building", "quiet residential building", "quiet unit", "quiet apartment", "peaceful building"],
       "topics": ["service_requests"],
       "rule": "few_recent",
       "at_least": 3,

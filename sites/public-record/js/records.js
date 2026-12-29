@@ -270,7 +270,7 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   else if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only, or write the street name with or without a space.");
   if (found.match === "close") warnings.push("The typed address was not complete, so check that the matched address is the right one.");
   if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
-  if (!found.rows_complete) warnings.push("The newest records and the counts per year come from the most common spellings of this address only.");
+  if (!found.rows_complete) warnings.push("The city writes this address in very many ways. The newest records, the counts per year, and any count for one year or for certain words cover only the most common ones.");
   return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, ...(year ? { year } : {}), ...(mentions.length ? { mentions } : {}), verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
 });
 

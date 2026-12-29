@@ -104,7 +104,7 @@ function yearsAndRecords(result, asked, columns) {
     region.classList.remove("waiting");
     region.replaceChildren(...(found.ok ? [table(caption(found), columns, found.rows), requests(found.queries)] : [el("p", { className: "note bad" }, found.reason)]).filter(Boolean));
   };
-  const words = { permits: ["Still active", "No longer active"] }[asked.topic] ?? ["Still open", "No longer open"];
+  const words = { permits: ["Still active", "Not marked active"] }[asked.topic] ?? ["Still open", "Not marked open"];
   const chart = result.by_year?.length ? yearChart({ title: `${TOPICS[asked.topic].label[0].toUpperCase()}${TOPICS[asked.topic].label.slice(1)} per year at this address.`, years: result.by_year, undated: result.undated, open: words[0], rest: words[1], onPick }) : null;
   return [chart, region];
 }
