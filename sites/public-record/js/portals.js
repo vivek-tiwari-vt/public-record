@@ -5,6 +5,9 @@ import { quote } from "./address.js";
 const TIMEOUT_MS = 10000;
 const GROUP_LIMIT = 1000;
 const OUT_OF_TIME = /^(Timeout|Abort)Error$/;
+const refused = (status, code) => Object.assign(new PortalError(status === 429
+  ? "The city's data portal has had too many requests in the last minute. Wait a minute, then try again."
+  : `The city's data portal answered with error ${status}.`), { status, code });
 const tooLate = () => Object.assign(new PortalError("The city's data portal did not answer in time."), { late: true });
 
 export class PortalError extends Error {}
@@ -21,7 +24,7 @@ export async function getJson(url, timeout = TIMEOUT_MS) {
     if (OUT_OF_TIME.test(error.name)) throw tooLate();
     return null;
   });
-  if (!response.ok) throw Object.assign(new PortalError(`The city's data portal answered with error ${response.status}.`), { status: response.status, code: body?.errorCode });
+  if (!response.ok) throw refused(response.status, body?.errorCode);
   if (body === null) throw new PortalError("The city's data portal sent an answer this site cannot read.");
   return body;
 }
@@ -51,6 +54,7 @@ const socrata = {
   },
   /** A URL that lists the newest records. */
   newest: (entry, columns, where, limit) => queryUrl(entry, { $select: columns.join(", "), $where: where, ...(entry.roles.date ? { $order: `${entry.roles.date} DESC NULL LAST` } : {}), $limit: limit }),
+  byId: async () => null,
   inYear: ({ roles: { date } }, year) => [`${date} >= '${year}-01-01T00:00:00'`, `${date} < '${year + 1}-01-01T00:00:00'`],
   read: (entry, url, timeout) => getRows(url, timeout),
 };
@@ -97,11 +101,20 @@ const arcgis = {
     const hour = String(zone && !entry.queries_in_local_time ? hoursBehind(zone) : 0).padStart(2, "0");
     return [`${date} >= TIMESTAMP '${year}-01-01 ${hour}:00:00'`, `${date} < TIMESTAMP '${year + 1}-01-01 ${hour}:00:00'`];
   },
+  /**
+   * The same records as where, named by their IDs, or null when there are none. Without the IDs, a
+   * server may search the text of the whole list for a word, which takes Cleveland's up to 10 seconds.
+   */
+  async byId(entry, where, timeout) {
+    const { objectIds, error } = await getJson(arcgis.url(entry, { where, returnIdsOnly: "true" }), timeout);
+    if (error) throw refused(error.code);
+    return objectIds?.length ? `${entry.object_id} IN (${objectIds.map(Number).join(",")})` : null;
+  },
   url: (entry, params) => `${entry.service}/query?${new URLSearchParams({ ...params, returnGeometry: "false", f: "json" })}`,
   /** Read the answer as Socrata would write it: a count is n, a year is year, and a date is 2026-12-28T09:30:00. */
   async read(entry, url, timeout) {
     const { features, error, exceededTransferLimit } = await getJson(url, timeout);
-    if (error) throw Object.assign(new PortalError(`The city's data portal answered with error ${error.code}.`), { status: error.code });
+    if (error) throw refused(error.code);
     if (!Array.isArray(features)) throw new PortalError("The city's data portal sent an answer this site cannot read.");
     const { address, date } = entry.roles;
     const rows = features.map(({ attributes }) => Object.fromEntries(Object.entries(attributes).map(([column, value]) => {

@@ -28,7 +28,7 @@ async function faked(work, answer) {
   }
 }
 const isYears = query => /EXTRACT|SUBSTRING/.test(query.get("groupByFieldsForStatistics") ?? "");
-const city = (addresses, years = [], newest = []) => query => (isYears(query) ? rows(years) : query.has("outStatistics") ? rows(addresses) : rows(newest, { exceededTransferLimit: true }));
+const city = (addresses, years = [], newest = [], ids = []) => query => (query.has("returnIdsOnly") ? { objectIds: ids } : isYears(query) ? rows(years) : query.has("outStatistics") ? rows(addresses) : rows(newest, { exceededTransferLimit: true }));
 
 test("an ArcGIS answer reads like a Socrata one: counts, years, local dates and no padding", async () => {
   const { result, asked } = await faked(() => lookupAddress(entry, "10 Main St"), city(
@@ -70,6 +70,18 @@ test("a link is never longer than the server takes, and the answer says so", asy
   assert.equal(result.address_total, 80);
 });
 
+test("a search for words reads only the records at the address, by ID while they fit in a link", async () => {
+  const at = async ids => {
+    const { result, asked } = await faked(() => lookupAddress(entry, "10 Main St", { mentions: ["trash"] }), city([{ ADDR: "10 MAIN ST", STATE: "Open", records: ids.length }], [{ EXPR_1: 2026, STATE: "Open", records: 2 }], [], ids));
+    assert.ok(result.queries.every(url => url.length <= 1950));
+    return [result.total, asked.at(-1).query.get("where")];
+  };
+  assert.deepEqual(await at([7, 8]), [2, "OID IN (7,8) AND (upper(ABOUT) like '%TRASH%')"]);
+  const [total, where] = await at(Array.from({ length: 900 }, (_, n) => 100000 + n));
+  assert.equal(total, 2);
+  assert.match(where, /^\(.*ADDR.*'10 MAIN ST'.*\) AND \(upper\(ABOUT\)/);
+});
+
 test("a search for words that runs out of time is asked once more, and any other lookup is not", async () => {
   const run = async options => {
     const tries = [];
@@ -84,8 +96,9 @@ test("a search for words that runs out of time is asked once more, and any other
     };
     return { ...await late().catch(error => ({ error })), tries };
   };
+  // The addresses once, the IDs twice, the rows twice and the years once.
   const words = await run({ mentions: ["trash"] });
-  assert.deepEqual([words.result.total, words.tries.length], [1, 4]);
+  assert.deepEqual([words.result.total, words.tries.length], [1, 6]);
   const plain = await run({});
   assert.deepEqual([plain.error.late, plain.tries.length], [true, 3]);
 });
@@ -103,4 +116,11 @@ test("a list that does not say when it changed gives its newest record instead",
   const dated = await view({ editingInfo: { dataLastEditDate: 1798372675381 } });
   assert.deepEqual([dated.rowsUpdatedAt, dated.newestRecord], [1798372675, null]);
   assert.deepEqual(dated.columns.map(column => column.dataTypeName), ["date", "text"]);
+});
+
+test("a portal that has had too many requests says to wait, whichever way it says so", async () => {
+  const refusal = { error: { code: 429, message: "Too many requests." } };
+  const about = await faked(() => lookupAddress(entry, "10 Main St").catch(error => error), () => refusal);
+  assert.ok(about.result instanceof PortalError);
+  assert.match(about.result.message, /Wait a minute, then try again/);
 });

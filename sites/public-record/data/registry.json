@@ -1247,13 +1247,13 @@
       },
       "open_status_values": [],
       "test_address": {
-        "address": "(address removed)",
-        "expected_min_rows": 10
+        "address": "2401 Liberty Heights Ave",
+        "expected_min_rows": 5
       },
       "verified": false,
       "house_digits": 4,
       "caution": "These are fines for things such as trash, weeds and unsafe buildings. The city's building code notices are not in this list, and some fines have no house number.",
-      "note": "The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used."
+      "note": "The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used. The test address is Mondawmin Mall."
     },
     {
       "place": "Miami-Dade County",
@@ -1283,12 +1283,13 @@
         "Open"
       ],
       "test_address": {
-        "address": "(address removed)",
+        "address": "7535 SW 88 St",
         "expected_min_rows": 10
       },
       "verified": false,
       "time_zone": "America/New_York",
-      "caution": "This list covers only the parts of the county outside its cities, so the City of Miami is not in it."
+      "caution": "This list covers only the parts of the county outside its cities, so the City of Miami is not in it.",
+      "note": "The test address is Dadeland Mall."
     },
     {
       "place": "Charlotte",

@@ -1,6 +1,6 @@
 # Registry review
 
-Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:45 UTC. Rows show only the columns in the entry's roles.
+Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Rows show only the columns in the entry's roles.
 
 ## New York City: violations
 
@@ -256,19 +256,13 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:45 UTC. Row
 
 ## Montgomery County: food_inspections
 
-[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated 2026-12-28. Not verified.
+[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated unknown. Not verified.
 
 - Roles (single): address = `address`, business = `business_name`, date = `inspection_start_date`, status = `status`, record_id = `inspection_number`, description = `inspection_type`
 - One row is one row.
 - Means open: not counted
 - Note: One inspection number has hundreds of rows (10,726 rows for 41 inspections at the test address), so no count is right. Recommended: leave unverified.
-- Test "11160 Veirs Mill Rd": FAIL, 18 of 20 sample rows repeat a record number, so counts would be too high. exact match, 34197 rows, open not counted. Matched: 11160 VEIRS MILL RD (10726); 11160 VEIRS MILL RD, SPACE P208 (1719); 11160 VEIRS MILL RD FC09 (1648); 11160 VEIRS MILL RD SPACE P208C (1540); and 27 more spellings
-
-| inspection_start_date | status | inspection_number | inspection_type | business_name | address |
-|---|---|---|---|---|---|
-| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
-| 2026-12-08T00:00:00.000 | Pass | 26-11456 | Monitoring | CHIPOTLE MEXICAN GRILL #2055 | 11160 VEIRS MILL RD SPACE P208C |
-| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
+- Test "11160 Veirs Mill Rd": could not check (The city's data portal did not answer in time.)
 
 ## Kansas City: service_requests
 
@@ -527,12 +521,15 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:45 UTC. Row
 - Roles (single): address = `ViolationLocation`, date = `ViolationDate`, record_id = `CitationNo`, description = `Description`
 - One row is one citation.
 - Means open: not counted
-- Note: The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used.
+- Note: The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used. The test address is Mondawmin Mall.
 - Visitors are told: These are fines for things such as trash, weeds and unsafe buildings. The city's building code notices are not in this list, and some fines have no house number.
-- Test "(address removed)": pass. exact match, 49 rows, open not counted. Matched: (address removed) (49)
+- Test "2401 Liberty Heights Ave": pass. exact match, 7 rows, open not counted. Matched: 2401 LIBERTY HEIGHTS AVE (7)
 
 | ViolationDate | CitationNo | Description | ViolationLocation |
 |---|---|---|---|
+| 2026-02-25T00:00:00 | 04739116 | COMPLIANCE WITH HEALTH LAWS REQUIRED | 2401 LIBERTY HEIGHTS AVE |
+| 2025-11-18T00:00:00 | 04901260 | COMPLIANCE WITH HEALTH LAWS REQUIRED | 2401 LIBERTY HEIGHTS AVE |
+| 2025-01-31T00:00:00 | 04738183 | COMPLIANCE WITH HEALTH LAWS REQUIRED | 2401 LIBERTY HEIGHTS AVE |
 
 ## Miami-Dade County: violations
 
@@ -541,11 +538,15 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:45 UTC. Row
 - Roles (single): address = `ADDRESS`, date = `CASE_DATE`, status = `STAT_DESC`, record_id = `CASE_NUM`, description = `PROBLEM_DESC`
 - One row is one case.
 - Means open: Open
+- Note: The test address is Dadeland Mall.
 - Visitors are told: This list covers only the parts of the county outside its cities, so the City of Miami is not in it.
-- Test "(address removed)": pass. exact match, 93 rows, open 18. Matched: (address removed) (93)
+- Test "7535 SW 88 St": pass. exact match, 21 rows, open 1. Matched: 7535 SW 88 ST (21)
 
 | CASE_DATE | STAT_DESC | CASE_NUM | PROBLEM_DESC | ADDRESS |
 |---|---|---|---|---|
+| 2026-12-07T00:00:00 | Open | 202606004255 | Failure to Obtain a Certificate of Use | 7535 SW 88 ST  |
+| 2026-07-17T00:00:00 | Closed | 202606002603 | Failure to Obtain a Certificate of Use | 7535 SW 88 ST  |
+| 2026-04-27T00:00:00 | Closed | 202606001537 | Signs on the ROW | 7535 SW 88 ST  |
 
 ## Charlotte: violations
 

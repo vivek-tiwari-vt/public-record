@@ -142,18 +142,22 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
     ...(mentions.length ? [`(${mentions.map(word => `upper(${roles.description}) like ${quote(`%${word.toUpperCase()}%`)}`).join(" OR ")})`] : []),
   ];
   const kept = matched.slice(0, SPELLING_LIMIT).map(({ row }) => row);
-  const urls = () => {
-    const where = [`(${matchedFilter(roles, kept)})`, ...narrowed].join(" AND ");
+  const spelled = () => `(${matchedFilter(roles, kept)})`;
+  const urls = at => {
+    const where = [at, ...narrowed].join(" AND ");
     return [portal.newest(entry, shownColumns(roles), where, Math.min(limit, 20)), portal.counts(entry, roles.status ? [roles.status] : [], where, { year: Boolean(roles.date) })];
   };
-  while (kept.length > 1 && urls().some(url => url.length > portal.maxUrl)) kept.pop();
+  const fits = at => urls(at).every(url => url.length <= portal.maxUrl);
+  while (kept.length > 1 && !fits(spelled())) kept.pop();
   result.rows_complete = matched.length === kept.length;
-  const [rowsUrl, yearsUrl] = urls();
   // A first search for words can take a city's server too long, but it keeps working on it, so a second one is quick.
-  const read = url => portal.read(entry, url, timeout).catch(error => {
+  const patiently = work => work().catch(error => {
     if (!error.late || !mentions.length) throw error;
-    return portal.read(entry, url, timeout);
+    return work();
   });
+  const ids = mentions.length ? await patiently(() => portal.byId(entry, spelled(), timeout)) : null;
+  const [rowsUrl, yearsUrl] = urls(ids && fits(ids) ? ids : spelled());
+  const read = url => patiently(() => portal.read(entry, url, timeout));
   // Without the years the page only loses its chart. A narrowed lookup has no other count, so it fails.
   const [rows, counted] = await Promise.all([read(rowsUrl), read(yearsUrl).catch(error => {
     if (narrowed.length || !(error instanceof PortalError)) throw error;
