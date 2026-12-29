@@ -59,6 +59,8 @@ test("finding nothing, or not being able to look, never agrees", () => {
   const noEntry = found("violations", { total: 3, open: 0, by_status: { "NO ENTRY": 3 } });
   for (const answer of [nothing, failed, noStatus, noOpen, cut, noEntry]) assert.equal(verdict("up_to_code", answer).verdict, "none");
   assert.match(verdict("up_to_code", failed).because, /did not answer in time/);
+  // Two lists that fail in the same way give the reason once.
+  assert.equal(verdict("no_pests", failed, { ...failed, topic: "service_requests" }).because, failed.reason);
   for (const { id, topics, rule } of CLAIMS) {
     assert.equal(verdict(id, ...topics.map(topic => found(topic))).verdict, "none", id);
     assert.equal(verdict(id, ...topics.map(topic => found(topic, { address_total: 40 }))).verdict, "none", id);

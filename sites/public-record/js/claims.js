@@ -185,5 +185,5 @@ export function judge(claim, answers, place, thisYear = new Date().getUTCFullYea
   const verdict = ["disagree", "agree"].find(kind => said.some(item => item.verdict === kind)) ?? "none";
   const used = verdict === "none" ? said : said.filter(item => item.verdict === verdict);
   const because = [...used.map(item => item.because), ...(verdict === "none" ? missing.map(topic => `This site has no checked list of ${TOPIC_NAMES[topic]} for ${place}.`) : [])];
-  return { verdict, because: because.join(" "), from: used.map(item => item.answer).filter(answer => answer.ok) };
+  return { verdict, because: [...new Set(because)].join(" "), from: used.map(item => item.answer).filter(answer => answer.ok) };
 }
