@@ -79,7 +79,7 @@ const arcgis = {
     if (!Array.isArray(layer.fields)) throw Object.assign(new PortalError("The city's data portal did not describe this dataset."), { status: layer.error?.code });
     const edited = layer.editingInfo?.dataLastEditDate;
     // Some servers do not say when a list changed. Then the date of its newest record is what is known.
-    const [newest] = edited || !entry.roles.date ? [] : await arcgis.read(entry, arcgis.newest(entry, [entry.roles.date], "1=1", 1), timeout);
+    const [newest] = edited || !entry.roles.date ? [] : await arcgis.read(entry, arcgis.newest(entry, [entry.roles.date], arcgis.inYear(entry, new Date().getUTCFullYear() - 2)[0], 1), timeout);
     return {
       name: layer.name,
       columns: layer.fields.map(({ name, alias, type }) => ({ fieldName: name, name: alias ?? name, dataTypeName: ARCGIS_TYPES[type] ?? "text" })),
@@ -102,13 +102,14 @@ const arcgis = {
     return [`${date} >= TIMESTAMP '${year}-01-01 ${hour}:00:00'`, `${date} < TIMESTAMP '${year + 1}-01-01 ${hour}:00:00'`];
   },
   /**
-   * The same records as where, named by their IDs, or null when there are none. Without the IDs, a
-   * server may search the text of the whole list for a word, which takes Cleveland's up to 10 seconds.
+   * {url, where}: the same records as where, named by their IDs, and the request that found them. A
+   * server may search the text of the whole list for a word otherwise, which takes Cleveland's up to 10 seconds.
    */
   async byId(entry, where, timeout) {
-    const { objectIds, error } = await getJson(arcgis.url(entry, { where, returnIdsOnly: "true" }), timeout);
+    const url = arcgis.url(entry, { where, returnIdsOnly: "true" });
+    const { objectIds, error } = await getJson(url, timeout);
     if (error) throw refused(error.code);
-    return objectIds?.length ? `${entry.object_id} IN (${objectIds.map(Number).join(",")})` : null;
+    return { url, where: objectIds?.length ? `${entry.object_id} IN (${objectIds.map(Number).join(",")})` : null };
   },
   url: (entry, params) => `${entry.service}/query?${new URLSearchParams({ ...params, returnGeometry: "false", f: "json" })}`,
   /** Read the answer as Socrata would write it: a count is n, a year is year, and a date is 2026-12-28T09:30:00. */

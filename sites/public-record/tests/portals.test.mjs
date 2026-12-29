@@ -74,6 +74,8 @@ test("a search for words reads only the records at the address, by ID while they
   const at = async ids => {
     const { result, asked } = await faked(() => lookupAddress(entry, "10 Main St", { mentions: ["trash"] }), city([{ ADDR: "10 MAIN ST", STATE: "Open", records: ids.length }], [{ EXPR_1: 2026, STATE: "Open", records: 2 }], [], ids));
     assert.ok(result.queries.every(url => url.length <= 1950));
+    // The page lists every request that was sent.
+    assert.deepEqual([...result.queries].sort(), asked.map(({ url }) => url).sort());
     return [result.total, asked.at(-1).query.get("where")];
   };
   assert.deepEqual(await at([7, 8]), [2, "OID IN (7,8) AND (upper(ABOUT) like '%TRASH%')"]);
@@ -113,6 +115,9 @@ test("a list that does not say when it changed gives its newest record instead",
   const newest = rows([{ SEEN: Date.parse("2026-12-28T09:00:00Z") }]);
   const view = (more = {}) => faked(() => portalOf(entry).view(entry), query => (query ? newest : { ...layer, ...more })).then(({ result }) => result);
   assert.deepEqual([(await view()).rowsUpdatedAt, (await view()).newestRecord], [null, "2026-12-28"]);
+  // Even this one-row question has a filter: the last two years.
+  const { asked } = await faked(() => portalOf(entry).view(entry), query => (query ? newest : layer));
+  assert.match(asked[1].query.get("where"), /^SEEN >= TIMESTAMP '20\d\d-01-01 05:00:00' AND SEEN IS NOT NULL$/);
   const dated = await view({ editingInfo: { dataLastEditDate: 1798372675381 } });
   assert.deepEqual([dated.rowsUpdatedAt, dated.newestRecord], [1798372675, null]);
   assert.deepEqual(dated.columns.map(column => column.dataTypeName), ["date", "text"]);

@@ -95,7 +95,7 @@ export function yearChart({ title, years, undated = 0, open = "Still open", rest
     }),
     el("div", { className: "yc-years" }, buttons), tip);
 
-  const left = [earlier ? `${number(earlier)} older` : "", undated ? `${number(undated)} with no date` : ""].filter(Boolean).join(" and ");
+  const left = [earlier ? `${number(earlier)} older` : "", undated ? `${number(undated)} with no usable date` : ""].filter(Boolean).join(" and ");
   const rows = [...years].reverse();
   return el("figure", { className: "yc" },
     el("figcaption", {}, el("b", {}, title), onPick ? " Press a year to read its records." : ""),

@@ -148,7 +148,8 @@ export function addressLabel(roles, row) {
  * streets, such as N STATE ST and S STATE ST, keep none and return the choices.
  *
  * :param rows: Rows with the address columns, one for each distinct address string.
- * :return: {kind: "exact" | "close" | "several" | "none", rows, choices}.
+ * :return: {kind: "exact" | "close" | "several" | "none", rows, choices, added}: added is true when the
+ *   list has a direction that was not typed, so 120 WEST BROADWAY for 120 Broadway.
  */
 export function pickMatches(roles, address, rows, cities = []) {
   const street = { ...roles, area: null };
@@ -171,7 +172,7 @@ export function pickMatches(roles, address, rows, cities = []) {
     }
     return { kind: "several", rows: [], choices: [...choices.values()] };
   }
-  return { kind: close.length ? "close" : "none", rows: close.map(({ row }) => row) };
+  return { kind: close.length ? "close" : "none", rows: close.map(({ row }) => row), added: !address.direction && close.some(({ found }) => found.direction) };
 }
 
 /** Build the filter for exactly the address strings that pickMatches() kept. */

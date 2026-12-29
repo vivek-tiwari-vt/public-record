@@ -1,6 +1,6 @@
 // The page: the listing, its claims, the verdicts, the building's history and the list of what was sent.
 import registry from "../data/registry.json" with { type: "json" };
-import { CLAIMS, TOPIC_NAMES, VERDICTS, findClaims, judge, requestsFor } from "./claims.js";
+import { CLAIMS, TOPIC_NAMES, VERDICTS, findClaims, judge, requestsFor, sameBuilding } from "./claims.js";
 import { HOUSE, PARTNER, ask, askHouse, log } from "./partner.js";
 import { yearChart } from "./year-chart.js";
 
@@ -147,14 +147,16 @@ function history(where, answers, warned) {
 const SENSES = { noise: "Noise", air: "Air" };
 
 /** What another site knows about the surroundings, once the visitor asks for it. It changes no verdict. */
-function surroundings({ place, address }) {
+function surroundings({ place, address }, answers) {
   const { state, aliases, cities = [], areas = [] } = registry.entries.find(entry => entry.place === place);
+  // New York has a Broadway in more than one borough, so there the borough stands for the city.
+  const area = areas.find(name => [address, ...answers.flatMap(answer => answer.matched ?? []).map(found => found.address.replace(/[()]/g, ""))].some(text => text.toLowerCase().endsWith(` ${name.toLowerCase()}`)));
   const out = el("div", { ariaLive: "polite" });
   const site = () => link(HOUSE.origin, HOUSE.name);
   const button = el("button", { type: "button", className: "again", onclick: async () => {
     button.disabled = true;
     try {
-      const found = await askHouse({ address, place, state, names: [place, ...aliases, ...cities, ...areas] }, query => {
+      const found = await askHouse({ address, place: area ?? place, state, names: area ? [area] : areas.length ? [] : [place, ...aliases, ...cities] }, query => {
         $("#house-host").textContent = new URL(HOUSE.origin).host;
         $("#house-query").textContent = query;
         out.replaceChildren(el("p", {}, `Waiting for ${HOUSE.name}.`));
@@ -226,11 +228,12 @@ export async function check({ place, address, claims, text = "" }) {
     });
     const where = { place, address };
     const requests = requestsFor(wanted.map(({ claim }) => claim.id), topicsOf(place));
-    const answers = await askAndLog(where, requests);
-    if (!answers) {
+    const given = await askAndLog(where, requests);
+    if (!given) {
       show(el("h2", {}, "Nothing was sent, so nothing was checked"), el("p", { className: "lead" }, "You can change the listing or the address and check again."));
       return { ok: false, reason: "The visitor said no on the card, so nothing was sent and nothing was checked." };
     }
+    const answers = sameBuilding(given);
     const unsure = answers.find(answer => answer.choices || answer.areas);
     if (unsure) {
       const options = unsure.choices ?? unsure.areas.map(area => `${address}, ${area}`);
@@ -243,7 +246,8 @@ export async function check({ place, address, claims, text = "" }) {
       show(el("h2", {}, "Nothing could be checked"), el("p", { className: "lead" }, reason));
       return { ok: false, reason };
     }
-    const partly = failed.length ? `${failed.length} of the ${answers.length} requests got no answer, so a claim below may be only partly checked. City portals are sometimes slow. A later try may work.` : "";
+    const silent = failed.filter(answer => !answer.other);
+    const partly = silent.length ? `${silent.length} of the ${answers.length} requests got no answer, so a claim below may be only partly checked. City portals are sometimes slow. A later try may work.` : "";
     const results = wanted.map(({ claim, quote }) => ({ claim, quote, ...judge(claim, answers.filter(answer => claim.topics.includes(answer.topic) && answer.about === claim.about), place) }));
     for (const { claim, verdict } of results) {
       const tab = tabs.get(claim.id);
@@ -264,7 +268,7 @@ export async function check({ place, address, claims, text = "" }) {
       partly ? [el("p", { className: "lead warning" }, partly), el("p", {}, el("button", { type: "button", className: "again", onclick: () => check({ place, address, claims, text }) }, "Check again"))] : null,
       el("ul", { className: "findings" }, findings),
       charts.length ? [el("h2", { className: "second" }, "What the city has on file at this address, year by year"), ...charts] : null,
-      surroundings(where));
+      surroundings(where, answers));
     return {
       ok: true, place, address,
       verdicts: results.map(({ claim, verdict, because, from }) => ({ claim: claim.label, verdict: VERDICTS[verdict], because, sources: from.map(({ dataset, recheck_url: recheck }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url, recheck_url: recheck })) })),

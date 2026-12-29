@@ -95,11 +95,12 @@ function weigh(claim, answer, thisYear) {
   if (!years) return say("none", `There ${total === 1 ? "is" : "are"} ${many(total, word)}${about} on file, but the city's portal did not say from which years.`);
   const recent = years.filter(({ year }) => year >= since).reduce((sum, { total: n }) => sum + n, 0);
   const older = total - recent - undated;
-  const rest = [older ? `${number(older)} ${older === 1 ? "is" : "are"} older.` : "", undated ? `${number(undated)} ${undated === 1 ? "has" : "have"} no date.` : ""];
+  const rest = [older ? `${number(older)} ${older === 1 ? "is" : "are"} older.` : "", undated ? `${number(undated)} ${undated === 1 ? "has" : "have"} no usable date.` : ""];
   if (claim.rule === "some_recent") {
     const lines = rows.filter(row => row[roles.date]);
+    const newest = lines.find(row => Number(row[roles.date].slice(0, 4)) <= thisYear);
     const shown = row => `from ${longDate(row[roles.date])}: "${row[roles.description]}".`;
-    if (!recent) return say("none", `No ${word}${about} on file is dated ${since} or later.`, ...rest, lines[0] ? `The newest is ${shown(lines[0])}` : "");
+    if (!recent) return say("none", `No ${word}${about} on file is dated ${since} or later.`, ...rest, newest ? `The newest is ${shown(newest)}` : "");
     const marked = lines.filter(row => Number(row[roles.date].slice(0, 4)) >= since && data.counted_permits.includes(String(row[roles.status] ?? "").toUpperCase()));
     const inForce = marked.find(row => Number(row[roles.date].slice(0, 4)) <= thisYear);
     const listed = `The city lists ${many(recent, word)}${about} here dated ${since} or later`;
@@ -108,6 +109,17 @@ function weigh(claim, answer, thisYear) {
   }
   if (recent >= claim.at_least) return say("disagree", `${many(recent, word)}${about} ${recent === 1 ? "is" : "are"} dated ${since} or later.`);
   return say("none", recent ? `Only ${many(recent, word)}${about} ${recent === 1 ? "is" : "are"} dated ${since} or later, which is too few to say.` : `No ${word}${about} on file is dated ${since} or later.`, ...rest);
+}
+
+/**
+ * Leave out a list that has another building. Where one list has the exact address, the same address
+ * with a direction in another list may be a different street: 120 WEST BROADWAY is not 120 Broadway.
+ */
+export function sameBuilding(answers) {
+  if (!answers.some(({ match }) => match === "exact")) return answers;
+  return answers.map(answer => (answer.direction_added
+    ? { ok: false, other: true, topic: answer.topic, about: answer.about, reason: `The list of ${TOPIC_NAMES[answer.topic]} has only ${answer.matched.map(({ address }) => address).join("; ")}, which may be another building, so it was not used.` }
+    : answer));
 }
 
 /**

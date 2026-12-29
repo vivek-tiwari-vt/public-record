@@ -277,7 +277,10 @@ let latestRun = 0;
  */
 async function run(asked, before) {
   if (!before && readRecheck(location.hash)) history.replaceState(null, "", location.pathname);
-  const { place, topic, address } = asked;
+  // A link may use another name for the city, such as NYC.
+  const place = findPlace(asked.place).portal?.place ?? asked.place;
+  asked = { ...asked, place };
+  const { topic, address } = asked;
   $("#place").value = place;
   $("#topic").value = topic;
   $("#address").value = address;

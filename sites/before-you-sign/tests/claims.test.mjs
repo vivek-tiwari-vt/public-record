@@ -75,7 +75,9 @@ test("only recent records count against a claim", () => {
   assert.equal(verdict("well_kept", of([2024, 1], [2026, 2])).verdict, "disagree");
   assert.match(verdict("well_kept", of([2024, 1], [2026, 2])).because, /3 violations .* 2024 or later/);
   const undated = verdict("well_kept", found("violations", { total: 5, address_total: 5, undated: 5 }));
-  assert.deepEqual([undated.verdict, undated.because], ["none", "No violation on file is dated 2024 or later. 5 have no date."]);
+  assert.deepEqual([undated.verdict, undated.because], ["none", "No violation on file is dated 2024 or later. 5 have no usable date."]);
+  const typo = verdict("renovated", found("permits", { total: 1, address_total: 9, undated: 1, rows: [{ d: "2202-01-01T00:00:00.000", s: "ISSUED", w: "RENOVATION" }], roles: { date: "d", status: "s", description: "w" } }));
+  assert.deepEqual([typo.verdict, /no usable date/.test(typo.because), /newest is/.test(typo.because)], ["none", true, false]);
 });
 
 test("pests in either list count, even when the other list cannot be read", () => {
@@ -137,7 +139,7 @@ test("the shared files are the first site's own", async () => {
 
 test("Ask the House gets the address and a point, only after a yes, and only for the same house", async () => {
   const { askHouse, log } = await import("../js/partner.js");
-  const where = { address: "4725 S Michigan Ave, Apt 3B", place: "Chicago", state: "IL", names: ["Chicago", "LA"] };
+  const where = { address: "4725 S Michigan Ave, Apt 3B", place: "Chicago", state: "IL", names: ["Chicago"] };
   const spot = { label: "4725, South Michigan Avenue, Chicago, Illinois, 60615, United States", lat: 41.8, lon: -87.6 };
   const run = async (yes, places) => {
     const sent = [];
@@ -159,8 +161,49 @@ test("Ask the House gets the address and a point, only after a yes, and only for
   assert.equal(yes.answer.label, spot.label);
   assert.deepEqual([yes.answer.senses[0].facts, yes.answer.senses[0].questions, yes.answer.senses[0].limits[0].length], [["A busy road is 55 m to the north."], [], 400]);
 
-  // "LA" is too short to prove a city: it is in "Dallas" and "Atlanta".
-  const other = await run(true, [{ ...spot, label: "4725, Main Street, Atlanta" }]);
+  const other = await run(true, [{ ...spot, label: "4725, South Michigan Avenue, Atlanta, Georgia" }]);
   assert.deepEqual([other.answer.ok, other.sent.length], [false, 1]);
   assert.match(other.answer.reason, /did not find this exact address/);
+});
+
+test("only the same number, street, city and state on the map is the same house", async () => {
+  const { STATES, sameHouse } = await import("../js/partner.js");
+  const { default: registry } = await import("../data/registry.json", { with: { type: "json" } });
+  const is = (label, building, state, ...names) => Boolean(sameHouse([{ label, lat: 1, lon: 2 }], building, state, names));
+  const yes = [
+    ["4725, South Michigan Avenue, Grand Boulevard, Chicago, Hyde Park Township, Cook County, Illinois, 60615, United States", "4725 S Michigan Ave", "IL", "Chicago"],
+    ["Tower, 9500, Euclid Avenue, Cleveland, Ohio", "9500 Euclid", "OH", "Cleveland"],
+    ["7535, Southwest 88th Street, Miami-Dade County, Florida", "7535 SW 88 St", "FL", "Miami-Dade County"],
+    ["100, Broadway, Manhattan, New York County, City of New York, New York", "100 Broadway", "NY", "Manhattan"],
+    ["900, Grand Concourse, The Bronx, New York", "900 Grand Concourse", "NY", "Bronx"],
+  ];
+  const no = [
+    ["4725, North Michigan Avenue, Chicago, Illinois", "4725 S Michigan Ave", "IL", "Chicago"],
+    ["4725, Michigan Avenue, Chicago, Illinois", "4725 S Michigan Ave", "IL", "Chicago"],
+    ["4725, Chicago Avenue, Evanston, Illinois", "4725 S Michigan Ave", "IL", "Chicago"],
+    ["100, 3rd Street, Manhattan, New York", "100 3rd Ave", "NY", "Manhattan"],
+    ["100, East Broadway, Manhattan, New York", "100 Broadway", "NY", "Manhattan"],
+    ["100, Broadway, Brooklyn, New York", "100 Broadway", "NY", "Manhattan"],
+    ["100, Broadway, Albany, New York", "100 Broadway", "NY", "Manhattan"],
+    ["37-55, 30th Street, Queens, New York", "37-10 30th St", "NY", "Queens"],
+    ["414, East 12th Street, Kansas City, Kansas", "414 E 12th St", "MO", "Kansas City"],
+    ["100, Broadway, Manhattan, New York", "100 Broadway", "NY"],
+    ["100, Broadway, Manhattan, New York", "Broadway", "NY", "Manhattan"],
+  ];
+  for (const args of yes) assert.equal(is(...args), true, args.join(" | "));
+  for (const args of no) assert.equal(is(...args), false, args.join(" | "));
+  // Every state in the registry has its full name, so no city is refused for lack of it.
+  for (const { place, state } of registry.entries) assert.ok(STATES[state], `${place}, ${state}`);
+});
+
+test("another street's records never decide a verdict when a list has the exact address", async () => {
+  const { sameBuilding } = await import("../js/claims.js");
+  const west = { ...found("violations", { total: 6, address_total: 6, open: 5 }), match: "close", direction_added: true, matched: [{ address: "120 WEST BROADWAY", records: 6 }] };
+  const exact = { ...found("permits", { total: 2, address_total: 2 }), match: "exact" };
+  const [left, kept] = sameBuilding([west, exact]);
+  assert.equal(kept, exact);
+  assert.equal(left.ok, false);
+  assert.match(left.reason, /120 WEST BROADWAY, which may be another building/);
+  // Without an exact match anywhere it may just be the full address, so it stays, with its warning.
+  assert.deepEqual(sameBuilding([west]), [west]);
 });

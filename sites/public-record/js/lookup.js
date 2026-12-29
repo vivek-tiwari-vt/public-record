@@ -123,6 +123,7 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const result = {
     ok: true,
     match: picked.kind,
+    ...(picked.added ? { direction_added: true } : {}),
     matched: [...labels].map(([address, records]) => ({ address, records })),
     total,
     address_total: total,
@@ -156,7 +157,8 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
     return work();
   });
   const ids = mentions.length ? await patiently(() => portal.byId(entry, spelled(), timeout)) : null;
-  const [rowsUrl, yearsUrl] = urls(ids && fits(ids) ? ids : spelled());
+  if (ids) result.queries.push(ids.url);
+  const [rowsUrl, yearsUrl] = urls(ids?.where && fits(ids.where) ? ids.where : spelled());
   const read = url => patiently(() => portal.read(entry, url, timeout));
   // Without the years the page only loses its chart. A narrowed lookup has no other count, so it fails.
   const [rows, counted] = await Promise.all([read(rowsUrl), read(yearsUrl).catch(error => {
