@@ -103,10 +103,10 @@ test("a search keeps only current, official, matching datasets, in the catalog's
 });
 
 test("a known topic is searched under each name cities give it, and each list is offered once", async () => {
-  const results = [candidate("aaaa-0001", { name: "Code Complaint Cases" }), candidate("aaaa-0002", { name: "Parks" })];
+  const results = [candidate("aaaa-0001", { name: "Code Complaint Cases", description: "<b><p>All cases.</p></b>" }), candidate("aaaa-0002", { name: "Parks" })];
   const { result, asked } = await faked(() => findDatasets({ place: "Oakland", topic: "violations" }), { results });
-  assert.deepEqual(asked.map(url => url.searchParams.get("q")), ["code violations", "code complaints"]);
-  assert.deepEqual(result.datasets.map(({ dataset_id: id }) => id), ["aaaa-0001"]);
+  assert.deepEqual(asked.map(url => url.searchParams.get("q")), ["code violations", "code complaints", "code enforcement", "code compliance"]);
+  assert.deepEqual(result.datasets.map(({ dataset_id: id, description }) => [id, description]), [["aaaa-0001", "All cases."]]);
 });
 
 test("a list of inspections counts as food inspections when its publisher says so", async () => {
@@ -243,6 +243,10 @@ test("a list of individual people is never offered or read", async () => {
   const results = [candidate("aaaa-0001", { columns_field_name: columns.map(({ fieldName }) => fieldName) }), candidate("aaaa-0002", { columns_field_name: ["tree_id"] })];
   const { result } = await faked(() => findDatasets({ place: "Oakland", topic: "other", keywords: "tree" }), { results });
   assert.deepEqual(result.datasets.map(({ dataset_id: id }) => id), ["aaaa-0002"]);
+  // The portal has that list, so the site must not say that there is none.
+  assert.match(result.warnings.join(" "), /left out lists that match, because they may describe individual people/);
+  const only = await faked(() => findDatasets({ place: "Oakland", topic: "other", keywords: "tree" }), { results: results.slice(0, 1) });
+  assert.deepEqual([only.result.ok, /individual people/.test(only.result.reason), /no current dataset/.test(only.result.reason)], [false, true, false]);
   for (const read of [() => describeDataset({ portal: OAKLAND, dataset_id: "aaaa-0001" }, chosen), () => queryDataset({ portal: OAKLAND, dataset_id: "aaaa-0001", filters: [{ column: "incidentnum", op: "eq", value: "1" }] }, chosen)]) {
     const refused = await faked(read, { view: { columns } });
     assert.deepEqual([/individual people/.test(refused.result.reason), refused.asked.length], [true, 1]);

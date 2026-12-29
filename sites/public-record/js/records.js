@@ -12,7 +12,7 @@ import { getJson, getRows, listsPeople, lookupAddress, namesPerson, PortalError,
 // search: the names cities give the topic. about: what a dataset's name must say. kind: a name that is
 // enough when the publisher's own description says the rest, as for Cambridge's "Sanitary Inspections".
 export const TOPICS = {
-  violations: { label: "building violations", search: ["code violations", "code complaints"], about: /violation|code (enforcement|case|complaint)/i },
+  violations: { label: "building violations", search: ["code violations", "code complaints", "code enforcement", "code compliance"], about: /violation|code (enforcement|compliance|case|complaint)/i },
   permits: { label: "building permits", search: ["building permits"], about: /permit/i },
   food_inspections: { label: "food inspections", search: ["food inspections"], about: /food|restaurant/i, kind: /inspection/i },
   service_requests: { label: "311 service requests", search: ["311 service requests"], about: /\b311\b|service request/i },
@@ -131,8 +131,8 @@ const catalogColumns = resource => (resource.columns_field_name ?? []).map((fiel
 /**
  * Search one portal's catalog, in the catalog's own order, for current official datasets.
  *
- * :return: {datasets, checked}: up to five candidates, none of them verified, and the
- *   approved entry that fits the search, if any.
+ * :return: {datasets, checked, withheld}: up to five candidates, none of them verified, the
+ *   approved entry that fits the search, if any, and whether lists about people were left out.
  */
 async function searchCatalog(portal, topic, keywords) {
   const { search, about, kind } = TOPICS[topic] ?? {};
@@ -149,24 +149,26 @@ async function searchCatalog(portal, topic, keywords) {
   // The catalog also returns loose matches, so a checked dataset counts only when it fits.
   const checked = found.map(({ resource, metadata }) => approvedDataset(metadata.domain, resource.id)).find(entry => entry
     && (keywords ? parts.length && parts.every(word => plain(`${entry.name} ${TOPICS[entry.topic].label}`).includes(word)) : entry.topic === topic));
-  const datasets = found.filter(({ resource, metadata, classification }) => {
+  const current = found.filter(({ resource, metadata, classification }) => {
     const text = [resource.name, resource.description, ...(classification?.domain_tags ?? []), ...(classification?.tags ?? [])].join(" ");
     // A description can mention violations in passing, so a known topic must be in the name.
     const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : about.test(resource.name) || (kind?.test(resource.name) && about.test(text));
     return onTopic && resource.provenance === "official" && !metadata.domain.includes("demo.socrata.com")
       && Date.now() - Date.parse(resource.data_updated_at) <= MAX_CANDIDATE_AGE * DAY
-      && !approvedDataset(metadata.domain, resource.id) && !listsPeople(resource.name, catalogColumns(resource));
-  }).slice(0, 5).map(({ resource, metadata }) => ({
+      && !approvedDataset(metadata.domain, resource.id);
+  });
+  const open = current.filter(({ resource }) => !listsPeople(resource.name, catalogColumns(resource)));
+  const datasets = open.slice(0, 5).map(({ resource, metadata }) => ({
     name: resource.name,
     publisher: resource.attribution || metadata.domain,
     portal: metadata.domain,
     dataset_id: resource.id,
     url: `https://${metadata.domain}/d/${resource.id}`,
-    description: short(String(resource.description ?? "").replace(/\s+/g, " ").trim()),
+    description: short(String(resource.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()),
     updated: day(resource.data_updated_at),
     verified: false,
   }));
-  return { datasets, checked };
+  return { datasets, checked, withheld: open.length < current.length };
 }
 
 /** Find the approved dataset for a place and topic, or up to five candidates. */
@@ -179,10 +181,11 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
     return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset.updated) };
   }
   if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
-  const { datasets, checked } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
+  const { datasets, checked, withheld } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
+  if (!datasets.length && withheld && !known) return refuse(`${portal.place}'s portal has lists that match, but they may describe individual people, so this site does not offer them.`, { portal_url: `https://${portal.domain}` });
   if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${plain(keywords) ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""}`, { portal_url: `https://${portal.domain}` });
-  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : [])] };
+  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : []), ...(withheld ? ["This site left out lists that match, because they may describe individual people."] : [])] };
 });
 
 // An approved dataset gives its approved columns and nothing else: the others can name people.
