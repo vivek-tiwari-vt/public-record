@@ -109,6 +109,7 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const areas = roles.area ? [...new Set(picked.rows.map(row => areaOf(roles, row)).filter(Boolean))] : [];
   if (areas.length > 1) return { ok: false, reason: `This address is in more than one area: ${areas.join(", ")}. Add the area after the address.`, areas };
 
+  // shortcut: nameless records in two directions of a street, next to a close match, go unmentioned. No real address does this yet.
   const nameless = known.length ? groups.filter(row => !known.includes(areaOf(roles, row)) && !picked.rows.includes(row)) : [];
   const aside = pickMatches(roles, address, [...picked.rows, ...nameless], cities).rows.filter(row => nameless.includes(row));
 
