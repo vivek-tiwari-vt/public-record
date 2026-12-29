@@ -295,7 +295,7 @@ export function checkFromAssistant({ place, address, claims }) {
 
 $("#place").replaceChildren(...PLACES.map(place => el("option", { value: place }, place)));
 $("#place").value = "Chicago";
-$("#partner-link").href = PARTNER.origin;
+for (const node of document.querySelectorAll(".partner-link")) node.href = PARTNER.origin;
 $("#tabs").append(...[...tabs.values()].map(({ node }) => node));
 $("#ad").oninput = () => {
   tick(findClaims($("#ad").value).map(({ id }) => id));

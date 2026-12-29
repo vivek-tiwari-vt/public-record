@@ -28,6 +28,7 @@ h2:focus { outline: 0; box-shadow: none; }
 .wall { background: var(--wall); color: #fff; padding: 0 max(24px, calc(50vw - 480px)) 56px; }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding: 20px 0 28px; }
 .top a { color: #fff; }
+.top nav { display: flex; flex-wrap: wrap; gap: 8px 28px; }
 .name { font-weight: 800; font-size: 20px; text-decoration: none; }
 h1 { margin: 0 0 28px; max-width: 24ch; font-size: clamp(38px, 6.2vw, 64px); letter-spacing: -0.01em; }
 .flyer { background: var(--paper); color: var(--ink); padding: 32px 36px 0; }

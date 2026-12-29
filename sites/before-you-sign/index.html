@@ -21,7 +21,10 @@
     <section class="wall">
       <header class="top">
         <a class="name" href="./">Before You Sign</a>
-        <a href="#assistant">Ask in your own words</a>
+        <nav aria-label="Main">
+          <a href="#assistant">Ask in your own words</a>
+          <a class="partner-link" href="#">Look up an address on Public Record</a>
+        </nav>
       </header>
       <h1>Does the rental listing match the city's records?</h1>
       <form id="check" autocomplete="off">
@@ -102,7 +105,7 @@
   </dialog>
 
   <footer>
-    <p>This is not a government site, and it does not give legal advice. The records come from the cities, through <a id="partner-link" href="#">Public Record</a>. It has no names of owners or tenants to show, but text written by an inspector or a clerk can still mention someone.</p>
+    <p>This is not a government site, and it does not give legal advice. The records come from the cities, through <a class="partner-link" href="#">Public Record</a>. It has no names of owners or tenants to show, but text written by an inspector or a clerk can still mention someone.</p>
   </footer>
 </body>
 </html>
