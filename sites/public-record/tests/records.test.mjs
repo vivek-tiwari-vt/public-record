@@ -297,14 +297,16 @@ test("a list of individual people is never offered or read", async () => {
   assert.ok(!listsPeople("Crashes", list("prim_contributory_cause", "street_name")));
 });
 
-test("every no says what can be looked up at an address in that place", async () => {
+test("every no says which lists the address lookup has from that place", async () => {
   const no = async args => (await faked(() => findDatasets(args), { results: [] })).result.reason;
-  assert.match(await no({ place: "San Francisco", topic: "permits" }), /cannot look up an address in San Francisco\.$/);
-  assert.match(await no({ place: "Dallas", topic: "violations" }), /At an address in Dallas, this site can look up only: 311 service requests\.$/);
+  assert.match(await no({ place: "San Francisco", topic: "permits" }), /address lookup has no list from San Francisco\.$/);
+  // Chicago is in Cook County, so "no address there" would be untrue.
+  assert.match(await no({ place: "Cook County", topic: "permits" }), /address lookup has no list from Cook County\.$/);
+  assert.match(await no({ place: "Dallas", topic: "violations" }), /From Dallas, the address lookup has only: 311 service requests\.$/);
   assert.match(await no({ place: "Boston", topic: "food_inspections" }), /cannot look up an address there/);
   assert.match(await no({ place: "Detroit", topic: "violations" }), /It has: 311 service requests\. It reads them one address at a time\./);
   const { result } = await faked(() => lookUp({ place: "San Francisco", topic: "violations", address: "1 Main St" }));
-  assert.match(result.reason, /cannot look up an address in San Francisco\.$/);
+  assert.match(result.reason, /address lookup has no list from San Francisco\.$/);
 });
 
 test("a year or a word that a portal could misread is refused before any request", async () => {

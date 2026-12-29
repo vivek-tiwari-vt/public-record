@@ -62,10 +62,13 @@ export function placeGroups() {
 }
 
 const checkedLabels = portal => approved.filter(item => item.portal === portal.domain).map(item => TOPICS[item.topic].label).join(", ");
-/** What an address lookup can give in this place. Every no says it, so that nobody, the chat included, offers more. */
+/**
+ * What the address lookup has from this place. Every no says it, so that nobody, the chat included, offers more.
+ * It speaks of lists, not of addresses: Cook County has none, yet Chicago is in it.
+ */
 const addressLookups = portal => {
   const has = checkedLabels(portal);
-  return has ? `At an address in ${portal.place}, this site can look up only: ${has}.` : `This site cannot look up an address in ${portal.place}.`;
+  return has ? `From ${portal.place}, the address lookup has only: ${has}.` : `The address lookup has no list from ${portal.place}.`;
 };
 const noneChecked = (portal, topic, words = "") => {
   const has = checkedLabels(portal);
