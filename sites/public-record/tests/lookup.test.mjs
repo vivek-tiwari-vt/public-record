@@ -32,12 +32,18 @@ test("two boroughs are never added together", async () => {
   assert.deepEqual([found.match, found.total, found.open], ["exact", 135, 5]);
 });
 
-test("a borough that is not one is never offered, and its records are not counted in a real one", async () => {
+test("a borough that is not one is never offered, and its records are mentioned but not counted in a real one", async () => {
   const park = [row("100 PARK AVENUE", "Manhattan", "Open", 18), row("100 PARK AVE", "0", "Open", 1)];
   for (const typed of ["100 Park Ave", "100 Park Ave, Manhattan"]) {
     const found = await lookup(typed, park);
-    assert.deepEqual([found.total, found.matched.map(({ address }) => address)], [18, ["100 PARK AVENUE (Manhattan)"]], typed);
+    assert.deepEqual([found.total, found.matched.map(({ address }) => address), found.no_borough], [18, ["100 PARK AVENUE (Manhattan)"], 1], typed);
   }
+  // The same for "Unspecified" when a borough is typed, also when that borough has nothing. Without one, those records are counted.
+  assert.deepEqual([(await lookup("100 Broadway, Manhattan", BROADWAY)).no_borough, (await lookup("100 Broadway, Queens", BROADWAY)).no_borough], [1, 1]);
+  const counted = await lookup("100 Broadway", BROADWAY.filter(({ boro }) => boro !== "BROOKLYN"));
+  assert.deepEqual([counted.total, counted.no_borough], [136, undefined]);
+  // Another street without a borough is not this address.
+  assert.equal((await lookup("100 Park Ave, Manhattan", [park[0], row("100 PARK PLACE", "0", "Open", 3), row("100 WEST PARK AVE", "0", "Open", 4)])).no_borough, undefined);
   assert.deepEqual((await lookup("100 Broadway", [...BROADWAY, row("100 BROADWAY", "0", "Open", 2)])).areas, ["MANHATTAN", "BROOKLYN"]);
   // With no other record to go by, it still shows, marked the way the list has it.
   assert.deepEqual((await lookup("100 Park Ave", park.slice(1))).matched, [{ address: "100 PARK AVE (0)", records: 1 }]);

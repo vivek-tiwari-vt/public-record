@@ -297,7 +297,7 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   }
   // "Brooklyn" as the place says which borough the address is in.
   const borough = entry.areas?.find(area => plain(place).replace(/^THE /, "") === plain(area));
-  const typed = borough && !typedArea(address, entry.areas) ? `${address}, ${borough}` : address;
+  const typed = borough && !typedArea(address, entry.areas) ? inBorough(entry.place, address, borough) : address;
   if (!parseAddress(typed, entry.cities ?? [entry.place])) return refuse("Type a house number and a street name, such as 4725 S Michigan Ave.");
   const problem = narrowingProblem(entry, year, mentions);
   if (problem) return refuse(problem);
@@ -315,6 +315,7 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   else if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only, or write the street name with or without a space.");
   if (found.match === "close") warnings.push("The city writes this address in another way than you did, so check that it is the right building.");
   if (found.other_towns) warnings.push(`This list also has this address in ${found.other_towns.join(" and ")}. Those records are not counted here. To read them, type that town after the address.`);
+  if (found.no_borough) warnings.push(`Not counted here: ${found.no_borough} more at this house number and street, for which the list names no borough. They can be about this building or about one in another place.`);
   if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
   if (!found.rows_complete) warnings.push("The city writes this address in very many ways. The newest records, the counts per year, and any count for one year or for certain words cover only the most common ones.");
   return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, ...(year ? { year } : {}), ...(mentions.length ? { mentions } : {}), verified: true, dataset, asked_at: askedAt, recheck_url: recheckUrl({ place: entry.place, topic, address: typed, year, mentions }, found, askedAt), roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };

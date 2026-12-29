@@ -253,6 +253,12 @@ test("a lookup passes on what the visitor must know, and never a list too long t
     assert.deepEqual([blank.total, blank.open, /12 of these records have no status/.test(blank.warnings.join(" "))], [12, 0, true]);
     const grades = await look("New York City", "food_inspections", "200 Broadway, Manhattan", roles => [{ ...Object.fromEntries(Object.values(roles).filter(column => typeof column === "string").map(column => [column, "200"])), [roles.status]: undefined, n: "28" }]);
     assert.deepEqual([grades.open, /open count/.test(grades.warnings.join(" "))], [null, false]);
+    // "Manhattan" as the place, and a city typed without a comma.
+    const boro = await look("New York City", "permits", "200 Broadway, Manhattan", () => []);
+    const same = await lookUp({ place: "Manhattan", topic: "permits", address: "200 Broadway New York, NY 10038" });
+    assert.deepEqual([boro, same].map(({ recheck_url: url }) => new URLSearchParams(url.split("#check?")[1]).get("address")), ["200 Broadway, Manhattan", "200 Broadway, Manhattan"]);
+    const nameless = await look("New York City", "service_requests", "200 Broadway, Manhattan", roles => [{ [roles.address]: "200 BROADWAY", [roles.area]: "Unspecified", n: "3" }]);
+    assert.deepEqual([nameless.total, /No matching records/.test(nameless.warnings.join(" ")), /Not counted here: 3 more/.test(nameless.warnings.join(" "))], [0, true, true]);
     const none = await look("Los Angeles", "violations", "1600 N Vine St", () => []);
     assert.match(none.warnings.join(" "), /open cases only/);
     const many = await look("Chicago", "violations", "4725 S Michigan Ave", roles => Array.from({ length: 999 }, (_, i) => ({ [roles.address]: `4725 S MICHIGAN AVE UNIT ${i}`, n: "1" })));
