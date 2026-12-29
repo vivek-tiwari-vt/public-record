@@ -58,6 +58,12 @@ test("a place on ArcGIS is covered only by its approved lists, and no choice ope
     const mine = entries.filter(entry => entry.portal === domain);
     assert.equal(Boolean(findPlace(place).portal), mine.some(entry => entry.verified), place);
     assert.ok(!coveredPlaces().includes(place), place);
+    // Asked for a kind it has no list of, the site says so and sends nothing.
+    if (findPlace(place).portal) {
+      const none = await faked(() => findDatasets({ place, topic: "other", keywords: "parking tickets" }));
+      assert.deepEqual([none.result.ok, none.asked.length], [false, 0], place);
+      assert.match(none.result.reason, /no checked dataset of parking tickets for .* It has: .* It cannot search/);
+    }
     for (const id of ["aaaa-1111", ...mine.filter(entry => !entry.verified).map(entry => entry.dataset_id)]) {
       const query = { portal: domain, dataset_id: id };
       for (const read of [() => queryDataset({ ...query, filters }, chosen), () => describeDataset(query, chosen)]) {
@@ -302,7 +308,8 @@ test("the city menu holds every place once, and only an approved one offers an a
   const { checked, searchable, outside } = placeGroups();
   const places = list => list.map(item => item.place).sort();
   assert.deepEqual(places(checked), lookupPlaces().map(item => item.place).sort());
-  assert.deepEqual(places([...checked, ...searchable]), coveredPlaces());
+  // A city on ArcGIS has approved lists but cannot be searched, so the menu is both kinds together.
+  assert.deepEqual(places([...checked, ...searchable]), [...new Set([...lookupPlaces().map(item => item.place), ...coveredPlaces()])].sort());
   for (const { place } of [...checked, ...searchable]) assert.equal(findPlace(place).portal?.place, place);
   for (const { place } of outside) assert.match(findPlace(place).reason, /does not publish its records in the catalog/);
   assert.equal(searchable.find(item => item.place === "Reading").label, "Reading, PA");

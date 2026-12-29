@@ -62,6 +62,10 @@ export function placeGroups() {
 }
 
 const checkedLabels = portal => approved.filter(item => item.portal === portal.domain).map(item => TOPICS[item.topic].label).join(", ");
+const noneChecked = ({ place, domain }, topic, words = "") => {
+  const has = checkedLabels({ domain });
+  return `This site has no checked dataset of ${TOPICS[topic]?.label ?? (words || topic)} for ${place}.${has ? ` It has: ${has}.` : ""}`;
+};
 const approvedDataset = (portal, id) => approved.find(entry => entry.portal === portal && entry.dataset_id === id);
 
 /**
@@ -198,7 +202,7 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
     const dataset = card(entry.portal, entry.dataset_id, await readView(entry.portal, entry.dataset_id), entry);
     return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset) };
   }
-  if (portal.kind === "arcgis") return refuse(`This site has checked only these lists for ${portal.place}: ${checkedLabels(portal)}. It cannot search the others there.`, { portal_url: `https://${portal.domain}` });
+  if (portal.kind === "arcgis") return refuse(`${noneChecked(portal, topic, words)} It cannot search the city's other lists.`, { portal_url: `https://${portal.domain}` });
   if (!TOPICS[topic] && !words) return refuse("Say what to look for, such as parking tickets or tree trimming.");
   const { datasets, checked, withheld } = await searchCatalog(portal, topic, words);
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
@@ -266,8 +270,7 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   if (!portal) return refuse(reason, { nearest });
   const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
   if (!entry) {
-    const has = checkedLabels(portal);
-    return refuse(`This site has no checked dataset of ${TOPICS[topic]?.label ?? topic} for ${portal.place}.${has ? ` It has: ${has}.` : ""}`, { not_verified: true });
+    return refuse(noneChecked(portal, topic), { not_verified: true });
   }
   // "Brooklyn" as the place says which borough the address is in.
   const borough = entry.areas?.find(area => plain(place).replace(/^THE /, "") === plain(area));

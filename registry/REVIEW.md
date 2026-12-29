@@ -1,6 +1,6 @@
 # Registry review
 
-Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Rows show only the columns in the entry's roles.
+Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:18 UTC. Rows show only the columns in the entry's roles.
 
 ## New York City: violations
 
@@ -109,8 +109,8 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 | inspection_date | results | inspection_id | violations | dba_name | address |
 |---|---|---|---|---|---|
-| 2026-12-23T00:00:00.000 | Pass | 2648574 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED MINERAL  | STARBUCKS | 11601 W TOUHY AVE |
 | 2026-12-23T00:00:00.000 | Pass | 2648561 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED CALCIUM  | HOST INTERNATIONAL INC | 11601 W TOUHY AVE |
+| 2026-12-23T00:00:00.000 | Pass | 2648574 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED MINERAL  | STARBUCKS | 11601 W TOUHY AVE |
 | 2026-12-15T00:00:00.000 | Fail | 2648145 | 10. ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE - Comm | CHICAGO NEIGHBORHOOD MARKET & GOODS | 11601 W TOUHY AVE |
 
 ## Chicago: service_requests
@@ -256,19 +256,13 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Montgomery County: food_inspections
 
-[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated 2026-12-28. Not verified.
+[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated unknown. Not verified.
 
 - Roles (single): address = `address`, business = `business_name`, date = `inspection_start_date`, status = `status`, record_id = `inspection_number`, description = `inspection_type`
 - One row is one row.
 - Means open: not counted
 - Note: One inspection number has hundreds of rows (10,726 rows for 41 inspections at the test address), so no count is right. Recommended: leave unverified.
-- Test "11160 Veirs Mill Rd": FAIL, 18 of 20 sample rows repeat a record number, so counts would be too high. exact match, 34197 rows, open not counted. Matched: 11160 VEIRS MILL RD (10726); 11160 VEIRS MILL RD, SPACE P208 (1719); 11160 VEIRS MILL RD FC09 (1648); 11160 VEIRS MILL RD SPACE P208C (1540); and 27 more spellings
-
-| inspection_start_date | status | inspection_number | inspection_type | business_name | address |
-|---|---|---|---|---|---|
-| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
-| 2026-12-08T00:00:00.000 | Pass | 26-11456 | Monitoring | CHIPOTLE MEXICAN GRILL #2055 | 11160 VEIRS MILL RD SPACE P208C |
-| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
+- Test "11160 Veirs Mill Rd": could not check (The city's data portal did not answer in time.)
 
 ## Kansas City: service_requests
 
@@ -425,7 +419,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Cleveland: violations
 
-[Issued Building Violations](https://data.clevelandohio.gov/datasets/3fbae9a4d11f4af0be19912109c0cbff), Department of Building and Housing. Updated 2026-12-27. Not verified.
+[Issued Building Violations](https://data.clevelandohio.gov/datasets/3fbae9a4d11f4af0be19912109c0cbff), Department of Building and Housing. Updated 2026-12-27. Verified.
 
 - Roles (single): address = `ADDRESS`, date = `FILE_DATE`, status = `RECORD_STATUS`, record_id = `V_PERMIT_ID`, description = `VIOLATION_CITATIONS`
 - One row is one violation notice.
@@ -442,7 +436,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Cleveland: permits
 
-[Issued Building Permits](https://data.clevelandohio.gov/datasets/c08ddeaf2d1e41679a03103ff4e9fe17), Department of Building and Housing. Updated 2026-12-28. Not verified.
+[Issued Building Permits](https://data.clevelandohio.gov/datasets/c08ddeaf2d1e41679a03103ff4e9fe17), Department of Building and Housing. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `PRIMARY_ADDRESS`, date = `ISSUE_DATE`, status = `CURRENT_TASK_STATUS`, record_id = `PERMIT_ID`, description = `JOB_DESCRIPTION`
 - One row is one permit.
@@ -459,7 +453,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Cleveland: service_requests
 
-[311 Service Requests](https://data.clevelandohio.gov/datasets/7ed7b5f316fc40e99b10dbcffde4ebbe), City of Cleveland. Updated 2026-12-28. Not verified.
+[311 Service Requests](https://data.clevelandohio.gov/datasets/7ed7b5f316fc40e99b10dbcffde4ebbe), City of Cleveland. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `address`, date = `requested_datetime`, status = `status_description`, record_id = `service_request_id`, description = `service_name`
 - One row is one service request.
@@ -475,7 +469,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Nashville: violations
 
-[Property Standards Requests](https://data.nashville.gov/datasets/038de0cf3d35435c8c563b731265c036), Metro Codes Administration. Updated 2026-12-28. Not verified.
+[Property Standards Requests](https://data.nashville.gov/datasets/038de0cf3d35435c8c563b731265c036), Metro Codes Administration. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `Property_Address`, date = `Date_Received`, status = `Status`, record_id = `Request_Nbr`, description = `Violations_Noted`
 - One row is one property standards request.
@@ -491,7 +485,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Nashville: permits
 
-[Building Permits Issued](https://data.nashville.gov/datasets/2576bfb2d74f418b8ba8c4538e4f729f), Metro Codes Administration. Updated 2026-12-28. Not verified.
+[Building Permits Issued](https://data.nashville.gov/datasets/2576bfb2d74f418b8ba8c4538e4f729f), Metro Codes Administration. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `Address`, date = `Date_Issued`, record_id = `Permit__`, description = `Permit_Type_Description`
 - One row is one permit.
@@ -507,7 +501,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Nashville: service_requests
 
-[hubNashville (311) Service Requests](https://data.nashville.gov/datasets/9fe11d5a413240ed968f5c8d71877944), Metro Nashville. Updated 2026-12-28. Not verified.
+[hubNashville (311) Service Requests](https://data.nashville.gov/datasets/9fe11d5a413240ed968f5c8d71877944), Metro Nashville. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `Address`, date = `Date_Time_Opened`, status = `Status`, record_id = `Request__`, description = `Subrequest_Type`
 - One row is one service request.
@@ -522,7 +516,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Baltimore: violations
 
-[Environmental Citations](https://data.baltimorecity.gov/datasets/87f2524498a64caca3cc7e37a3a355f7), Baltimore City Environmental Control Board. Updated 2026-12-25. Not verified.
+[Environmental Citations](https://data.baltimorecity.gov/datasets/87f2524498a64caca3cc7e37a3a355f7), Baltimore City Environmental Control Board. Updated 2026-12-25. Verified.
 
 - Roles (single): address = `ViolationLocation`, date = `ViolationDate`, record_id = `CitationNo`, description = `Description`
 - One row is one citation.
@@ -539,7 +533,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Miami-Dade County: violations
 
-[Code Compliance Violation](https://gis-mdc.opendata.arcgis.com/datasets/da0e434c7a914bb983222393dab2b897), Miami-Dade County. Updated 2026-12-23. Not verified.
+[Code Compliance Violation](https://gis-mdc.opendata.arcgis.com/datasets/da0e434c7a914bb983222393dab2b897), Miami-Dade County. Updated 2026-12-23. Verified.
 
 - Roles (single): address = `ADDRESS`, date = `CASE_DATE`, status = `STAT_DESC`, record_id = `CASE_NUM`, description = `PROBLEM_DESC`
 - One row is one case.
@@ -572,7 +566,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Detroit: service_requests
 
-[Improve Detroit Issues](https://data.detroitmi.gov/datasets/9f6987d3fd1b4b7a9d1689ab86ef29e8), City of Detroit. Updated 2026-12-28. Not verified.
+[Improve Detroit Issues](https://data.detroitmi.gov/datasets/9f6987d3fd1b4b7a9d1689ab86ef29e8), City of Detroit. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `address`, date = `created_at`, status = `status`, record_id = `issue_id`, description = `request_type`
 - One row is one request.
@@ -587,7 +581,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Louisville: food_inspections
 
-[Restaurant Inspection Scores](https://data.louisvilleky.gov/datasets/469afd1263934cfb878c43bf9bd95d5e), Louisville Metro Public Health and Wellness. Updated 2026-12-28. Not verified.
+[Restaurant Inspection Scores](https://data.louisvilleky.gov/datasets/469afd1263934cfb878c43bf9bd95d5e), Louisville Metro Public Health and Wellness. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `Address`, date = `InspectionDate`, status = `Grade`, record_id = `InspectionID`, description = `TypeDescription`, business = `EstablishmentName`
 - One row is one inspection.
@@ -603,7 +597,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Louisville: permits
 
-[Active Construction Permits](https://data.louisvilleky.gov/datasets/0251a88cefdc4ab3a0d85943074e6d7b), Department of Codes and Regulations. Updated 2026-12-28. Not verified.
+[Active Construction Permits](https://data.louisvilleky.gov/datasets/0251a88cefdc4ab3a0d85943074e6d7b), Department of Codes and Regulations. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `ADDRESS`, date = `ISSUE_DATE`, status = `PERMIT_STATUS`, record_id = `PERMIT_NUMBER`, description = `PERMIT_TYPE`
 - One row is one permit.
@@ -619,7 +613,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Louisville: service_requests
 
-[Metro 311 Service Requests 2026](https://data.louisvilleky.gov/datasets/8b181a19081441cea3403c7f19816751), Louisville Metro 311. Updated 2026-12-28. Not verified.
+[Metro 311 Service Requests 2026](https://data.louisvilleky.gov/datasets/8b181a19081441cea3403c7f19816751), Louisville Metro 311. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `address`, date = `requested_datetime`, status = `status_description`, record_id = `service_request_id`, description = `service_name`
 - One row is one service request.
@@ -635,7 +629,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Minneapolis: violations
 
-[Case Violations](https://opendata.minneapolismn.gov/datasets/96f3ea4697a64e0abaa2f33853048e0b), City of Minneapolis. Updated 2026-12-28. Not verified.
+[Case Violations](https://opendata.minneapolismn.gov/datasets/96f3ea4697a64e0abaa2f33853048e0b), City of Minneapolis. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `Display`, date = `Processed_Date`, status = `Status_Violation_Case`, record_id = `Violation_Case_Number`, description = `Violation_Code_Description`
 - One row is one violation. A case with several violations has one row for each.
@@ -651,7 +645,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Minneapolis: permits
 
-[CCS Permits](https://opendata.minneapolismn.gov/datasets/df4bfccbe60b42a6a93fb7bc1fd84cc0), City of Minneapolis. Updated 2026-12-28. Not verified.
+[CCS Permits](https://opendata.minneapolismn.gov/datasets/df4bfccbe60b42a6a93fb7bc1fd84cc0), City of Minneapolis. Updated 2026-12-28. Verified.
 
 - Roles (single): address = `Display`, date = `issueDate`, status = `status`, record_id = `permitNumber`, description = `workType`
 - One row is one permit.
@@ -666,7 +660,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Minneapolis: food_inspections
 
-[Food Inspections](https://opendata.minneapolismn.gov/datasets/4eea8bf452e34f8c9d9ac07c54c0b4ab), City of Minneapolis. Updated 2026-12-25. Not verified.
+[Food Inspections](https://opendata.minneapolismn.gov/datasets/4eea8bf452e34f8c9d9ac07c54c0b4ab), City of Minneapolis. Updated 2026-12-25. Verified.
 
 - Roles (single): address = `FullAddress`, date = `DateOfInspection`, status = `ViolationStatus`, record_id = `InspectionIDNumber`, description = `FoodCodeText`, business = `BusinessName`
 - One row is one inspection finding. An inspection has one row for each finding.
@@ -681,7 +675,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Row
 
 ## Raleigh: permits
 
-[Building Permits](https://data.raleighnc.gov/datasets/bdfad82b15344d37beb28d7f90b6c4be), City of Raleigh. Updated 2026-12-27. Not verified.
+[Building Permits](https://data.raleighnc.gov/datasets/bdfad82b15344d37beb28d7f90b6c4be), City of Raleigh. Updated 2026-12-27. Verified.
 
 - Roles (single): address = `originaladdress1`, date = `applieddate`, status = `statuscurrentmapped`, record_id = `permitnum`, description = `workclass`
 - One row is one permit.

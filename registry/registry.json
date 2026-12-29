@@ -1044,7 +1044,8 @@
         "address": "9500 Euclid Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "This list starts in 2015.",
       "note": "The words that mean open are the ones the city itself marks ACTIVE_VIOLATION = Yes, counted on Dec 28, 2026."
@@ -1077,7 +1078,8 @@
         "address": "9500 Euclid Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "This list starts in 2015.",
       "note": "The status names the last step of the city's process, so none is counted as active. WORK_DESCRIPTION is not used, because it sometimes holds a person's name and phone number."
@@ -1112,7 +1114,8 @@
         "address": "10900 Euclid Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "This list starts on February 29, 2024. Older requests are in an archive."
     },
@@ -1147,7 +1150,8 @@
         "address": "860 Murfreesboro Pike",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/Chicago",
       "caution": "These are requests to look into a problem, and not each one was found to be a violation. The list covers the last three years."
     },
@@ -1179,7 +1183,8 @@
         "address": "2800 Opryland Dr",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/Chicago",
       "caution": "The list covers the last three years."
     },
@@ -1220,7 +1225,8 @@
         "address": "1900 West End Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/Chicago"
     },
     {
@@ -1250,7 +1256,8 @@
         "address": "2401 Liberty Heights Ave",
         "expected_min_rows": 5
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "house_digits": 4,
       "caution": "These are fines for things such as trash, weeds and unsafe buildings. The city's building code notices are not in this list, and some fines have no house number.",
       "note": "The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used. The test address is Mondawmin Mall."
@@ -1286,7 +1293,8 @@
         "address": "7535 SW 88 St",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "This list covers only the parts of the county outside its cities, so the City of Miami is not in it.",
       "note": "The test address is Dadeland Mall."
@@ -1358,7 +1366,8 @@
         "address": "1001 Woodward Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York"
     },
     {
@@ -1390,7 +1399,8 @@
         "address": "700 Central Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "dates_are_text": true,
       "caution": "The list covers about the last year."
     },
@@ -1424,7 +1434,8 @@
         "address": "700 Central Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "This list holds active permits only, so finished work is missing from it."
     },
@@ -1458,7 +1469,8 @@
         "address": "1200 Story Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "This list covers 2026 only."
     },
@@ -1490,7 +1502,8 @@
         "address": "110 Grant St W",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "record_repeats": "A case with several violations has one row for each.",
       "note": "The status is the case's. The city does not say what Enforce and Assessed mean, so none is counted as open."
     },
@@ -1526,7 +1539,8 @@
         "address": "1000 Nicollet Mall",
         "expected_min_rows": 10
       },
-      "verified": false
+      "verified": true,
+      "approved_on": "2026-12-28"
     },
     {
       "place": "Minneapolis",
@@ -1557,7 +1571,8 @@
         "address": "920 Lake St E",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "record_repeats": "An inspection has one row for each finding."
     },
     {
@@ -1590,7 +1605,8 @@
         "address": "3000 New Bern Ave",
         "expected_min_rows": 10
       },
-      "verified": false,
+      "verified": true,
+      "approved_on": "2026-12-28",
       "time_zone": "America/New_York",
       "caution": "The date is the day of the application. Plumbing, electrical and mechanical permits are not in this list."
     }
