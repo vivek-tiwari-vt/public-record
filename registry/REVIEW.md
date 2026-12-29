@@ -1,6 +1,6 @@
 # Registry review
 
-Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Rows show only the columns in the entry's roles.
+Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 05:15 UTC. Rows show only the columns in the entry's roles.
 
 ## New York City: violations
 
@@ -48,8 +48,8 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Row
 | inspection_date | grade | violation_description | dba | building | street | boro |
 |---|---|---|---|---|---|---|
 | 2026-11-27T00:00:00.000 | N | Sanitized equipment or utensil, including in-use food dispensing utens | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
-| 2026-11-27T00:00:00.000 | N | Pesticide not properly labeled or used by unlicensed individual. Pesti | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
 | 2026-11-27T00:00:00.000 | N | Cold TCS food item held above 41 °F; smoked or processed fish held abo | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
+| 2026-11-27T00:00:00.000 | N | Pesticide not properly labeled or used by unlicensed individual. Pesti | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
 
 ## New York City: service_requests
 
@@ -79,7 +79,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Row
 |---|---|---|---|---|
 | 2026-09-10T00:00:00.000 | OPEN | 7542530 | RESTORE EXIT AND EM | 4725 S MICHIGAN AVE |
 | 2026-09-10T00:00:00.000 | OPEN | 7542536 | DEFECTIVE FIXTURES | 4725 S MICHIGAN AVE |
-| 2026-09-10T00:00:00.000 | OPEN | 7542528 | SECURE RACEWAY | 4725 S MICHIGAN AVE |
+| 2026-09-10T00:00:00.000 | OPEN | 7542441 | SOIL/WASTE,VENT PIPE MATRL | 4725 S MICHIGAN AVE |
 
 ## Chicago: permits
 
@@ -109,8 +109,8 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Row
 
 | inspection_date | results | inspection_id | violations | dba_name | address |
 |---|---|---|---|---|---|
-| 2026-12-23T00:00:00.000 | Pass | 2648561 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED CALCIUM  | HOST INTERNATIONAL INC | 11601 W TOUHY AVE |
 | 2026-12-23T00:00:00.000 | Pass | 2648574 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED MINERAL  | STARBUCKS | 11601 W TOUHY AVE |
+| 2026-12-23T00:00:00.000 | Pass | 2648561 | 49. NON-FOOD/FOOD CONTACT SURFACES CLEAN - Comments: OBSERVED CALCIUM  | HOST INTERNATIONAL INC | 11601 W TOUHY AVE |
 | 2026-12-15T00:00:00.000 | Fail | 2648145 | 10. ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE - Comm | CHICAGO NEIGHBORHOOD MARKET & GOODS | 11601 W TOUHY AVE |
 
 ## Chicago: service_requests
@@ -256,13 +256,19 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Row
 
 ## Montgomery County: food_inspections
 
-[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated unknown. Not verified.
+[HHS - Food Inspection Data from July 2024 and onward](https://data.montgomerycountymd.gov/d/dkrp-gr48), Montgomery County, MD. Updated 2026-12-28. Not verified.
 
 - Roles (single): address = `address`, business = `business_name`, date = `inspection_start_date`, status = `status`, record_id = `inspection_number`, description = `inspection_type`
 - One row is one row.
 - Means open: not counted
 - Note: One inspection number has hundreds of rows (10,726 rows for 41 inspections at the test address), so no count is right. Recommended: leave unverified.
-- Test "11160 Veirs Mill Rd": could not check (The city's data portal did not answer in time.)
+- Test "11160 Veirs Mill Rd": FAIL, 18 of 20 sample rows repeat a record number, so counts would be too high. exact match, 34197 rows, open not counted. Matched: 11160 VEIRS MILL RD (10726); 11160 VEIRS MILL RD, SPACE P208 (1719); 11160 VEIRS MILL RD FC09 (1648); 11160 VEIRS MILL RD SPACE P208C (1540); and 27 more spellings
+
+| inspection_start_date | status | inspection_number | inspection_type | business_name | address |
+|---|---|---|---|---|---|
+| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
+| 2026-12-08T00:00:00.000 | Pass | 26-11456 | Monitoring | CHIPOTLE MEXICAN GRILL #2055 | 11160 VEIRS MILL RD SPACE P208C |
+| 2026-12-08T00:00:00.000 | Pass | 26-11457 | Monitoring | TARGET T-1415 | 11160 VEIRS MILL RD |
 
 ## Kansas City: service_requests
 
@@ -438,18 +444,18 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:56 UTC. Row
 
 [Issued Building Permits](https://data.clevelandohio.gov/datasets/c08ddeaf2d1e41679a03103ff4e9fe17), Department of Building and Housing. Updated 2026-12-28. Not verified.
 
-- Roles (single): address = `PRIMARY_ADDRESS`, date = `ISSUE_DATE`, status = `CURRENT_TASK_STATUS`, record_id = `PERMIT_ID`, description = `WORK_DESCRIPTION`
+- Roles (single): address = `PRIMARY_ADDRESS`, date = `ISSUE_DATE`, status = `CURRENT_TASK_STATUS`, record_id = `PERMIT_ID`, description = `JOB_DESCRIPTION`
 - One row is one permit.
 - Means open: not counted
-- Note: The status names the last step of the city's process, so none is counted as active.
+- Note: The status names the last step of the city's process, so none is counted as active. WORK_DESCRIPTION is not used, because it sometimes holds a person's name and phone number.
 - Visitors are told: This list starts in 2015.
 - Test "9500 Euclid Ave": pass. exact match, 522 rows, open not counted. Matched: 9500 EUCLID AVE, CLEVELAND, OH, 44106 (269); 9500 EUCLID AVE, CLEVELAND, OH, 44195 (178); 9500 EUCLID AVE, CLEVELAND, OH, 44114 (20); 9500 EUCLID AVE, CLEVELAND, OH (14); and 14 more spellings
 
-| ISSUE_DATE | CURRENT_TASK_STATUS | PERMIT_ID | WORK_DESCRIPTION | PRIMARY_ADDRESS |
+| ISSUE_DATE | CURRENT_TASK_STATUS | PERMIT_ID | JOB_DESCRIPTION | PRIMARY_ADDRESS |
 |---|---|---|---|---|
-| 2026-12-09T00:00:00 | Inspection Pending | LEL26-052524 | REPAIR Permit for all P cars | 9500 EUCLID AVE, CLEVELAND, OH, 44106 |
-| 2026-12-09T00:00:00 | Inspection Pending | LEL26-052518 | REPAIR Cleveland Clinic Neuro Institute "V ELEVATORS" | 9500 EUCLID AVE, CLEVELAND, OH, 44106 |
-| 2026-11-10T00:00:00 | Inspection Pending | BCH26-047572 | BUILDING PERMIT NO. BCB26-035623 6500 Installed Cost of Ductwork Suppl | 9500 EUCLID AVE, CLEVELAND, OH, 44195 |
+| 2026-12-09T00:00:00 | Inspection Pending | LEL26-052524 |  | 9500 EUCLID AVE, CLEVELAND, OH, 44106 |
+| 2026-12-09T00:00:00 | Inspection Pending | LEL26-052518 |  | 9500 EUCLID AVE, CLEVELAND, OH, 44106 |
+| 2026-11-10T00:00:00 | Inspection Pending | BCH26-047572 |  | 9500 EUCLID AVE, CLEVELAND, OH, 44195 |
 
 ## Cleveland: service_requests
 
