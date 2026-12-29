@@ -279,6 +279,7 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   const known = new Set(view.columns.map(column => column.fieldName));
   const missing = Object.entries(entry.roles).filter(([role, column]) => role !== "address_mode" && column && !known.has(column));
   if (missing.length) return refuse(`${entry.place} changed this dataset, so it cannot be read safely until it is checked again.`);
+  const askedAt = new Date().toISOString();
   const found = await lookupAddress(entry, typed, { limit: MAX_ROWS, year, mentions });
   const dataset = card(entry.portal, entry.dataset_id, view, entry);
   if (!found.ok) return { ...found, dataset };
@@ -289,8 +290,15 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   if (found.match === "close") warnings.push("The typed address was not complete, so check that the matched address is the right one.");
   if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
   if (!found.rows_complete) warnings.push("The city writes this address in very many ways. The newest records, the counts per year, and any count for one year or for certain words cover only the most common ones.");
-  return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, ...(year ? { year } : {}), ...(mentions.length ? { mentions } : {}), verified: true, dataset, roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
+  return { ...found, matched: found.matched.slice(0, MAX_SPELLINGS), spellings: found.matched.length, place: entry.place, topic, one_record_is: entry.row_is, ...(year ? { year } : {}), ...(mentions.length ? { mentions } : {}), verified: true, dataset, asked_at: askedAt, recheck_url: recheckUrl({ place: entry.place, topic, address: typed, year, mentions }, found, askedAt), roles: entry.roles, open_statuses: entry.open_status_values.map(value => value.toUpperCase()), warnings };
 });
+
+/** A link to this site that asks the same question again and compares the counts. See recheck.js. */
+function recheckUrl({ place, topic, address, year, mentions }, { total, open }, askedAt) {
+  const asked = new URLSearchParams({ place, topic, address, ...(year ? { year } : {}), total, ...(open === null ? {} : { open }), at: askedAt });
+  for (const word of mentions) asked.append("mentions", word);
+  return `${new URL("../", import.meta.url)}#check?${asked}`;
+}
 
 const escaped = value => `'${String(value).replaceAll("'", "''")}'`;
 const COMPARE = { eq: "=", gt: ">", gte: ">=", lt: "<", lte: "<=" };
@@ -354,6 +362,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   const select = [...new Set([...filters.map(filter => filter.column), ...(orderBy ? [orderBy] : []), ...byName.keys()])].slice(0, MAX_COLUMNS);
   const sort = orderBy ?? entry?.roles.date;
   if (!countOnly) queries.push(queryUrl(target, { $select: select.join(", "), $where: where, ...(sort ? { $order: `${sort} DESC NULL LAST` } : {}), $limit: Math.min(Math.max(1, limit), MAX_ROWS) }));
+  const askedAt = new Date().toISOString();
   let count;
   let rows;
   try {
@@ -367,5 +376,5 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   const warnings = [...ageWarning(dataset), ...(entry ? cautions(entry) : [])];
   if (!entry) warnings.push("Nobody has checked this dataset for this site. Say so in the answer.");
   if (!total) warnings.push("No matching records were found. That does not prove there are none.");
-  return { ok: true, verified: Boolean(entry), dataset, total, ...(rows ? { columns: select.map(name => ({ column: name, name: byName.get(name)?.name ?? name })), rows } : {}), warnings, queries };
+  return { ok: true, verified: Boolean(entry), dataset, asked_at: askedAt, total, ...(rows ? { columns: select.map(name => ({ column: name, name: byName.get(name)?.name ?? name })), rows } : {}), warnings, queries };
 });

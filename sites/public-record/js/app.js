@@ -1,5 +1,6 @@
 // The page: the lookup form, the answer, and the choice between unchecked datasets.
 import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset } from "./records.js";
+import { moment, readRecheck, whatChanged } from "./recheck.js";
 import { yearChart } from "./year-chart.js";
 
 const $ = selector => document.querySelector(selector);
@@ -47,12 +48,29 @@ function table(caption, columns, rows) {
     el("tbody", {}, rows.map(row => el("tr", {}, columns.map(([name]) => cell(row[name])))))));
 }
 
-/** The strip that says which dataset answered. */
-function source(dataset, queries, onSwitch) {
+/** One click asks the city the same question again and says whether the counts changed. */
+function askAgain(result, asked, showNew) {
+  const said = el("p", { role: "status" });
+  const button = action("Ask the city again", async () => {
+    button.disabled = true;
+    said.replaceChildren("Asking.");
+    const now = await lookUp(asked).catch(error => {
+      console.error(error);
+      return { ok: false, reason: "Something went wrong on this page. Reload it and try again." };
+    });
+    button.disabled = false;
+    said.replaceChildren(now.ok ? whatChanged(result, now, OPEN_WORDS[asked.topic]) : now.reason, ...(now.ok && (now.total !== result.total || now.open !== result.open) ? [" ", action("Show the new answer", showNew)] : []));
+  });
+  return { said, buttons: [button, link(result.recheck_url, "A link to this answer that anyone can check")] };
+}
+
+/** The strip that says which dataset answered, and when. */
+function source(dataset, { queries, asked_at: askedAt } = {}, onSwitch, again) {
   return el("aside", { className: "source" },
     el("p", { className: "list-name" }, dataset.name, el("span", { className: `badge ${dataset.verified ? "yes" : "no"}` }, dataset.verified ? "Checked by a person" : "Not checked")),
-    el("p", {}, `Published by ${dataset.publisher}. ${updated(dataset)}`),
-    el("div", { className: "actions" }, link(dataset.url, "Open it on the city's site"), onSwitch ? action("Wrong records? Pick another list", onSwitch) : null),
+    el("p", {}, `Published by ${dataset.publisher}. ${updated(dataset)}${askedAt ? ` Read from the city on ${moment(askedAt)}.` : ""}`),
+    el("div", { className: "actions" }, link(dataset.url, "Open it on the city's site"), again?.buttons, onSwitch ? action("Wrong records? Pick another list", onSwitch) : null),
+    again?.said,
     requests(queries));
 }
 
@@ -124,7 +142,7 @@ function yearsAndRecords(result, asked, columns, short) {
     region.replaceChildren(...(found.ok ? [recordTable(found, columns, short), requests(found.queries)] : [el("p", { className: "note bad" }, found.reason)]).filter(Boolean));
   };
   const words = { permits: ["Still active", "Not marked active"] }[asked.topic] ?? ["Still open", "Not marked open"];
-  const chart = result.by_year?.length ? yearChart({ title: `${capital(TOPICS[asked.topic].label)} per year at this address.`, years: result.by_year, undated: result.undated, open: words[0], rest: words[1], onPick }) : null;
+  const chart = result.by_year?.length && !result.year ? yearChart({ title: `${capital(TOPICS[asked.topic].label)} per year at this address.`, years: result.by_year, undated: result.undated, open: words[0], rest: words[1], onPick }) : null;
   return [chart, region];
 }
 
@@ -156,16 +174,17 @@ function foundRecords(result, asked, among, retry) {
   const { dataset, roles, total } = result;
   const where = result.matched[0]?.address ?? address;
   const label = TOPICS[topic].label;
+  const about = `${result.mentions ? ` that say ${new Intl.ListFormat("en", { type: "disjunction" }).format(result.mentions.map(word => word.trim()))}` : ""}${result.year ? ` from ${result.year}` : ""}`;
   const change = coveredPlaces().includes(place) ? () => search(place, label, topic) : null;
   if (!total) {
     const shorter = address.split(",")[0].replace(/\s+(?:APT|UNIT|STE|SUITE|#).*$/i, "").replace(/^(\S+)\s+[NSEW]\s+/i, "$1 ").replace(/\s+(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|LN|PL|CT|PKWY)\.?$/i, "").trim();
     return {
       brief: "No matching records found",
       nodes: [
-        title(`No matching records found at ${address}`),
+        title(`No matching records${about} found at ${address}`),
         notes(result.warnings),
         shorter && shorter !== address ? el("p", {}, action(`Try ${shorter}`, () => again(shorter))) : null,
-        source(dataset, result.queries, change),
+        source(dataset, result, change, askAgain(result, asked, retry)),
       ],
     };
   }
@@ -180,13 +199,13 @@ function foundRecords(result, asked, among, retry) {
   return {
     brief: `${records(total)}${unsure ? "" : `, ${result.open ? number(result.open) : "none"} ${OPEN_WORDS[topic]}`}`,
     nodes: [
-      title(`${place} has ${records(total)} at ${where}.${open}`),
+      title(`${place} has ${records(total)}${about} at ${where}.${open}`),
       el("p", { className: "lead" }, `${among ? "" : `These are ${label}. `}One record is one ${result.one_record_is}.`),
       statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
       notes(result.warnings),
       several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.spellings} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "), rest ? `, and ${rest} more` : "")) : null,
       yearsAndRecords(result, asked, columns, among),
-      source(dataset, result.queries, change),
+      source(dataset, result, change, askAgain(result, asked, retry)),
     ],
   };
 }
@@ -220,7 +239,10 @@ function listsToChoose(result, asked, among, retry) {
 /** One kind of record at one address: read it where a person has checked the list, and offer lists elsewhere. */
 async function oneKind(asked, among, retry) {
   const { place, topic } = asked;
-  if (checkedKinds.get(place)?.includes(topic)) return foundRecords(await lookUp(asked), asked, among, retry);
+  if (checkedKinds.get(place)?.includes(topic)) {
+    const result = await lookUp(asked);
+    return { result, ...foundRecords(result, asked, among, retry) };
+  }
   return listsToChoose(await findDatasets({ place, topic }), asked, among, retry);
 }
 
@@ -248,8 +270,13 @@ async function everyKind(asked) {
 
 let latestRun = 0;
 
-/** Fill in the form and look the address up, as if the visitor had typed it. */
-async function run(asked) {
+/**
+ * Fill in the form and look the address up, as if the visitor had typed it.
+ *
+ * :param before: The counts in a link that asks the city again.
+ */
+async function run(asked, before) {
+  if (!before && readRecheck(location.hash)) history.replaceState(null, "", location.pathname);
   const { place, topic, address } = asked;
   $("#place").value = place;
   $("#topic").value = topic;
@@ -259,8 +286,9 @@ async function run(asked) {
     if (groups.outside.some(item => item.place === place)) show($("#answer"), el("h2", {}, `This site has no records for ${place}`), el("p", { className: "note" }, findPlace(place).reason));
     else if (topic === "all") await everyKind(asked);
     else {
-      const { nodes } = await oneKind(asked, false, () => run(asked));
-      if (mine === latestRun) show($("#answer"), ...nodes);
+      const { nodes: [heading, ...rest], result } = await oneKind(asked, false, () => run(asked));
+      const compared = before && result?.ok ? el("p", { className: "note" }, whatChanged(before, result, OPEN_WORDS[topic], true)) : null;
+      if (mine === latestRun) show($("#answer"), heading, compared, ...rest);
     }
   });
 }
@@ -337,7 +365,7 @@ async function choose(dataset, region, address) {
         el("h2", {}, found.total ? `${records(found.total)} where ${names.get(column.value)} contains "${word.value}"` : `No matching records found for "${word.value}"`),
         notes(found.warnings.map(text => text.replace(" Say so in the answer.", ""))),
         found.rows.length ? table(`${found.rows.length} of ${number(found.total)}`, found.columns.map(item => [item.column, item.name]), found.rows) : null,
-        source(found.dataset, found.queries));
+        source(found.dataset, found));
     });
   };
   show(region, el("h3", {}, `You chose ${dataset.name}`), el("p", {}, "Search it here, or ask about it in the chat below."), street ? el("p", { className: "quiet" }, "Cities write addresses in different ways. The house number and the street name alone find the most.") : null, form, out);
@@ -370,3 +398,11 @@ $("#search").onsubmit = event => {
 };
 $("#outside").textContent = `${new Intl.ListFormat("en").format(groups.outside.map(item => item.place))} are not covered: they do not publish in the catalog this site reads. San Francisco has only four lists there.`;
 $("#coverage").textContent = `Address lookups work in ${groups.checked.map(item => item.place).join(", ")}, on records a person has checked. In ${groups.searchable.length} more cities, counties and states, you choose the list yourself.`;
+
+/** Open a link that asks the city again. */
+function fromLink() {
+  const given = readRecheck(location.hash);
+  if (given) run(given.asked, given.before);
+}
+window.addEventListener("hashchange", fromLink);
+fromLink();

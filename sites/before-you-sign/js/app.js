@@ -22,8 +22,8 @@ function el(tag, props = {}, ...children) {
 const capital = text => `${text[0].toUpperCase()}${text.slice(1)}`;
 const longDate = date => (date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" }) : "an unknown date");
 const chip = verdict => el("span", { className: `chip ${verdict}` }, VERDICTS[verdict]);
-// Links come from another site, so only web addresses become links.
-const link = (href, text) => (/^https:\/\//.test(href) ? el("a", { href, target: "_blank", rel: "noopener" }, text) : text);
+// Links come from another site, so only web addresses become links. Public Record itself may run on this computer.
+const link = (href, text) => (/^https:\/\//.test(href) || String(href).startsWith(`${PARTNER.origin}/`) ? el("a", { href, target: "_blank", rel: "noopener" }, text) : text);
 
 const tabs = new Map(CLAIMS.map(({ id, label }) => {
   const box = el("input", { type: "checkbox", value: id });
@@ -82,11 +82,13 @@ function recordsTable(answer, caption, limit) {
 
 /** The lines that name the city's list behind a verdict. Each warning shows once on the page. */
 function source(answer, warned) {
-  const { dataset, matched, queries } = answer;
+  const { dataset, matched, queries, asked_at: askedAt, recheck_url: recheck } = answer;
   const warnings = (answer.warnings ?? []).filter(text => !warned.has(text));
   warnings.forEach(text => warned.add(text));
   return el("div", { className: "source" },
-    el("p", {}, "From ", link(dataset.url, dataset.name), `, published by ${dataset.publisher}, last updated ${longDate(dataset.updated)}. `, matched?.length ? `Address as the city writes it: ${matched.map(item => item.address).join(", ")}.` : ""),
+    el("p", {}, "From ", link(dataset.url, dataset.name), `, published by ${dataset.publisher}, ${dataset.updated || !dataset.newest_record ? `last updated ${longDate(dataset.updated)}` : `whose newest record is from ${longDate(dataset.newest_record)}`}. `, matched?.length ? `Address as the city writes it: ${matched.map(item => item.address).join(", ")}.` : ""),
+    // The link must lead to Public Record itself, whatever the answer says.
+    String(recheck).startsWith(`${PARTNER.origin}/`) ? el("p", {}, `Read from the city on ${new Date(askedAt).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}. `, link(recheck, "Check it again on Public Record"), " and see whether anything has changed.") : null,
     warnings.map(text => el("p", { className: "warning" }, text)),
     el("details", {}, el("summary", {}, "The exact requests to the city"), (queries ?? []).map(url => el("p", { className: "query" }, link(url, decodeURIComponent(String(url).replaceAll("+", " ")))))));
 }
@@ -221,7 +223,7 @@ export async function check({ place, address, claims, text = "" }) {
       charts.length ? [el("h2", { className: "second" }, "What the city has on file at this address, year by year"), ...charts] : null);
     return {
       ok: true, place, address,
-      verdicts: results.map(({ claim, verdict, because, from }) => ({ claim: claim.label, verdict: VERDICTS[verdict], because, sources: from.map(({ dataset }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url })) })),
+      verdicts: results.map(({ claim, verdict, because, from }) => ({ claim: claim.label, verdict: VERDICTS[verdict], because, sources: from.map(({ dataset, recheck_url: recheck }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url, recheck_url: recheck })) })),
       warnings: [...(partly ? [partly] : []), ...warned],
       note: NOTE,
       partner: { name: PARTNER.name, link: PARTNER.origin },
