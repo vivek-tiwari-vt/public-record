@@ -1,15 +1,18 @@
 // The page: the lookup form, the answer, and the choice between unchecked datasets.
-import { TOPICS, coveredPlaces, describeDataset, findDatasets, lookUp, lookupPlaces, queryDataset } from "./records.js";
+import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset } from "./records.js";
 import { yearChart } from "./year-chart.js";
 
 const $ = selector => document.querySelector(selector);
 const EXAMPLES = [
+  ["all", "Chicago", "4725 S Michigan Ave", "Everything on file at 4725 S Michigan Ave, Chicago"],
   ["violations", "Chicago", "4725 S Michigan Ave", "Building violations at 4725 S Michigan Ave, Chicago"],
   ["permits", "Seattle", "701 5th Ave", "Permits at 701 5th Ave, Seattle"],
   ["food_inspections", "New York City", "200 Broadway, Manhattan", "Food inspections at 200 Broadway, Manhattan"],
   ["service_requests", "Baton Rouge", "222 St Louis St", "311 requests at Baton Rouge City Hall"],
 ];
-const places = lookupPlaces();
+const groups = placeGroups();
+const checkedKinds = new Map(lookupPlaces().map(({ place, topics }) => [place, topics]));
+const FEW = 5;
 const chosen = new Set();
 const keyOf = (portal, id) => `${portal}/${id}`;
 
@@ -23,6 +26,7 @@ function el(tag, props = {}, ...children) {
 }
 const number = value => Number(value).toLocaleString("en-US");
 const longDate = date => (date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" }) : "an unknown date");
+const capital = text => text[0].toUpperCase() + text.slice(1);
 const records = total => `${number(total)} ${Number(total) === 1 ? "record" : "records"}`;
 const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
 const action = (text, onclick) => el("button", { type: "button", className: "plain", onclick }, text);
@@ -45,7 +49,7 @@ function table(caption, columns, rows) {
 /** The strip that says which dataset answered. */
 function source(dataset, queries, onSwitch) {
   return el("aside", { className: "source" },
-    el("h3", {}, dataset.name, el("span", { className: `badge ${dataset.verified ? "yes" : "no"}` }, dataset.verified ? "Checked by a person" : "Not checked")),
+    el("p", { className: "list-name" }, dataset.name, el("span", { className: `badge ${dataset.verified ? "yes" : "no"}` }, dataset.verified ? "Checked by a person" : "Not checked")),
     el("p", {}, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}.`),
     el("div", { className: "actions" }, link(dataset.url, "Open it on the city's site"), onSwitch ? action("Wrong records? Pick another list", onSwitch) : null),
     requests(queries));
@@ -81,10 +85,23 @@ async function busy(form, region, message, work) {
   }
 }
 
+/** The records of one lookup. Among other sections it starts short, and a button shows the rest. */
+function recordTable({ rows, total, year }, columns, short) {
+  const from = year ? ` from ${year}` : "";
+  const draw = shown => table(total > shown.length ? `The newest ${shown.length} of ${number(total)}${from}` : `Every record${from}, newest first`, columns, shown);
+  if (!short || rows.length <= FEW) return draw(rows);
+  const more = action(`Show ${rows.length === total ? `all ${rows.length}` : `the newest ${rows.length}`}`, () => {
+    const full = draw(rows);
+    box.replaceChildren(full);
+    full.focus();
+  });
+  const box = el("div", { className: "short" }, draw(rows.slice(0, FEW)), more);
+  return box;
+}
+
 /** The chart of counts per year, and the records under it. Pressing a year reads that year's records. */
-function yearsAndRecords(result, asked, columns) {
-  const caption = ({ rows, total, year }) => (total > rows.length ? `The newest ${rows.length} of ${number(total)}${year ? ` from ${year}` : ""}` : `Every record${year ? ` from ${year}` : ""}, newest first`);
-  const newest = table(caption(result), columns, result.rows);
+function yearsAndRecords(result, asked, columns, short) {
+  const newest = recordTable(result, columns, short);
   const region = el("div", { className: "records" }, newest);
   region.ariaLive = "polite";
   let latest = 0;
@@ -102,27 +119,37 @@ function yearsAndRecords(result, asked, columns) {
     });
     if (mine !== latest) return;
     region.classList.remove("waiting");
-    region.replaceChildren(...(found.ok ? [table(caption(found), columns, found.rows), requests(found.queries)] : [el("p", { className: "note bad" }, found.reason)]).filter(Boolean));
+    region.replaceChildren(...(found.ok ? [recordTable(found, columns, short), requests(found.queries)] : [el("p", { className: "note bad" }, found.reason)]).filter(Boolean));
   };
   const words = { permits: ["Still active", "Not marked active"] }[asked.topic] ?? ["Still open", "Not marked open"];
-  const chart = result.by_year?.length ? yearChart({ title: `${TOPICS[asked.topic].label[0].toUpperCase()}${TOPICS[asked.topic].label.slice(1)} per year at this address.`, years: result.by_year, undated: result.undated, open: words[0], rest: words[1], onPick }) : null;
+  const chart = result.by_year?.length ? yearChart({ title: `${capital(TOPICS[asked.topic].label)} per year at this address.`, years: result.by_year, undated: result.undated, open: words[0], rest: words[1], onPick }) : null;
   return [chart, region];
 }
 
 const OPEN_WORDS = { violations: "still open", permits: "active", service_requests: "still open" };
 
-function showAnswer(result, asked) {
-  const region = $("#answer");
+/**
+ * What one address lookup found.
+ *
+ * :param among: The section stands among others, so it has a heading already and starts short.
+ * :param retry: Reads the same records again.
+ * :return: {brief, nodes}: a few words for the overview, and the answer itself.
+ */
+function foundRecords(result, asked, among, retry) {
   const { place, topic, address } = asked;
-  const again = text => run({ place, topic, address: text });
+  const again = text => run({ ...asked, topic: among ? "all" : topic, address: text });
+  const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
   if (!result.ok) {
     const options = result.choices ?? result.areas?.map(area => `${address}, ${area}`);
-    show(region,
-      el("h2", {}, options ? "Which address do you mean?" : "No answer yet"),
-      options ? el("ul", { className: "counts" }, options.map(text => el("li", {}, action(text, () => again(text))))) : el("p", { className: "note bad" }, result.reason),
-      result.portal_failed ? el("p", {}, action("Try again", () => again(address))) : null,
-      result.dataset ? source(result.dataset) : null);
-    return;
+    return {
+      brief: options ? "Which address do you mean?" : "No answer yet",
+      nodes: [
+        title(options ? "Which address do you mean?" : "No answer yet"),
+        options ? el("ul", { className: "counts" }, options.map(text => el("li", {}, action(text, () => again(text))))) : el("p", { className: "note bad" }, result.reason),
+        result.portal_failed ? el("p", {}, action("Try again", retry)) : null,
+        result.dataset ? source(result.dataset) : null,
+      ],
+    };
   }
   const { dataset, roles, total } = result;
   const where = result.matched[0]?.address ?? address;
@@ -130,12 +157,15 @@ function showAnswer(result, asked) {
   const change = () => search(place, label, topic);
   if (!total) {
     const shorter = address.split(",")[0].replace(/\s+(?:APT|UNIT|STE|SUITE|#).*$/i, "").replace(/^(\S+)\s+[NSEW]\s+/i, "$1 ").replace(/\s+(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|LN|PL|CT|PKWY)\.?$/i, "").trim();
-    show(region,
-      el("h2", {}, `No matching records found at ${address}`),
-      notes(result.warnings),
-      shorter && shorter !== address ? el("p", {}, action(`Try ${shorter}`, () => again(shorter))) : null,
-      source(dataset, result.queries, change));
-    return;
+    return {
+      brief: "No matching records found",
+      nodes: [
+        title(`No matching records found at ${address}`),
+        notes(result.warnings),
+        shorter && shorter !== address ? el("p", {}, action(`Try ${shorter}`, () => again(shorter))) : null,
+        source(dataset, result.queries, change),
+      ],
+    };
   }
   // "None are open" would be a guess when some records have no status.
   const unsure = result.open === null || !OPEN_WORDS[topic] || (!result.open && result.by_status["(blank)"]);
@@ -145,31 +175,109 @@ function showAnswer(result, asked) {
   const columns = [[roles.date, "Date"], [roles.status, topic === "food_inspections" ? "Result or grade" : "Status"], [roles.description, "What it says"], [roles.business, "Business"], [roles.record_id, "Record number"]].filter(([name]) => name);
   const several = result.spellings > 1;
   const rest = result.spellings - result.matched.length;
-  show(region,
-    el("h2", {}, `${place} has ${records(total)} at ${where}.${open}`),
-    el("p", { className: "lead" }, `These are ${label}. One record is one ${result.one_record_is}.`),
-    statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
-    notes(result.warnings),
-    several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.spellings} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "), rest ? `, and ${rest} more` : "")) : null,
-    yearsAndRecords(result, asked, columns),
-    source(dataset, result.queries, change));
+  return {
+    brief: `${records(total)}${unsure ? "" : `, ${result.open ? number(result.open) : "none"} ${OPEN_WORDS[topic]}`}`,
+    nodes: [
+      title(`${place} has ${records(total)} at ${where}.${open}`),
+      el("p", { className: "lead" }, `${among ? "" : `These are ${label}. `}One record is one ${result.one_record_is}.`),
+      statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
+      notes(result.warnings),
+      several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.spellings} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "), rest ? `, and ${rest} more` : "")) : null,
+      yearsAndRecords(result, asked, columns, among),
+      source(dataset, result.queries, change),
+    ],
+  };
 }
+
+/** The lists that may hold a kind of record nobody has checked here. None is read until the visitor chooses it. */
+function listsToChoose(result, asked, among, retry) {
+  const { place, topic, address } = asked;
+  const label = TOPICS[topic].label;
+  const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
+  if (!result.ok) {
+    return {
+      brief: result.portal_failed ? "No answer yet" : "No list to read",
+      nodes: [
+        title(result.portal_failed ? "No answer yet" : `No list of ${label} to read in ${place}`),
+        el("p", { className: "note" }, result.reason, " ", result.portal_url ? link(result.portal_url, "Browse the portal yourself") : ""),
+        result.portal_failed ? el("p", {}, action("Try again", retry)) : null,
+      ],
+    };
+  }
+  const count = result.datasets.length === 1 ? "1 list" : `${result.datasets.length} lists`;
+  return {
+    brief: `${count} to choose from`,
+    nodes: [
+      title(`${place} publishes ${count} that may hold ${label}`),
+      el("p", { className: "lead" }, "Nobody has checked these for this site, so nothing is read until you choose one. Then you can search it for your address."),
+      ...candidates(result, address),
+    ],
+  };
+}
+
+/** One kind of record at one address: read it where a person has checked the list, and offer lists elsewhere. */
+async function oneKind(asked, among, retry) {
+  const { place, topic } = asked;
+  if (checkedKinds.get(place)?.includes(topic)) return foundRecords(await lookUp(asked), asked, among, retry);
+  return listsToChoose(await findDatasets({ place, topic }), asked, among, retry);
+}
+
+/** Every kind of record at one address, each in its own section, which fills as soon as its answer is there. */
+async function everyKind(asked) {
+  const kinds = Object.entries(TOPICS).map(([topic, { label }]) => {
+    const id = `on-file-${topic}`;
+    const brief = el("span", { className: "quiet" }, "Reading");
+    const body = el("div", {});
+    const fill = async () => {
+      brief.textContent = "Reading";
+      body.replaceChildren(el("p", { className: "quiet" }, `Asking ${asked.place}'s data portal.`));
+      const answer = await oneKind({ ...asked, topic }, true, fill).catch(error => {
+        console.error(error);
+        return { brief: "No answer", nodes: [el("p", { className: "note bad" }, "Something went wrong on this page, so there is no answer. Reload it and try again.")] };
+      });
+      brief.textContent = answer.brief;
+      body.replaceChildren(...answer.nodes.flat().filter(Boolean));
+    };
+    return { fill, entry: el("li", {}, el("a", { href: `#${id}` }, capital(label)), brief), section: el("section", { id, className: "kind", ariaLive: "off" }, el("h3", {}, capital(label)), body) };
+  });
+  show($("#answer"), el("h2", {}, `${asked.address}, ${asked.place}`), el("ul", { className: "kinds" }, kinds.map(({ entry }) => entry)), kinds.map(({ section }) => section));
+  await Promise.all(kinds.map(({ fill }) => fill()));
+}
+
+let latestRun = 0;
 
 /** Fill in the form and look the address up, as if the visitor had typed it. */
 async function run(asked) {
-  $("#place").value = asked.place;
-  fillTopics(asked.topic);
-  $("#address").value = asked.address;
-  await busy($("#lookup"), $("#answer"), `Asking ${asked.place}'s data portal. Some cities take a few seconds.`, async () => showAnswer(await lookUp(asked), asked));
+  const { place, topic, address } = asked;
+  $("#place").value = place;
+  $("#topic").value = topic;
+  $("#address").value = address;
+  const mine = ++latestRun;
+  await busy($("#lookup"), $("#answer"), `Asking ${place}'s data portal. Some cities take a few seconds.`, async () => {
+    if (groups.outside.some(item => item.place === place)) show($("#answer"), el("h2", {}, `This site has no records for ${place}`), el("p", { className: "note" }, findPlace(place).reason));
+    else if (topic === "all") await everyKind(asked);
+    else {
+      const { nodes } = await oneKind(asked, false, () => run(asked));
+      if (mine === latestRun) show($("#answer"), ...nodes);
+    }
+  });
 }
 
-function fillTopics(wanted = $("#topic").value) {
-  const { topics } = places.find(item => item.place === $("#place").value);
-  $("#topic").replaceChildren(...topics.map(topic => el("option", { value: topic }, TOPICS[topic].label)));
-  $("#topic").value = topics.includes(wanted) ? wanted : topics[0];
+/** The candidates of a search. Choosing one is the only way it can be read. */
+function candidates(result, address = "") {
+  const picked = el("div", { className: "picked" });
+  return [
+    ...notes(result.warnings.slice(1)),
+    el("ul", { className: "candidates" }, result.datasets.map(dataset => el("li", {},
+      el("div", {},
+        el("p", { className: "list-name" }, dataset.name),
+        el("p", { className: "quiet" }, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}. `, link(dataset.url, "Open it")),
+        el("p", {}, dataset.description || "The publisher gives no description.")),
+      el("button", { type: "button", className: "choose", ariaLabel: `Use this one: ${dataset.name}`, onclick: () => choose(dataset, picked, address) }, "Use this one")))),
+    picked,
+  ];
 }
 
-/** Offer the candidates of a search. Choosing one is the only way it can be read. */
 function offer(result) {
   const region = $("#candidates");
   if (!result.ok) {
@@ -179,14 +287,7 @@ function offer(result) {
   show(region,
     el("h3", {}, `${result.place} publishes ${result.datasets.length === 1 ? "one list" : `${result.datasets.length} lists`} that may fit`),
     el("p", { className: "quiet" }, "Nobody has checked these for this site. Read what each one says it holds."),
-    notes(result.warnings.slice(1)),
-    el("ul", {}, result.datasets.map(dataset => el("li", {},
-      el("div", {},
-        el("h3", {}, dataset.name),
-        el("p", { className: "quiet" }, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}. `, link(dataset.url, "Open it")),
-        el("p", {}, dataset.description || "The publisher gives no description.")),
-      el("button", { type: "button", className: "choose", onclick: () => choose(dataset) }, "Use this one")))),
-    el("div", { id: "picked" }));
+    ...candidates(result));
 }
 
 /** The assistant searched: show the same candidates here, so the visitor can choose. */
@@ -197,9 +298,8 @@ export function offerFromAssistant(result) {
 }
 
 /** Remember the visitor's choice for this session and let them filter that dataset. */
-async function choose(dataset) {
+async function choose(dataset, region, address) {
   chosen.add(keyOf(dataset.portal, dataset.dataset_id));
-  const region = $("#picked");
   show(region, el("p", {}, `Reading the columns of ${dataset.name}.`));
   const described = await describeDataset(dataset, wasChosen).catch(error => {
     console.error(error);
@@ -215,12 +315,15 @@ async function choose(dataset) {
     return;
   }
   const column = el("select", {}, [...names].map(([value, text]) => el("option", { value }, text)));
-  const values = el("datalist", { id: "common-values" });
+  const values = el("datalist", { id: `values-${dataset.dataset_id}` });
   const suggest = () => values.replaceChildren(...described.columns.find(item => item.column === column.value).common_values.map(value => el("option", { value })));
   column.onchange = suggest;
+  // A typed address only fills in the form. The visitor still picks the column and starts the search.
+  const street = address && [...names.keys()].find(name => /address|street|location/i.test(name));
+  if (street) column.value = street;
+  const word = el("input", { required: true, maxLength: 120, value: street ? address.split(",")[0].replace(/\s+(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|LN|PL|CT|PKWY)\.?$/i, "").trim() : "" });
+  word.setAttribute("list", values.id);
   suggest();
-  const word = el("input", { required: true, maxLength: 120 });
-  word.setAttribute("list", "common-values");
   const out = el("div", { className: "answer" });
   const form = el("form", { className: "row" }, el("label", {}, "Where", column), el("label", {}, "contains", word, values), el("button", { type: "submit" }, "Show records"));
   form.onsubmit = event => {
@@ -235,7 +338,7 @@ async function choose(dataset) {
         source(found.dataset, found.queries));
     });
   };
-  show(region, el("h3", {}, `You chose ${dataset.name}`), el("p", {}, "Search it here, or ask about it in the chat below."), form, out);
+  show(region, el("h3", {}, `You chose ${dataset.name}`), el("p", {}, "Search it here, or ask about it in the chat below."), street ? el("p", { className: "quiet" }, "Cities write addresses in different ways. The house number and the street name alone find the most.") : null, form, out);
 }
 
 async function search(place, words, topic = "other") {
@@ -245,18 +348,22 @@ async function search(place, words, topic = "other") {
   await busy($("#search"), $("#candidates"), `Searching what ${place} publishes.`, async () => offer(await findDatasets({ place, topic, keywords: topic === "other" ? words : "", skip_verified: true })));
 }
 
-$("#place").replaceChildren(...places.map(({ place }) => el("option", { value: place }, place)));
+const placeMenu = (label, list) => el("optgroup", { label }, list.map(({ place, label: text }) => el("option", { value: place }, text)));
+$("#place").replaceChildren(
+  placeMenu("Checked by a person: look up an address", groups.checked),
+  placeMenu("Not checked yet: you choose the list", groups.searchable),
+  placeMenu("Not in the catalog this site reads", groups.outside));
 $("#place").value = "Chicago";
-fillTopics("violations");
-$("#place").onchange = () => fillTopics();
+$("#topic").replaceChildren(el("option", { value: "all" }, "everything on file"), ...Object.entries(TOPICS).map(([topic, { label }]) => el("option", { value: topic }, label)));
+$("#topic").value = "violations";
 $("#lookup").onsubmit = event => {
   event.preventDefault();
   run({ place: $("#place").value, topic: $("#topic").value, address: $("#address").value.trim() });
 };
-$("#examples").replaceChildren(...EXAMPLES.filter(([topic, place]) => places.find(item => item.place === place)?.topics.includes(topic)).map(([topic, place, address, text]) => el("li", {}, action(text, () => run({ topic, place, address })))));
+$("#examples").replaceChildren(...EXAMPLES.filter(([topic, place]) => topic === "all" || checkedKinds.get(place)?.includes(topic)).map(([topic, place, address, text]) => el("li", {}, action(text, () => run({ topic, place, address })))));
 $("#places").replaceChildren(...coveredPlaces().map(value => el("option", { value })));
 $("#search").onsubmit = event => {
   event.preventDefault();
   search($("#search-place").value.trim(), $("#search-words").value.trim());
 };
-$("#coverage").textContent = `Address lookups work in ${places.map(item => item.place).join(", ")}, on records a person has checked. You can also search what ${coveredPlaces().length} cities, counties and states publish.`;
+$("#coverage").textContent = `Address lookups work in ${groups.checked.map(item => item.place).join(", ")}, on records a person has checked. In ${groups.searchable.length} more cities, counties and states, you choose the list yourself.`;

@@ -34,7 +34,7 @@
         <label><span class="hidden">Kind of record</span><select id="topic"></select></label>
         <span class="say">in</span>
         <label><span class="hidden">City</span><select id="place"></select></label>
-        <label class="wide"><span class="say">at</span><span class="hidden">House number and street</span><input id="address" type="text" required maxlength="160" placeholder="4725 S Michigan Ave"></label>
+        <label class="wide"><span class="say">at</span><span class="hidden">House number and street</span><input id="address" type="text" required maxlength="160" pattern=".*[0-9].*" title="Type a house number and a street name, such as 4725 S Michigan Ave." placeholder="4725 S Michigan Ave"></label>
         <button type="submit">Look it up</button>
       </form>
     </section>

@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { actionDefinitions } from "../js/action-definitions.js";
 import { listsPeople, namesPerson, shownColumns } from "../js/lookup.js";
-import { describeDataset, findDatasets, findPlace, lookUp, queryDataset } from "../js/records.js";
+import { coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset } from "../js/records.js";
 
 const OAKLAND = "data.oaklandca.gov";
 const DAY = 86400000;
@@ -277,4 +277,14 @@ test("a year or a word that a portal could misread is refused before any request
     const { result, asked } = await faked(() => lookUp({ place: "Chicago", topic: "violations", address: "4725 S Michigan Ave", ...more }));
     assert.deepEqual([result.ok, asked.length], [false, 0], JSON.stringify(more));
   }
+});
+
+test("the city menu holds every place once, and only an approved one offers an address lookup", () => {
+  const { checked, searchable, outside } = placeGroups();
+  const places = list => list.map(item => item.place).sort();
+  assert.deepEqual(places(checked), lookupPlaces().map(item => item.place).sort());
+  assert.deepEqual(places([...checked, ...searchable]), coveredPlaces());
+  for (const { place } of [...checked, ...searchable]) assert.equal(findPlace(place).portal?.place, place);
+  for (const { place } of outside) assert.match(findPlace(place).reason, /does not publish its records in the catalog/);
+  assert.equal(searchable.find(item => item.place === "Reading").label, "Reading, PA");
 });

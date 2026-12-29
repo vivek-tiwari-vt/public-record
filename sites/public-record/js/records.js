@@ -19,7 +19,7 @@ export const TOPICS = {
 };
 
 const CATALOG = "https://api.us.socrata.com/api/catalog/v1";
-const NOT_COVERED = ["Boston", "Philadelphia", "Detroit", "San Diego", "Nashville"];
+const NOT_COVERED = { Boston: "MA", Philadelphia: "PA", Detroit: "MI", "San Diego": "CA", Nashville: "TN" };
 const DAY = 86400000;
 const MAX_CANDIDATE_AGE = 400;
 const OLD_AFTER = 365;
@@ -42,6 +42,21 @@ export const lookupPlaces = () => [...Map.groupBy(approved, entry => entry.place
 
 /** Every place whose portal can be searched. */
 export const coveredPlaces = () => covered.map(portal => portal.place).sort();
+
+const menuEntry = ([place, state]) => ({ place, label: !state || /\bState\b/.test(place) ? place : `${place}, ${state}` });
+
+/**
+ * Every place a visitor can pick, once each, by what this site can do there.
+ *
+ * :return: {checked, searchable, outside}: an address lookup, lists to choose from, or nothing to read.
+ */
+export function placeGroups() {
+  const byName = (a, b) => a.label.localeCompare(b.label);
+  const hasLookup = new Set(approved.map(entry => entry.portal));
+  const groups = Object.groupBy(covered, portal => (hasLookup.has(portal.domain) ? "checked" : "searchable"));
+  const list = portals => portals.map(portal => menuEntry([portal.place, portal.state])).sort(byName);
+  return { checked: list(groups.checked), searchable: list(groups.searchable), outside: Object.entries(NOT_COVERED).map(menuEntry).sort(byName) };
+}
 
 const approvedDataset = (portal, id) => approved.find(entry => entry.portal === portal && entry.dataset_id === id);
 
@@ -67,7 +82,7 @@ export function findPlace(text) {
     return (2 * [...wanted].filter(pair => has.has(pair)).length) / (wanted.size + has.size || 1);
   }));
   const nearest = covered.map(portal => [score(portal), portal.place]).filter(([value]) => value > 0.4).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, place]) => place);
-  const known = NOT_COVERED.some(city => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
+  const known = Object.keys(NOT_COVERED).some(city => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
   return {
     reason: `${known ? `${text} does not publish its records in the catalog this site reads` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
     nearest,
