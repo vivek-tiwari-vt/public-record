@@ -31,9 +31,11 @@ const tabs = new Map(CLAIMS.map(({ id, label }) => {
   return [id, { box, verdict, node: el("label", { className: "tab" }, box, el("span", {}, label), verdict) }];
 }));
 
-/** Take the verdicts away, because they no longer match what the form says. */
+/** Take the verdicts away, also from the marked listing, because they no longer match the form. */
 function clear() {
   $("#result").hidden = true;
+  $("#marked").hidden = true;
+  $("#ad-field").hidden = false;
   for (const { verdict, node } of tabs.values()) {
     verdict.replaceChildren();
     delete node.dataset.verdict;
@@ -42,12 +44,6 @@ function clear() {
 
 function tick(ids) {
   for (const [id, { box }] of tabs) box.checked = ids.includes(id);
-}
-
-function edit() {
-  $("#marked").hidden = true;
-  $("#ad-field").hidden = false;
-  clear();
 }
 
 /** Ask the visitor, on a card that shows exactly what will be sent and to whom. */
@@ -147,8 +143,9 @@ function headline(results) {
   const agree = results.filter(({ verdict }) => verdict === "agree").length;
   // Finding nothing is not good news, so the heading never sounds like it.
   if (!against && !agree) return results.length === 1 ? "The city's records do not settle this claim" : "The city's records do not settle any of these claims";
-  if (!against) return results.length === 1 ? "The city's records agree with this claim" : `The city's records agree with ${agree} of these ${results.length} claims${agree < results.length ? " and do not settle the rest" : ""}`;
-  return against === results.length ? (results.length === 1 ? "The city's records disagree with this claim" : `The city's records disagree with ${results.length === 2 ? "both" : `all ${results.length}`} claims`) : `The city's records disagree with ${against} of these ${results.length} claims`;
+  const [word, count] = against ? ["disagree", against] : ["agree", agree];
+  if (count === results.length) return `The city's records ${word} with ${count === 1 ? "this claim" : count === 2 ? "both claims" : `all ${count} claims`}`;
+  return `The city's records ${word} with ${count} of these ${results.length} claims${against ? "" : " and do not settle the rest"}`;
 }
 
 function show(...content) {
@@ -237,7 +234,7 @@ export async function check({ place, address, claims, text = "" }) {
 /** The assistant names a listing's claims. The same check runs, and the form shows what was checked. */
 export function checkFromAssistant({ place, address, claims }) {
   if (running) return check({ place, address, claims });
-  edit();
+  clear();
   $("#place").value = place;
   $("#address").value = address;
   tick(claims);
@@ -254,11 +251,11 @@ $("#ad").oninput = () => {
 };
 for (const field of [$("#place"), $("#address"), $("#tabs")]) field.addEventListener("input", clear);
 $("#edit").onclick = () => {
-  edit();
+  clear();
   $("#ad").focus();
 };
 $("#example").onclick = () => {
-  edit();
+  clear();
   $("#place").value = EXAMPLE.place;
   $("#address").value = EXAMPLE.address;
   $("#ad").value = EXAMPLE.text;

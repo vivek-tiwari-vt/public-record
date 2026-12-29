@@ -62,7 +62,7 @@ table { width: 100%; border-collapse: collapse; font-size: 16px; }
 caption { text-align: left; padding: 10px 0; color: var(--quiet); }
 th { text-align: left; font-weight: 600; color: var(--quiet); }
 th, td { padding: 10px 18px 8px 0; border-bottom: 1px solid var(--kerb); vertical-align: top; }
-td { overflow-wrap: anywhere; min-width: 96px; }
+td { overflow-wrap: break-word; min-width: 96px; }
 td.long { min-width: 260px; }
 td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 

@@ -60,8 +60,8 @@ export async function ask(where, requests, confirm) {
  */
 export function watchChat(engine, changed) {
   const card = engine.onConsent;
-  engine.trace.addEventListener("event", ({ detail: { kind, phase, origin, tool, args } }) => {
-    if (kind !== "tool" || phase !== "start" || origin !== new URL(PARTNER.origin).host) return;
+  engine.trace.addEventListener("event", ({ detail: { kind, phase, origin, tool, toolKind, args } }) => {
+    if (kind !== "tool" || toolKind !== "website" || phase !== "start" || origin !== new URL(PARTNER.origin).host) return;
     log.push({ words: `A request by ${PARTNER.name}'s assistant, to answer that question (${tool.replace(/^website_/, "").replaceAll("_", " ")})`, args, at: new Date(), decision: "Covered by your yes to the question" });
     changed();
   });

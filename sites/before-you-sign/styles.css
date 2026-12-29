@@ -90,7 +90,7 @@ table { width: 100%; border-collapse: collapse; font-size: 16px; }
 caption { text-align: left; padding: 6px 0; color: var(--quiet); }
 th { text-align: left; font-weight: 600; color: var(--quiet); }
 th, td { padding: 8px 18px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-td { overflow-wrap: anywhere; min-width: 90px; }
+td { overflow-wrap: break-word; min-width: 90px; }
 td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .sent ol { margin: 0; padding: 0 0 0 24px; }
