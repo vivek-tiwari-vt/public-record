@@ -315,13 +315,14 @@ export function aroundSign(asked, matched) {
       const about = test => found.senses.filter(test).map(({ sense }) => sense).join(" or ");
       const silent = about(({ answered }) => !answered);
       const empty = about(({ answered, signs: lines }) => answered && !lines.length);
-      const notes = [...new Set(found.senses.flatMap(({ questions, limits, sources }) => [...questions.map(text => `Worth asking: ${text}`), ...limits, ...sources]))];
+      const questions = found.senses.flatMap(({ questions: asks }) => asks);
+      const notes = [...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))];
       put(
         signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : null,
         empty ? el("p", {}, `${HOUSE.name} found nothing to report about ${empty}. That does not prove there is nothing.`) : null,
         silent ? el("p", {}, `${HOUSE.name} did not answer about ${silent}.`) : null,
         signs.length ? el("p", { className: "by" }, "From ", site(), ", a site by another team, in its own words. Nobody has checked them for this page.") : null);
-      below = [`${HOUSE.name} looked at this place on its map: ${found.label}.${notes.length ? " The notes below are its own words. Nobody has checked them for this page." : ""}`, ...notes].map(text => el("p", {}, text));
+      below = [`${HOUSE.name} looked at this place on its map: ${found.label}.${notes.length ? " The notes below are its own words. Nobody has checked them for this page." : ""}`, ...(questions.length ? [`It suggests asking: ${questions.join(" ")}`] : []), ...notes].map(text => el("p", {}, text));
     }
     if (sent.length) small.replaceChildren(...below, el("details", {}, el("summary", {}, `Show exactly what was sent to ${HOUSE.name}`), sent.map(([words, args]) => el("p", {}, `${words}: `, el("code", {}, JSON.stringify(args))))));
     // The visitor may be typing somewhere else by now.
@@ -389,8 +390,13 @@ export function openWay(way, given) {
 
 /** From a building's records to the check of its listing, where the city has records for that check. */
 const rentHere = ({ place, address }) => ([...$("#listing-place").options].some(({ value }) => value === place) ? action("Renting here? Check the listing", () => {
+  // An older listing would stand next to another address.
+  if ($("#listing-address").value !== address) {
+    $("#ad").value = "";
+    $("#ad").dispatchEvent(new Event("input", { bubbles: true }));
+  }
   openWay("listing", { place, address });
-  $("#listing").scrollIntoView({ block: "center" });
+  $(".ways").scrollIntoView();
   $("#ad").focus({ preventScroll: true });
 }) : null);
 
