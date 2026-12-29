@@ -169,8 +169,9 @@ let running = false;
 export async function check({ place, address, claims, text = "" }) {
   if (running) return { ok: false, reason: "A check is already running on this page. Wait for it to finish." };
   running = true;
-  const button = $("#check button[type=submit]");
-  button.disabled = true;
+  // A form changed during a check would stand next to verdicts for something else.
+  const lock = on => { for (const field of $("#check").elements) field.disabled = on; };
+  lock(true);
   try {
     clear();
     const found = findClaims(text);
@@ -227,7 +228,7 @@ export async function check({ place, address, claims, text = "" }) {
     };
   } finally {
     running = false;
-    button.disabled = false;
+    lock(false);
   }
 }
 

@@ -72,7 +72,7 @@ button:disabled { opacity: 0.65; cursor: progress; }
 .findings { margin: 0; padding: 0; list-style: none; }
 .finding { padding: 24px 0 18px; border-top: 2px solid var(--ink); }
 .finding h3 { margin: 0 0 6px; font-size: 24px; font-weight: 700; line-height: 1.35; }
-.because { margin: 0 0 12px; max-width: 72ch; font-size: 19px; }
+.because { margin: 0 0 12px; max-width: 72ch; font-size: 19px; overflow-wrap: break-word; }
 .source { color: var(--quiet); font-size: 16px; }
 .source p { margin: 0 0 6px; max-width: 90ch; }
 /* A dark bar and dark text, so a warning is not lost in the grey lines around it. */

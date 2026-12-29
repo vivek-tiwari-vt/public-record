@@ -26,17 +26,17 @@ const RENOVATED = /renovat|remodel|rehab/i;
 const YEARS_BEFORE = [/(?<!\b(?:built|constructed|established) )\b(?:in|since)\s+((?:19|20)\d\d)\b/i, /(?<!\b(?:built|constructed|established)(?: in)? |[$\d.,])((?:19|20)\d\d|['’]\d\d)[ \t:(–-]*$/i];
 const YEARS_AFTER = [
   /^[^,]*?(?:\b(?:in|since|from|during|circa|completed|around)\s+(?:the\s+)?(?:(?:early|mid|late)[\s-]+)?|\(\s*)((?:19|20)\d\d)\b/i,
-  /^[\s:(–-]*((?:19|20)\d\d|['’]\d\d)\b(?!['’\d]|\s+(?:brownstone|building|house|home|townhouse|rowhouse|greystone|walk|bungalow|condo|loft|apartment|co-?op|sq|square|unit))/i,
+  /^[\s:,(–-]*(?:(?:in|since|spring|summer|fall|autumn|winter)\s+)*((?:19|20)\d\d|['’]\d\d)\b(?!['’\d]|\s+(?:brownstone|building|house|home|townhouse|rowhouse|greystone|walk|bungalow|condo|loft|apartment|co-?op|sq|square|unit))/i,
   /^[^,]*(?<![$\d.,])((?:19|20)\d\d)\s*$/,
 ];
 const yearOf = found => found && (found.length === 4 ? Number(found) : Number(found.slice(1)) + (Number(found.slice(1)) > 40 ? 1900 : 2000));
 const PHRASES = CLAIMS.flatMap(({ id, phrases }) => phrases.map(phrase => ({ id, phrase }))).sort((a, b) => b.phrase.length - a.phrase.length);
 const ANY_PHRASE = new RegExp(PHRASES.map(({ phrase }) => `(\\b${phrase.replaceAll(" ", "[\\s-]+")}\\b)`).join("|"), "gi");
 
-const firstRecentYear = thisYear => thisYear - data.recent_years + 1;
+const since = data.recent_since;
 
 /** Whether the words around a phrase take the claim back, or put it in the past or somewhere else. */
-function isTakenBack(before, phrase, after, since) {
+function isTakenBack(before, phrase, after) {
   const lead = before.split(BREAK).at(-1);
   const tail = after.split(BREAK)[0].split(",")[0].slice(0, 45);
   // "Available soon" is about the apartment, and "with parks nearby" is about the parks.
@@ -57,9 +57,9 @@ function sentenceAround(text, start, end) {
 }
 
 /** Find the claims a listing makes, as {id, start, end, sentence}, in the order of the text. */
-export function findClaims(text, thisYear = new Date().getUTCFullYear()) {
+export function findClaims(text) {
   return [...text.matchAll(ANY_PHRASE)].map(match => ({ id: PHRASES[match.slice(1).findIndex(Boolean)].id, start: match.index, end: match.index + match[0].length }))
-    .filter(({ start, end }) => !isTakenBack(text.slice(0, start), text.slice(start, end), text.slice(end), firstRecentYear(thisYear)))
+    .filter(({ start, end }) => !isTakenBack(text.slice(0, start), text.slice(start, end), text.slice(end)))
     .map(claim => ({ ...claim, sentence: sentenceAround(text, claim.start, claim.end) }));
 }
 
@@ -77,7 +77,7 @@ export function requestsFor(ids, topics) {
 }
 
 /** What one list says about one claim: {verdict, because}. */
-function weigh(claim, answer, since) {
+function weigh(claim, answer, thisYear) {
   if (!answer.ok) return { verdict: "none", because: answer.reason };
   const { total, address_total: all, open, by_year: years, by_status: statuses, one_record_is: word, undated, rows, roles } = answer;
   const about = claim.about ? ` ${claim.about}` : "";
@@ -101,7 +101,7 @@ function weigh(claim, answer, since) {
     const shown = row => `from ${longDate(row[roles.date])}: "${row[roles.description]}".`;
     if (!recent) return say("none", `No ${word}${about} on file is dated ${since} or later.`, ...rest, lines[0] ? `The newest is ${shown(lines[0])}` : "");
     const marked = lines.filter(row => Number(row[roles.date].slice(0, 4)) >= since && data.counted_permits.includes(String(row[roles.status] ?? "").toUpperCase()));
-    const inForce = marked.find(row => Number(row[roles.date].slice(0, 4)) < since + data.recent_years);
+    const inForce = marked.find(row => Number(row[roles.date].slice(0, 4)) <= thisYear);
     const listed = `The city lists ${many(recent, word)}${about} here dated ${since} or later`;
     if (!inForce) return say("none", marked.length ? `${listed}, but the only ones marked as issued or finished have a date in the future.` : `${listed}, but ${recent === 1 ? "it is not" : "none of the newest is"} marked as issued or finished.`);
     return say("agree", `${listed}. The newest one marked as issued or finished is ${shown(inForce)}`);
@@ -120,7 +120,7 @@ function weigh(claim, answer, since) {
  */
 export function judge(claim, answers, place, thisYear = new Date().getUTCFullYear()) {
   const missing = claim.topics.filter(topic => !answers.some(answer => answer.topic === topic));
-  const said = answers.map(answer => ({ answer, ...weigh(claim, answer, firstRecentYear(thisYear)) }));
+  const said = answers.map(answer => ({ answer, ...weigh(claim, answer, thisYear) }));
   const verdict = ["disagree", "agree"].find(kind => said.some(item => item.verdict === kind)) ?? "none";
   const used = verdict === "none" ? said : said.filter(item => item.verdict === verdict);
   const because = [...used.map(item => item.because), ...(verdict === "none" ? missing.map(topic => `Public Record has no checked list of ${TOPIC_NAMES[topic]} for ${place}.`) : [])];
