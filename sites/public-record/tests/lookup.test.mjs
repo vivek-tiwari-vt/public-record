@@ -56,7 +56,10 @@ test("a borough without records gives no match, not another borough's building",
 
 test("the borough is applied before the street is matched", async () => {
   const rows = [row("100 EAST 4 STREET", "MANHATTAN", "Open", 2), row("100 WEST 4 STREET", "MANHATTAN", "Open", 3), row("100 4 STREET", "BROOKLYN", "Open", 9)];
-  assert.deepEqual((await lookup("100 4th St, Manhattan", rows)).choices, ["100 EAST 4 STREET", "100 WEST 4 STREET"]);
+  const several = await lookup("100 4th St, Manhattan", rows);
+  assert.deepEqual(several.choices, ["100 EAST 4 STREET", "100 WEST 4 STREET"]);
+  // The city was asked, so the page can show what was sent.
+  assert.equal(several.queries.length, 1);
   assert.equal((await lookup("200 Bedford, Brooklyn", [row("200 BEDFORD AVENUE", "BROOKLYN", "Open", 4), row("200 BEDFORD STREET", "MANHATTAN", "Open", 7)])).total, 4);
 });
 

@@ -577,9 +577,12 @@ function fromLink() {
   else if (["", "#lookup", "#listing"].includes(location.hash)) openWay(location.hash.slice(1) || "lookup");
 }
 for (const way of Object.keys(WAYS)) {
-  $(`#open-${way}`).onclick = event => {
+  for (const anchor of document.querySelectorAll(`a[href="#${way}"]`)) anchor.onclick = event => {
     event.preventDefault();
     openTab(way);
+    // From the end of the page, go up to the form that opened.
+    $(".ways").scrollIntoView({ block: "nearest" });
+    $(`#open-${way}`).focus({ preventScroll: true });
   };
 }
 window.addEventListener("hashchange", fromLink);

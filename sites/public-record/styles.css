@@ -121,6 +121,15 @@ mark.none { text-decoration-color: var(--quiet); text-decoration-style: dotted; 
 .plate small { display: block; max-width: 24ch; font-size: 15px; font-weight: 400; line-height: 1.35; }
 .plate p { position: relative; margin: 0 0 14px; }
 .plate .by { margin: 12px 0 4px; font-size: 15px; line-height: 1.45; }
+/* The two parts of the site: green as a street name, yellow as a warning sign. */
+.signs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 26px; padding: 0; list-style: none; }
+.signs .plate { padding: 28px 30px 16px; }
+.signs h3 { font-size: 27px; font-weight: 800; }
+.signs a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.signs p { font-size: 18px; line-height: 1.45; }
+.signs .warning { background: var(--placard); color: var(--ink); }
+.signs .warning::before { border-color: var(--ink); }
+.signs .warning a { color: var(--ink); }
 .plate button { position: relative; height: 48px; margin-bottom: 8px; border: 0; border-radius: 8px; background: #fff; color: var(--service); font: 700 17px var(--face); padding: 3px 20px 0; cursor: pointer; }
 .near li { font-size: 17px; line-height: 1.4; }
 .near b { white-space: nowrap; }
@@ -229,7 +238,7 @@ pre { background: var(--road); border-radius: 8px; padding: 16px; overflow-x: au
   .plate .chip { font-size: 15px; padding: 4px 9px 2px; }
   .assistant-panels { grid-template-columns: 1fr; }
   .candidates > li { grid-template-columns: 1fr; }
-  .post { grid-template-columns: minmax(0, 1fr); }
+  .post, .signs { grid-template-columns: minmax(0, 1fr); }
   .plate { padding: 20px 20px 14px; }
   .why li { grid-template-columns: 1fr; }
   .why h3 { margin-bottom: 4px; }

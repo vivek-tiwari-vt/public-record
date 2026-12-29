@@ -112,7 +112,7 @@ async function check({ place, address, claims, text = "" }, tell = show) {
     const where = { place, address };
     const { answers, options } = oneBuilding(await read(where, requestsFor(claims, topicsOf.get(place))), address, registry.entries.find(entry => entry.place === place));
     if (options.length) {
-      tell(region, el("h2", {}, "Which address do you mean?"), el("ul", { className: "counts" }, options.map(option => el("li", {}, action(option, () => { $("#listing-address").value = option; again(option); })))));
+      tell(region, el("h2", {}, "Which address do you mean?"), el("ul", { className: "counts" }, options.map(option => el("li", {}, action(option, () => { $("#listing-address").value = option; again(option); })))), requests(answers.flatMap(answer => answer.queries ?? [])));
       return { ok: false, reason: `The city has more than one address like this: ${options.join("; ")}. Ask the visitor which one it is.` };
     }
     const failed = answers.filter(answer => !answer.ok);
