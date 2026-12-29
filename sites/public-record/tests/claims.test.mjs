@@ -123,9 +123,11 @@ const used = ({ answers }) => answers.map(({ ok }) => ok);
 
 test("another street's records never decide a verdict, whichever way the direction differs", () => {
   const permits = at("permits", "exact", "120 BROADWAY (MANHATTAN)");
-  const west = oneBuilding([at("violations", "close", "120 WEST BROADWAY (MANHATTAN)"), permits], "120 Broadway, Manhattan", NYC);
+  const west = oneBuilding([{ ...at("violations", "close", "120 WEST BROADWAY (MANHATTAN)"), queries: ["https://city.example/asked"] }, permits], "120 Broadway, Manhattan", NYC);
   assert.deepEqual([used(west), west.options, west.answers[1] === permits], [[false, true], [], true]);
   assert.match(west.answers[0].reason, /120 WEST BROADWAY \(MANHATTAN\), which may be another building/);
+  // The list was asked, so the page can still show what was sent.
+  assert.deepEqual(west.answers[0].queries, ["https://city.example/asked"]);
   const plain = oneBuilding([at("violations", "close", "120 BROADWAY (MANHATTAN)"), at("permits", "exact", "120 WEST BROADWAY (MANHATTAN)")], "120 West Broadway, Manhattan", NYC);
   assert.deepEqual([used(plain), plain.options], [[false, true], []]);
   // A typed direction that no list has is still another street.

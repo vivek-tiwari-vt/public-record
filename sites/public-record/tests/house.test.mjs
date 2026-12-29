@@ -71,7 +71,7 @@ test("Ask the House gets the address and a point, only after a yes, and only for
   // The log holds exactly what was sent.
   assert.deepEqual(yes.logged.map(({ args }) => args), yes.sent.map(([, , args]) => args));
   assert.equal(yes.answer.label, spot.label);
-  assert.deepEqual([yes.answer.senses[0].facts, yes.answer.senses[0].questions, yes.answer.senses[0].limits[0].length], [["A busy road is 55 m to the north."], [], 400]);
+  assert.deepEqual([yes.answer.senses[0].signs, yes.answer.senses[0].questions, yes.answer.senses[0].limits[0].length], [[{ fact: "A busy road is 55 m to the north." }], [], 400]);
 
   for (const address of ["4725 S Michigan Ave Apt #3B", "4725 S Michigan Ave Unit #3", "4725 S Michigan Ave Fl 3", "4725 S Michigan Ave Chicago", "4725 S Michigan Ave #3, Chicago, IL 60615"]) {
     const sent = [];

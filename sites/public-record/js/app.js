@@ -79,7 +79,7 @@ function source(dataset, { queries, asked_at: askedAt } = {}, onSwitch, again) {
     requests(queries));
 }
 
-export const requests = queries => (queries?.length ? el("details", {}, el("summary", {}, "Show the exact requests"), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
+export const requests = (queries, title = "Show the exact requests") => (queries?.length ? el("details", {}, el("summary", {}, title), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
 
 /** Fill a part of the page, and leave the visitor where they are. */
 export function put(region, ...content) {
@@ -176,10 +176,11 @@ export function foundRecords(result, asked, among, retry) {
   const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
   if (!result.ok) {
     const options = result.choices ?? result.areas?.map(area => inBorough(place, address, area));
+    const brief = options ? "Which address do you mean?" : result.other ? "This list was not used" : "No answer yet";
     return {
-      brief: options ? "Which address do you mean?" : "No answer yet",
+      brief,
       nodes: [
-        title(options ? "Which address do you mean?" : "No answer yet"),
+        title(brief),
         options ? el("ul", { className: "counts" }, options.map(text => el("li", {}, action(text, () => again(text))))) : el("p", { className: "note bad" }, result.reason),
         result.portal_failed ? el("p", {}, action("Try again", retry)) : null,
         result.dataset ? source(result.dataset) : null,
@@ -388,14 +389,20 @@ export function openWay(way, given) {
   street.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+/** The same, as a step that the Back button undoes. */
+function openTab(way, given) {
+  if (location.hash !== `#${way}`) history.pushState(null, "", `#${way}`);
+  openWay(way, given);
+}
+
 /** From a building's records to the check of its listing, where the city has records for that check. */
 const rentHere = ({ place, address }) => ([...$("#listing-place").options].some(({ value }) => value === place) ? action("Renting here? Check the listing", () => {
   // An older listing would stand next to another address.
-  if ($("#listing-address").value !== address) {
+  if ($("#listing-address").value !== address && !$("#ad").disabled) {
     $("#ad").value = "";
     $("#ad").dispatchEvent(new Event("input", { bubbles: true }));
   }
-  openWay("listing", { place, address });
+  openTab("listing", { place, address });
   $(".ways").scrollIntoView();
   $("#ad").focus({ preventScroll: true });
 }) : null);
@@ -572,8 +579,7 @@ function fromLink() {
 for (const way of Object.keys(WAYS)) {
   $(`#open-${way}`).onclick = event => {
     event.preventDefault();
-    if (location.hash !== `#${way}`) history.pushState(null, "", `#${way}`);
-    openWay(way);
+    openTab(way);
   };
 }
 window.addEventListener("hashchange", fromLink);

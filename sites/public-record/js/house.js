@@ -90,8 +90,8 @@ export function whereFor({ place, state, aliases = [], cities = [place], areas =
  * :param confirm: Shows the address to the visitor and resolves to true or false.
  * :param note: Called with (words, args, yes) for each request. yes is "same" when an earlier yes covers it.
  * :param send: Runs one action of another site.
- * :return: {ok: true, label, senses}, {ok: false, reason}, or null when the visitor said no. A sense has the
- *   site's own facts, and signs: each fact with its figure and the direction it points to, where it has them.
+ * :return: {ok: true, label, senses}, {ok: false, reason}, or null when the visitor said no. A sense has
+ *   signs: each of the site's own facts with its figure and the direction it points to, where it has them.
  */
 export async function askHouse({ address, place, state, names, cities }, confirm, note, send = call) {
   if (!names.length) return { ok: false, reason: `This address can be in more than one part of ${place}. Type the borough after the address, then ask again.` };
@@ -109,7 +109,7 @@ export async function askHouse({ address, place, state, names, cities }, confirm
     note(`${sense === "noise" ? "Noise" : "Air"} near that point`, point, "same");
     const answer = await send(HOUSE, `sense_${sense}`, point);
     const findings = Array.isArray(answer?.findings) ? answer.findings : [];
-    return { sense, answered: Array.isArray(answer?.findings), facts: texts(findings.map(finding => finding?.fact)), signs: findings.flatMap(signOf).slice(0, 6), questions: texts(answer?.ask), limits: texts(answer?.limits), sources: texts(answer?.sources) };
+    return { sense, answered: Array.isArray(answer?.findings), signs: findings.flatMap(signOf).slice(0, 6), questions: texts(answer?.ask), limits: texts(answer?.limits), sources: texts(answer?.sources) };
   }));
   return { ok: true, label: spot.label.slice(0, 200), senses };
 }

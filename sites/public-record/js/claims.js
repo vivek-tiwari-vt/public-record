@@ -145,7 +145,7 @@ export function oneBuilding(given, address, { place, cities = [place], areas = [
   }));
   const exact = given.some(({ match }) => match === "exact");
   const confirmed = [...streets.values()].some(({ direction }) => direction === typed?.direction);
-  const leaveOut = ({ topic, about }, found) => ({ ok: false, other: true, topic, about, reason: `The list of ${TOPIC_NAMES[topic]} has only ${found.join("; ")}, which may be another building, so it was not used.` });
+  const leaveOut = ({ topic, about, queries }, found) => ({ ok: false, other: true, topic, about, queries, reason: `The list of ${TOPIC_NAMES[topic]} has only ${found.join("; ")}, which may be another building, so it was not used.` });
   const answers = given.map(answer => {
     if (answer.choices) return exact ? leaveOut(answer, answer.choices) : answer;
     const street = streets.get(answer);

@@ -141,6 +141,7 @@ async function check({ place, address, claims, text = "" }, tell = show) {
         around),
       small,
       el("ul", { className: "findings" }, findings),
+      requests(answers.filter(answer => (answer.about || !answer.ok) && !results.some(({ from }) => from.includes(answer))).flatMap(answer => answer.queries ?? []), "Show the other requests, which changed no verdict"),
       el("h2", { className: "history" }, "What the city has on file at this address"),
       answers.filter(answer => !answer.about).map(answer => el("section", { id: `listed-${answer.topic}`, className: "kind", ariaLive: "off" }, el("h3", {}, capital(TOPIC_NAMES[answer.topic])), foundRecords(answer, { ...where, topic: answer.topic }, true, () => again(address)).nodes.flat().filter(Boolean))));
     return {
@@ -164,6 +165,8 @@ async function check({ place, address, claims, text = "" }, tell = show) {
 export function checkFromAssistant({ place, address, claims }) {
   if (!running) {
     openWay("listing", { place, address });
+    // Going back from a claim on the sign must find the check still open.
+    history.replaceState(null, "", "#listing");
     // The listing is in the chat. An older one here would stand next to another address.
     $("#ad").value = "";
     tick(claims);
