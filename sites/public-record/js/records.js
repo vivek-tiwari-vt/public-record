@@ -43,6 +43,18 @@ const day = time => new Date(time).toISOString().slice(0, 10);
 /** The places with an address lookup, each with its topics. */
 export const lookupPlaces = () => [...Map.groupBy(approved, entry => entry.place)].map(([place, entries]) => ({ place, topics: entries.map(entry => entry.topic) }));
 
+/**
+ * The typed address with the borough its records were found in. New York has a 200 Broadway in Manhattan and
+ * in Brooklyn, so without it the next lookup could be about another building.
+ *
+ * :param matched: The addresses the city's list had, each ending in its borough.
+ */
+export function sameBuilding(place, address, matched) {
+  const areas = approved.find(entry => entry.place === place)?.areas ?? [];
+  const found = areas.filter(area => matched.some(text => text.toUpperCase().endsWith(`(${area.toUpperCase()})`)));
+  return typedArea(address, areas) || found.length !== 1 ? address : `${address}, ${found[0]}`;
+}
+
 /** Every place whose portal can be searched. */
 export const coveredPlaces = () => covered.filter(portal => portal.kind !== "arcgis").map(portal => portal.place).sort();
 

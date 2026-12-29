@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { actionDefinitions } from "../js/action-definitions.js";
 import { listsPeople, namesPerson, shownColumns } from "../js/lookup.js";
-import { coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset } from "../js/records.js";
+import { coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "../js/records.js";
 
 const OAKLAND = "data.oaklandca.gov";
 const DAY = 86400000;
@@ -307,6 +307,17 @@ test("every no says which lists the address lookup has from that place", async (
   assert.match(await no({ place: "Detroit", topic: "violations" }), /It has: 311 service requests\. It reads them one address at a time\./);
   const { result } = await faked(() => lookUp({ place: "San Francisco", topic: "violations", address: "1 Main St" }));
   assert.match(result.reason, /address lookup has no list from San Francisco\.$/);
+});
+
+test("the next lookup about an address stays in the borough the last one found", () => {
+  const next = (address, ...matched) => sameBuilding("New York City", address, matched);
+  assert.equal(next("200 Broadway", "200 BROADWAY (Manhattan)"), "200 Broadway, Manhattan");
+  assert.equal(next("111 4th Ave", "111 4 AVENUE (BROOKLYN)", "111 4 AVE (BROOKLYN)"), "111 4th Ave, Brooklyn");
+  // A borough the visitor typed stays, and two boroughs or none leave the question open.
+  assert.equal(next("200 Broadway, Brooklyn, NY 11211", "200 BROADWAY (MANHATTAN)"), "200 Broadway, Brooklyn, NY 11211");
+  assert.equal(next("200 Broadway", "200 BROADWAY (MANHATTAN)", "200 BROADWAY (BROOKLYN)"), "200 Broadway");
+  assert.equal(next("200 Broadway"), "200 Broadway");
+  assert.equal(sameBuilding("Chicago", "4725 S Michigan Ave", ["4725 S MICHIGAN AVE"]), "4725 S Michigan Ave");
 });
 
 test("a year or a word that a portal could misread is refused before any request", async () => {

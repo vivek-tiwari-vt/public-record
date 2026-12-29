@@ -1,5 +1,5 @@
 // The page: the lookup form, the answer, and the choice between unchecked datasets.
-import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset } from "./records.js";
+import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "./records.js";
 import registry from "../data/registry.json" with { type: "json" };
 import { HOUSE, askHouse, whereFor } from "./house.js";
 import { moment, readRecheck, whatChanged } from "./recheck.js";
@@ -35,7 +35,7 @@ const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }
 const action = (text, onclick) => el("button", { type: "button", className: "plain", onclick }, text);
 const updated = ({ updated: date, newest_record: newest }) => (!date && newest ? `The city does not say when it last updated this list. Its newest record is from ${longDate(newest)}.` : `Last updated ${longDate(date)}.`);
 /** A typed address in a heading. It can come from a link that anyone can write, so it is short. */
-const inShort = address => (address.length > 40 ? `${address.slice(0, 40)}…` : address);
+const inShort = address => (address.length > 50 ? `${address.slice(0, 50)}…` : address);
 const notes = warnings => (warnings ?? []).map(text => el("p", { className: "note" }, text));
 
 function cell(value) {
@@ -162,7 +162,7 @@ const OPEN_WORDS = { violations: "still open", permits: "active", service_reques
 function foundRecords(result, asked, among, retry) {
   const { place, topic, address } = asked;
   const again = text => run({ ...asked, topic: among ? "all" : topic, address: text });
-  const everything = among ? null : el("p", { className: "everything" }, el("button", { type: "button", className: "choose", onclick: () => run({ place, topic: "all", address }) }, "See everything at this address"));
+  const everything = among ? null : el("p", { className: "everything" }, el("button", { type: "button", className: "choose", onclick: () => run({ place, topic: "all", address: sameBuilding(place, address, (result.matched ?? []).map(item => item.address)) }) }, "See everything at this address"));
   const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
   if (!result.ok) {
     const options = result.choices ?? result.areas?.map(area => `${address}, ${area}`);
@@ -210,8 +210,8 @@ function foundRecords(result, asked, among, retry) {
       title(`${place} has ${records(total)}${about} at ${where}.${open}`),
       el("p", { className: "lead" }, `${among ? "" : `These are ${label}. `}One record is one ${result.one_record_is}.`),
       statuses.length ? el("ul", { className: "counts" }, statuses.map(([status, n]) => el("li", { className: openWords.has(status) ? "open" : "" }, el("b", {}, number(n)), status === "(blank)" ? "not given" : status))) : null,
-      everything,
       notes(result.warnings),
+      everything,
       several ? el("details", {}, el("summary", {}, `The city writes this address in ${result.spellings} ways, and all are counted`), el("p", {}, result.matched.map(item => `${item.address} (${number(item.records)})`).join(", "), rest ? `, and ${rest} more` : "")) : null,
       yearsAndRecords(result, asked, columns, among),
       source(dataset, result, change, askAgain(result, asked, retry)),
