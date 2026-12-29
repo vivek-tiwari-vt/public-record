@@ -82,7 +82,7 @@ flowchart LR
 ### Is it well built, and does it use the open agentic web specification?
 
 - It passes the challenge's own [conformance check](https://github.com/cognizant-ai-labs/agentic-web/tree/main/conformance), and its runtime is an unchanged copy.
-- **It can be called.** Any website built the same way can use its four read-only actions. Each answer says whether a person approved the list behind it. [Watch an example website do it](https://vivek-tiwari-vt.github.io/public-record/example/).
+- **It can be called.** Any website built the same way can use its four read-only actions. Each answer says whether a person approved the list behind it.
 - **It can call.** It asks another team's website, with your permission, through that site's own public actions.
 - Every list is tested against the live city portal by [a script](scripts/verify_registry.mjs), and an [accuracy test](scripts/accuracy_test.mjs) puts real questions to the chat.
 
@@ -191,7 +191,6 @@ node vendor/agentic-web/skills/agentify-website/scripts/build_network.mjs sites/
 | `sites/public-record` | The website |
 | `registry` | The approved lists, and which place and topic each one answers |
 | `scripts` | The checks on those lists, and the accuracy test |
-| `example` | A small second website that asks Public Record |
 | `docs` | The pictures on this page |
 
 </details>
