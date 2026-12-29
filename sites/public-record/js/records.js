@@ -100,7 +100,7 @@ export function findPlace(text) {
   const nearest = covered.map(portal => [score(portal), portal.place]).filter(([value]) => value > 0.4).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, place]) => place);
   const known = notCovered.some(([city]) => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
   return {
-    reason: `${known ? `${text} does not publish its records in the catalog this site reads, so this site cannot look up an address there` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
+    reason: `${known ? `${text} does not publish its records in the catalog this site reads, so the address lookup has no list from there` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
     nearest,
   };
 }

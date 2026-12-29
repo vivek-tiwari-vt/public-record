@@ -303,7 +303,7 @@ test("every no says which lists the address lookup has from that place", async (
   // Chicago is in Cook County, so "no address there" would be untrue.
   assert.match(await no({ place: "Cook County", topic: "permits" }), /address lookup has no list from Cook County\.$/);
   assert.match(await no({ place: "Dallas", topic: "violations" }), /From Dallas, the address lookup has only: 311 service requests\.$/);
-  assert.match(await no({ place: "Boston", topic: "food_inspections" }), /cannot look up an address there/);
+  assert.match(await no({ place: "Boston", topic: "food_inspections" }), /address lookup has no list from there/);
   assert.match(await no({ place: "Detroit", topic: "violations" }), /It has: 311 service requests\. It reads them one address at a time\./);
   const { result } = await faked(() => lookUp({ place: "San Francisco", topic: "violations", address: "1 Main St" }));
   assert.match(result.reason, /address lookup has no list from San Francisco\.$/);
