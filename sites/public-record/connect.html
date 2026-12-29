@@ -16,13 +16,34 @@
 <body>
   <header class="top">
     <a class="name" href="./">Public Record</a>
-    <nav aria-label="Main"><a href="./">Look up an address</a> <a href="./#listing">Check a rental listing</a></nav>
+    <nav aria-label="Main"><a href="./#lookup">Look up an address</a> <a href="./#listing">Check a rental listing</a></nav>
   </header>
   <main class="doc">
     <h1>Use Public Record on your site</h1>
-    <p>If your site has an assistant built on the open agentic web, it can ask Public Record for you. Your visitor agrees on a card first. The request then runs in their browser, on the AI provider they already use with your site. There is nothing to sign up to.</p>
+    <p>Add a link to one part, or let your site's assistant ask for you. There is nothing to sign up to.</p>
+
+    <h2>Link to one part</h2>
+    <p>Each part has its own address, so you can use one without the other. A link works on any website.</p>
+    <ul class="signs">
+      <li>
+        <div class="plate">
+          <h3><a href="./#lookup">Look up an address</a></h3>
+          <p>Fits next to a building, a street or a repair guide.</p>
+        </div>
+        <pre id="lookup-url"></pre>
+      </li>
+      <li>
+        <div class="plate warning">
+          <h3><a href="./#listing">Check a rental listing</a></h3>
+          <p>Fits next to a rental ad or advice for renters.</p>
+        </div>
+        <pre id="listing-url"></pre>
+      </li>
+    </ul>
 
     <h2>Add it to your assistant</h2>
+    <p>If your site has an assistant built on the open agentic web, it can ask Public Record for you. Your visitor agrees on a card first. The request then runs in their browser, on the AI provider they already use with your site.</p>
+    <p>An assistant can call the address lookup, but not the listing check. For that, give your visitor the link above, so that no listing is sent from one site to another.</p>
     <p>Put this address in the <code>tools</code> list of the agent that should call it:</p>
     <pre id="network-url"></pre>
     <p>Name it on the consent card, in your <code>.hocon</code> file:</p>
@@ -30,6 +51,9 @@
     <p>Allow its address, in your <code>agent-manifest.json</code>:</p>
     <pre id="peers"></pre>
     <p>Then tell your agent what to send. The card shows the first 140 characters of a request, so keep it short: "Open building violations at 4725 S Michigan Ave, Chicago?"</p>
+
+    <h2>See another website ask</h2>
+    <p><a href="https://vivek-tiwari-vt.github.io/public-record/example/">Block Notes</a> is a small example website at another address. It asks Public Record with the same action your site would use. You see what it wants to send before you agree, and then what came back. It needs no assistant and no AI.</p>
 
     <h2>What you can trust</h2>
     <p>Every answer names its dataset and says whether it is <code>verified</code>. That is true only when a person has checked the dataset for that place and topic. Public Record never reads records from an unchecked dataset for another site, because a visitor there cannot see it and choose it. Your assistant still gets its name, its link and its column names.</p>

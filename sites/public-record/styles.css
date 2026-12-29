@@ -131,6 +131,7 @@ mark.none { text-decoration-color: var(--quiet); text-decoration-style: dotted; 
 .signs .warning { background: var(--placard); color: var(--ink); }
 .signs .warning::before { border-color: var(--ink); }
 .signs .warning a { color: var(--ink); }
+.signs pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .plate button { position: relative; height: 48px; margin-bottom: 8px; border: 0; border-radius: 8px; background: #fff; color: var(--service); font: 700 17px var(--face); padding: 3px 20px 0; cursor: pointer; }
 .near li { font-size: 17px; line-height: 1.4; }
 .near b { white-space: nowrap; }
@@ -221,7 +222,7 @@ footer p { max-width: 80ch; margin: 0 0 8px; }
 .doc { max-width: 78ch; }
 .doc h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; margin: 24px 0 12px; }
 .doc h2 { margin-top: 44px; }
-.doc h3 { margin: 28px 0 4px; font-size: 20px; }
+#actions h3 { margin: 28px 0 4px; font-size: 20px; }
 pre { background: var(--road); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
 
 @media (max-width: 760px) {

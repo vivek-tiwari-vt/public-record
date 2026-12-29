@@ -4,6 +4,8 @@ import { actionDefinitions } from "./action-definitions.js";
 const base = new URL("../", import.meta.url);
 const network = new URL("public_record", base).href;
 const set = (id, text) => { document.querySelector(id).textContent = text; };
+set("#lookup-url", new URL("#lookup", base).href);
+set("#listing-url", new URL("#listing", base).href);
 set("#network-url", `"tools": ["${network}"]`);
 set("#label", `"link_labels": {\n    "${network}": "Public Record"\n}`);
 set("#peers", `"allowed_peers": ["${base.origin}"]`);
