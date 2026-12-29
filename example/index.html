@@ -63,9 +63,10 @@
   </footer>
 
   <dialog id="card" aria-labelledby="card-title">
-    <h2 id="card-title">Ask Public Record?</h2>
+    <h2 id="card-title" tabindex="-1" autofocus>Ask Public Record?</h2>
     <p>Public Record is another website, at <b id="host"></b>. This is all that will be sent:</p>
     <pre id="request"></pre>
+    <p>Public Record then asks the city's own records about this address.</p>
     <form method="dialog"><button class="main" value="yes">Allow</button> <button value="no">Don't send anything</button></form>
   </dialog>
 
@@ -79,11 +80,13 @@
     const inJson = value => JSON.stringify(value, null, 2);
 
     /** Show exactly what would be sent. Resolves to true only when the visitor presses Allow. */
-    function allowed(request) {
+    function allowed(message) {
       $("host").textContent = new URL(PUBLIC_RECORD).host;
-      $("request").textContent = inJson(request);
+      $("request").textContent = message;
       $("card").returnValue = "";
       $("card").showModal();
+      // On Allow, holding Enter in the address field would agree.
+      $("card-title").focus();
       return new Promise(resolve => $("card").addEventListener("close", () => resolve($("card").returnValue === "yes"), { once: true }));
     }
 
@@ -100,11 +103,12 @@
 
     function show(answer) {
       if (!answer?.ok) return say(el("p", {}, String(answer?.reason ?? "Public Record had no answer.")));
-      const { total, open, matched, dataset, verified, asked_at: askedAt, recheck_url: recheck } = answer;
+      const { total, open, topic, matched, dataset, verified, warnings, asked_at: askedAt, recheck_url: recheck } = answer;
       say(
-        el("h2", {}, total ? `${total} records${open === null ? "" : `, ${open} still open`}` : "No matching records found"),
+        el("h2", {}, total ? `${total} ${total === 1 ? "record" : "records"}${open === null ? "" : `, ${open} ${topic === "permits" ? "active" : "still open"}`}` : "No matching records found"),
         el("p", {}, `${verified ? "A person has checked this list" : "Nobody has checked this list"}: ${dataset?.name}. The city was asked on ${new Date(askedAt).toLocaleString()}.`),
-        ...(matched?.length ? [el("p", {}, `The city writes the address as ${matched.map(({ address }) => address).join(" and ")}.`)] : [el("p", {}, "That does not prove there are none. The city may write this address in another way.")]),
+        ...(matched?.length ? [el("p", {}, `The city writes the address as ${matched.map(({ address }) => address).join(" and ")}.`)] : []),
+        ...(warnings ?? []).map(text => el("p", {}, String(text))),
         // Only a link back to Public Record itself is shown.
         ...(String(recheck).startsWith(`${PUBLIC_RECORD}/`) ? [el("p", {}, el("a", { href: recheck }, "Check this answer yourself"))] : []),
       );
@@ -113,15 +117,16 @@
     $("ask").addEventListener("submit", async event => {
       event.preventDefault();
       const request = { place: "Chicago", topic: $("topic").value, address: $("address").value.trim() };
+      const message = inJson({ action: "lookup_address", ...request });
       const button = $("ask").querySelector("button");
       $("exchange").hidden = true;
-      if (!await allowed(request)) return say(el("p", {}, "Nothing was sent."));
+      if (!await allowed(message)) return say(el("p", {}, "Nothing was sent."));
       button.disabled = true;
       say(el("p", {}, "Public Record is asking the city."));
       try {
         const answer = await lookUp(request);
         show(answer);
-        $("sent").textContent = inJson({ action: "lookup_address", ...request });
+        $("sent").textContent = message;
         $("received").textContent = inJson({ ...answer, ...(answer?.rows ? { rows: answer.rows.slice(0, 2) } : {}) });
         $("exchange").hidden = false;
       } catch (error) {

@@ -1,0 +1,27 @@
+# Publishes only the example website and the files it needs, not a second copy of Public Record.
+name: Example website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}example/
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p out/sites/public-record
+          cp -R example out/
+          cp -R sites/public-record/runtime out/sites/public-record/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+      - id: publish
+        uses: actions/deploy-pages@v5
