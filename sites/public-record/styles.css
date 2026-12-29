@@ -125,7 +125,8 @@ mark.none { text-decoration-color: var(--quiet); text-decoration-style: dotted; 
 .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 26px; padding: 0; list-style: none; }
 .signs .plate { padding: 28px 30px 16px; }
 .signs h3 { font-size: 27px; font-weight: 800; }
-.signs a::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+/* The whole sign is the link, so it lies over the text too. */
+.signs a::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 16px; }
 .signs p { font-size: 18px; line-height: 1.45; }
 .signs .warning { background: var(--placard); color: var(--ink); }
 .signs .warning::before { border-color: var(--ink); }
