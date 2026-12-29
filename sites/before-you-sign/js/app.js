@@ -179,7 +179,7 @@ export async function check({ place, address, claims, text = "" }) {
     const found = findClaims(text);
     const wanted = CLAIMS.filter(({ id }) => claims.includes(id)).map(claim => {
       const words = found.find(({ id }) => id === claim.id);
-      return { claim, quote: words && text.slice(words.start, words.end) };
+      return { claim, quote: words?.sentence };
     });
     const where = { place, address };
     const requests = requestsFor(wanted.map(({ claim }) => claim.id), topicsOf(place));

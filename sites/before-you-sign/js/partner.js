@@ -52,13 +52,19 @@ export async function ask(where, requests, confirm) {
 }
 
 /**
- * Put the chat's questions to Public Record in the same log, and ask about each one.
+ * Put the chat's questions to Public Record in the same log, and ask about each one. One question
+ * can lead Public Record's assistant to several requests, so each of those is logged too.
  *
  * :param engine: The runtime's engine. Its card shows only the first 140 characters.
- * :param changed: Called after each decision.
+ * :param changed: Called after each decision and each request.
  */
 export function watchChat(engine, changed) {
   const card = engine.onConsent;
+  engine.trace.addEventListener("event", ({ detail: { kind, phase, origin, tool, args } }) => {
+    if (kind !== "tool" || phase !== "start" || origin !== new URL(PARTNER.origin).host) return;
+    log.push({ words: `A request by ${PARTNER.name}'s assistant, to answer that question (${tool.replace(/^website_/, "").replaceAll("_", " ")})`, args, at: new Date(), decision: "Covered by your yes to the question" });
+    changed();
+  });
   engine.onConsent = async info => {
     const asked = card(info);
     const shown = [...document.querySelectorAll("#agent-app .ns-consent-req")].at(-1);

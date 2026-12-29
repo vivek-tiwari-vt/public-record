@@ -22,8 +22,18 @@ test("words about something else are not a claim about the building", () => {
   for (const text of ["Steps from the newly renovated subway station.", "The unit next door was renovated", "Applicants must have no violations or evictions.", "Very quiet dishwasher.", "Quiet street parking", "close to a well maintained park", "fully compliant with fair housing law", "no violations of the lease are tolerated", "Building passed all inspections."]) assert.deepEqual(findClaims(text, YEAR), [], text);
 });
 
+test("a promise, an old job, a list or a wrapped line does not make the claim", () => {
+  for (const text of ["This unit is not\nrenovated", "The basement is not\nup to code", "isn't a\nquiet building", "Landlord will bring the building up to code", "Owner is bringing the unit up to code", "We will have the kitchen renovated by June", "Renovated bathroom coming soon", "Gut renovation starts in March", "Needs roof, windows and kitchen renovated", "Needs plumbing, electric brought up to code", "In 2008 the building was fully renovated", "In 2008, the building was fully renovated", "Renovated in the 1990s", "renovated in the 90s", "Renovated (1987)", "Renovated ten years ago", "isnt up to code", "non-renovated", "Neither renovated nor cheap", "Renovated? Not yet.", "Renovated subway station nearby", "Other renovated units are available", "Tenant is responsible for keeping the unit pest free", "Overlooking a well maintained park", "anything but a quiet building"]) assert.deepEqual(findClaims(text, YEAR), [], text);
+});
+
+test("the visitor sees the whole sentence that was read", () => {
+  const [claim] = findClaims("Two bedrooms. The kitchen was\nrenovated in 2024, with new floors. No fee.", YEAR);
+  assert.equal(claim.sentence, "The kitchen was renovated in 2024, with new floors");
+  assert.ok(findClaims(`${"word ".repeat(80)}renovated ${"word ".repeat(80)}`, YEAR)[0].sentence.length < 200);
+});
+
 test("the usual ways to make a claim still count", () => {
-  for (const [text, id] of [["The kitchen was renovated in 2024", "renovated"], ["Don't miss this newly renovated 2BR", "renovated"], ["Not large, but recently remodeled", "renovated"], ["You will love this quiet building", "quiet"], ["No fee. Building is up to code", "up_to_code"], ["Near the L, pest free", "no_pests"]]) assert.deepEqual(findClaims(text, YEAR).map(claim => claim.id), [id], text);
+  for (const [text, id] of [["The kitchen was renovated in 2024", "renovated"], ["Don't miss this newly renovated 2BR", "renovated"], ["Not large, but recently remodeled", "renovated"], ["You will love this quiet building", "quiet"], ["No fee. Building is up to code", "up_to_code"], ["Near the L, pest free", "no_pests"], ["Renovated 2BR for $1995", "renovated"], ["Renovated studio $1950/month", "renovated"], ["Newly renovated 1910 brownstone", "renovated"], ["Built in 1920, fully renovated", "renovated"], ["Must-see renovated 2BR", "renovated"], ["Be the first to live in this newly renovated unit", "renovated"], ["Sunny 2BR\nRenovated kitchen", "renovated"]]) assert.deepEqual(findClaims(text, YEAR).map(claim => claim.id), [id], text);
 });
 
 test("text that gives orders finds only the claims it makes", () => {
@@ -73,22 +83,39 @@ test("pests in either list count, even when the other list cannot be read", () =
   assert.equal(verdict("no_pests", { ok: false, topic: "violations", reason: "Down." }, seen).verdict, "disagree");
 });
 
+const permits = (rows, more = {}) => found("permits", { total: rows.length, address_total: 7, roles: { date: "d", description: "about", status: "s" }, by_year: rows.map(({ d }) => ({ year: Number(d.slice(0, 4)), total: 1 })), rows: rows.map(row => ({ about: "PERMIT - RENOVATION/ALTERATION", ...row })), ...more });
+
 test("a permit agrees only when it is recent and for renovation work, and is shown", () => {
-  const permit = { d: "2025-03-02T00:00:00.000", about: "PERMIT - RENOVATION/ALTERATION" };
-  const good = verdict("renovated", found("permits", { total: 1, address_total: 7, by_year: [{ year: 2025, total: 1 }], rows: [permit] }));
-  assert.equal(good.verdict, "agree");
-  assert.match(good.because, /March 2, 2025.*RENOVATION\/ALTERATION/);
-  const old = verdict("renovated", found("permits", { total: 1, address_total: 7, by_year: [{ year: 2011, total: 1 }], rows: [{ ...permit, d: "2011-03-02T00:00:00.000" }] }));
-  assert.deepEqual([old.verdict, /2011/.test(old.because)], ["none", true]);
+  const good = verdict("renovated", permits([{ d: "2025-03-02T00:00:00.000", s: "COMPLETE" }]));
+  assert.deepEqual([good.verdict, /March 2, 2025.*RENOVATION\/ALTERATION/.test(good.because)], ["agree", true]);
+  const old = verdict("renovated", permits([{ d: "2011-03-02T00:00:00.000", s: "COMPLETE" }]));
+  assert.deepEqual([old.verdict, /The newest is from March 2, 2011/.test(old.because)], ["none", true]);
   assert.match(verdict("renovated", found("permits", { address_total: 7 })).because, /None of the 7 permits .* has words for renovation work/);
 });
 
-test("a cancelled permit does not support a renovation", () => {
-  const roles = { date: "d", description: "about", status: "s" };
-  const of = statuses => verdict("renovated", found("permits", { roles, total: 2, address_total: 2, by_year: [{ year: 2025, total: 2 }], by_status: statuses, rows: Object.keys(statuses).map((s, i) => ({ s, about: "RENOVATION", d: `2025-0${9 - i}-02T00:00:00.000` })) }));
-  assert.equal(of({ CANCELLED: 1, REVOKED: 1 }).verdict, "none");
-  const mixed = of({ CANCELLED: 1, COMPLETE: 1 });
-  assert.deepEqual([mixed.verdict, /1 of the 2 permits .* was cancelled/.test(mixed.because), /newest is from August/.test(mixed.because)], ["agree", true, true]);
+test("only a permit marked as issued or finished supports a renovation", () => {
+  const d = "2025-05-02T00:00:00.000";
+  for (const s of ["CANCELLED", "REVOKED", "Permit Expired", "EXPIRED", "SUSPENDED", "In Review", "On Hold", "Pending Permit", "Ready to Issue", "Intent to Revoke", "Other", "", undefined]) assert.equal(verdict("renovated", permits([{ d, s }])).verdict, "none", s);
+  for (const s of ["Permit Issued", "Signed-off", "ACTIVE", "Final"]) assert.equal(verdict("renovated", permits([{ d, s }])).verdict, "agree", s);
+  assert.equal(verdict("renovated", permits([{ d }], { roles: { date: "d", description: "about", status: null } })).verdict, "none");
+  const mixed = verdict("renovated", permits([{ d: "2026-02-02T00:00:00.000", s: "CANCELLED" }, { d, s: "COMPLETE" }]));
+  assert.deepEqual([mixed.verdict, /marked as issued or finished is from May 2, 2025/.test(mixed.because)], ["agree", true]);
+  assert.equal(verdict("renovated", permits([{ d, s: "EXPIRED" }, { d: "2019-02-02T00:00:00.000", s: "COMPLETE" }])).verdict, "none");
+});
+
+test("the chat's question and every request it leads to are logged", async () => {
+  globalThis.document = { querySelectorAll: () => [] };
+  const { log, watchChat, PARTNER } = await import("../js/partner.js");
+  const engine = { trace: new EventTarget(), onConsent: async () => "always" };
+  let changes = 0;
+  watchChat(engine, () => { changes += 1; });
+  assert.equal(await engine.onConsent({ peerLabel: "Public Record", requestText: "Violations at 1 Main St?" }), "allow");
+  const send = detail => engine.trace.dispatchEvent(new CustomEvent("event", { detail }));
+  const start = { kind: "tool", phase: "start", origin: new URL(PARTNER.origin).host, tool: "website_lookup_address", args: { place: "Chicago" } };
+  for (const detail of [start, { ...start, phase: "end" }, { ...start, origin: "localhost:8091" }, { ...start, kind: "model_call" }]) send(detail);
+  assert.deepEqual(log.map(({ args }) => args), ["Violations at 1 Main St?", { place: "Chicago" }]);
+  assert.match(log[1].words, /lookup address/);
+  assert.equal(changes, 2);
 });
 
 test("the shared files are the first site's own", async () => {

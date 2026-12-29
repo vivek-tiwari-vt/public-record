@@ -3,7 +3,7 @@
   "approved_on": null,
   "recent_years": 3,
   "closed_statuses": ["CLOSE", "CLOSED", "CLOS", "COMPLIED"],
-  "stopped_permits": ["cancel", "revoke", "suspend", "withdraw", "void", "abort", "application", "review", "appeal"],
+  "counted_permits": ["ISSUED", "PERMIT ISSUED", "PHASE ISSUED", "ACTIVE", "PHASED PERMITTING", "INSPECTION PHASE", "INSPECTIONS COMPLETED", "COMPLETE", "COMPLETED", "FINAL", "PERMIT FINALED", "PERMIT FINALED WITH CONDITIONS", "SIGNED-OFF", "OCCUPANCY", "APPROVED TO OCCUPY", "COFO IN PROGRESS", "COFO ISSUED", "COFC ISSUED"],
   "claims": [
     {
       "id": "up_to_code",
@@ -26,7 +26,7 @@
       "phrases": ["renovated", "newly renovated", "recently renovated", "fully renovated", "gut renovated", "gut renovation", "remodeled", "newly remodeled", "recently remodeled", "gut rehab", "rehabbed", "newly rehabbed"],
       "topics": ["permits"],
       "rule": "some_recent",
-      "mentions": ["renovat", "remodel", "rehab", "alterat", "alter/", "general construction"],
+      "mentions": ["renovat", "remodel", "rehab", "alterat", "alter/"],
       "about": "for renovation work"
     },
     {

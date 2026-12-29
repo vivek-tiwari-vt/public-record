@@ -11,25 +11,44 @@ const number = value => Number(value).toLocaleString("en-US");
 const many = (n, word) => `${number(n)} ${n === 1 ? word : `${word.replace(" or ", "s or ")}s`}`;
 const longDate = date => new Date(`${date.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" });
 
-// "Not renovated", "to be renovated" and "near the renovated station" do not make the claim. A claim
+// "Not renovated", "will be renovated" and "near the renovated station" do not make the claim. A claim
 // that is missed costs the visitor one tick; a wrong one gives a wrong verdict. So any of these words
-// earlier in the same part of the sentence is enough.
-const PART = /[.!?;:,\n•|]|\bbut\b/i;
-const DENIED = /\b(?:not|never|no longer|hardly|cannot|must|be|being|needs?|last|once|if|until|before|near|nearby|neighbou?ring|adjacent|next (?:door|to)|close to|across from|steps (?:from|to)|minutes? (?:from|to)|blocks? (?:from|to))\b|n['’]t\b(?! (?:miss|wait|pass)\b)|\bun[\s-]$/i;
-const NOT_DONE = /^[\s-]+(?:needed|required|planned|pending|soon|coming|under ?way|in progress)\b/i;
-const IN_YEAR = /^[^.!?;:,\n]{0,25}\b((?:19|20)\d\d)\b/;
+// near the claim is enough. A single line break ends nothing, because pasted text wraps anywhere.
+const BREAK = /[.!?;:•|]|\n(?=\s*(?:[A-Z][a-z]|\d|[•*–-]|\n))|(?<!\banything )\b(?:[Bb]ut|BUT)\b/;
+const DENIED = /\b(?:not|never|no longer|hardly|cannot|needs?|neither|nor|far from|anything but|bring(?:s|ing)?|keep(?:ing)?|being|(?:to|will|can|must|should|would|could|may) (?:be|have|get))\b|\b(?:is|was|are|were|has|have|had|do|does|did|wo|ca|could|should|would)n['’]?t\b(?! (?:miss|wait|pass)\b)|\b(?:un|non)[\s-]$/i;
+// These reach only as far as the next comma: "Near the train, newly renovated" does make the claim.
+const ELSEWHERE = /\b(?:near|nearby|neighbou?ring|adjacent|other|overlook(?:s|ing)?|once|if|until|before|next (?:door|to)|close to|across from|steps (?:from|to)|minutes? (?:from|to)|blocks? (?:from|to))\b|\blast\s+$/i;
+const NOT_DONE = /^[\s-]+(?:needed|required|pending)\b|\b(?:planned|scheduled|coming|soon|starts?|starting|begins?|beginning|under ?way|in progress|ago|nearby|next door|across the street|(?:19|20)?\d0s)\b/i;
+const YEAR_BEFORE = /(?<!\b(?:built|constructed|established) )\b(?:in|since)\s+((?:19|20)\d\d)\b/i;
+// Only after "in" or a bracket, so a rent of $1995 is not a year.
+const YEAR_AFTER = /(?:\b(?:in|since|from|during)\s+(?:the\s+)?(?:(?:early|mid|late)[\s-]+)?|\(\s*)((?:19|20)\d\d)\b/i;
 const PHRASES = CLAIMS.flatMap(({ id, phrases }) => phrases.map(phrase => ({ id, phrase }))).sort((a, b) => b.phrase.length - a.phrase.length);
 const ANY_PHRASE = new RegExp(PHRASES.map(({ phrase }) => `(\\b${phrase.replaceAll(" ", "[\\s-]+")}\\b)`).join("|"), "gi");
 
 const firstRecentYear = thisYear => thisYear - data.recent_years + 1;
 
-/** Find the claims a listing makes, as {id, start, end}, in the order of the text. */
+/** Whether the words around a phrase take the claim back, or put it in the past or somewhere else. */
+function isTakenBack(before, after, since) {
+  const lead = before.split(BREAK).at(-1);
+  const tail = after.split(BREAK)[0].split(",")[0].slice(0, 45);
+  const year = lead.match(YEAR_BEFORE)?.[1] ?? tail.match(YEAR_AFTER)?.[1];
+  return DENIED.test(lead) || ELSEWHERE.test(lead.split(",").at(-1)) || NOT_DONE.test(tail) || /^\?\s*(?:no|not)\b/i.test(after) || Number(year) < since;
+}
+
+/** The sentence around a claim, so the visitor sees how it was read. At most about 200 characters. */
+function sentenceAround(text, start, end) {
+  const before = text.slice(0, start).split(/[.!?•|]\s|\n\s*\n/).at(-1);
+  const after = text.slice(end).split(/[.!?•|](?:\s|$)|\n\s*\n/)[0];
+  const lead = before.length > 90 ? `…${before.slice(-90).replace(/^\S*\s/, "")}` : before;
+  const tail = after.length > 90 ? `${after.slice(0, 90).replace(/\s\S*$/, "")}…` : after;
+  return `${lead}${text.slice(start, end)}${tail}`.replace(/\s+/g, " ").trim();
+}
+
+/** Find the claims a listing makes, as {id, start, end, sentence}, in the order of the text. */
 export function findClaims(text, thisYear = new Date().getUTCFullYear()) {
-  return [...text.matchAll(ANY_PHRASE)].filter(match => {
-    const after = text.slice(match.index + match[0].length);
-    // "Renovated in 1987" is not a claim about recent work.
-    return !DENIED.test(text.slice(0, match.index).split(PART).at(-1)) && !NOT_DONE.test(after) && !(Number(after.match(IN_YEAR)?.[1]) < firstRecentYear(thisYear));
-  }).map(match => ({ id: PHRASES[match.slice(1).findIndex(Boolean)].id, start: match.index, end: match.index + match[0].length }));
+  return [...text.matchAll(ANY_PHRASE)].map(match => ({ id: PHRASES[match.slice(1).findIndex(Boolean)].id, start: match.index, end: match.index + match[0].length }))
+    .filter(({ start, end }) => !isTakenBack(text.slice(0, start), text.slice(end), firstRecentYear(thisYear)))
+    .map(claim => ({ ...claim, sentence: sentenceAround(text, claim.start, claim.end) }));
 }
 
 /**
@@ -66,13 +85,13 @@ function weigh(claim, answer, since) {
   const older = total - recent - undated;
   const rest = [older ? `${number(older)} ${older === 1 ? "is" : "are"} older.` : "", undated ? `${number(undated)} ${undated === 1 ? "has" : "have"} no date.` : ""];
   if (claim.rule === "some_recent") {
-    const isStopped = status => data.stopped_permits.some(part => String(status ?? "").toLowerCase().includes(part));
-    const row = rows.find(item => item[roles.date] && !isStopped(item[roles.status]));
-    const newest = row ? `The newest is from ${longDate(row[roles.date])}: "${row[roles.description]}".` : "";
-    if (!recent) return say("none", `No ${word}${about} on file is dated ${since} or later.`, ...rest, newest);
-    const stopped = Object.entries(statuses).reduce((sum, [status, n]) => sum + (isStopped(status) ? n : 0), 0);
-    const warning = stopped ? `${number(stopped)} of the ${many(total, word)}${about} on file ${stopped === 1 ? "was" : "were"} cancelled, stopped or never finished being approved.` : "";
-    return say(recent > stopped ? "agree" : "none", `The city lists ${many(recent, word)}${about} here dated ${since} or later.`, warning, newest);
+    const lines = rows.filter(row => row[roles.date]);
+    const shown = row => `from ${longDate(row[roles.date])}: "${row[roles.description]}".`;
+    if (!recent) return say("none", `No ${word}${about} on file is dated ${since} or later.`, ...rest, lines[0] ? `The newest is ${shown(lines[0])}` : "");
+    const inForce = lines.find(row => Number(row[roles.date].slice(0, 4)) >= since && data.counted_permits.includes(String(row[roles.status] ?? "").toUpperCase()));
+    const listed = `The city lists ${many(recent, word)}${about} here dated ${since} or later`;
+    if (!inForce) return say("none", `${listed}, but ${recent === 1 ? "it is not" : "none of the newest is"} marked as issued or finished.`);
+    return say("agree", `${listed}. The newest one marked as issued or finished is ${shown(inForce)}`);
   }
   if (recent >= claim.at_least) return say("disagree", `${many(recent, word)}${about} ${recent === 1 ? "is" : "are"} dated ${since} or later.`);
   return say("none", recent ? `Only ${many(recent, word)}${about} ${recent === 1 ? "is" : "are"} dated ${since} or later, which is too few to say.` : `No ${word}${about} on file is dated ${since} or later.`, ...rest);
