@@ -74,7 +74,7 @@
 
   <dialog id="consent" aria-labelledby="consent-heading">
     <form method="dialog">
-      <h2 id="consent-heading">Ask Public Record for these records?</h2>
+      <h2 id="consent-heading" tabindex="-1" autofocus>Ask Public Record for these records?</h2>
       <p>Public Record is another website, at <b id="consent-host"></b>. It reads the city's open data. This is all that will be sent:</p>
       <ul id="consent-items"></ul>
       <p>The listing's text stays in this browser. After you allow this, pressing a year in a chart asks for that year at the same address.</p>
@@ -87,7 +87,7 @@
 
   <dialog id="consent-house" aria-labelledby="house-heading">
     <form method="dialog">
-      <h2 id="house-heading">Ask the House about noise and air here?</h2>
+      <h2 id="house-heading" tabindex="-1" autofocus>Ask the House about noise and air here?</h2>
       <p>Ask the House is another website, at <b id="house-host"></b>. Someone else made it and runs it. This is all that will be sent:</p>
       <ul>
         <li>The address: <b id="house-query"></b></li>

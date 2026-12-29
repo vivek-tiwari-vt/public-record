@@ -1,7 +1,7 @@
 // Asks Ask the House, a site another team made, what is near an address. Only after the visitor agrees, only
 // about noise and air, and its words are shown as its own. Both sites use this file. A test keeps the two copies the same.
 import { ActionBridgeClient } from "../runtime/action-transport.js";
-import { parseAddress, streetOf } from "./address.js";
+import { parseAddress, streetOf, typedArea } from "./address.js";
 
 export const HOUSE = { name: "Ask the House", origin: "https://ask-the-house.vercel.app" };
 
@@ -76,7 +76,8 @@ export function whereFor({ place, state, aliases = [], cities = [place], areas =
   const areaIn = text => areas.find(name => text.replace(/[()]/g, "").toLowerCase().endsWith(` ${name.toLowerCase()}`));
   const found = [...new Set(matched.map(areaIn).filter(Boolean))];
   // Two lists can have the address in two boroughs. Then only the visitor knows which building is meant.
-  const area = areaIn(address) ?? (found.length === 1 ? found[0] : undefined);
+  const typed = typedArea(address, areas);
+  const area = areas.find(name => name.toUpperCase() === typed) ?? (found.length === 1 ? found[0] : undefined);
   // A parish or county is wider than the city, so it does not show that a place is in the city.
   return { address, place: area ?? place, state, cities, names: area ? [area] : areas.length ? [] : [place, ...[...aliases, ...cities].filter(name => !/ (?:county|parish)$/i.test(name))] };
 }

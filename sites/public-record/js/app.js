@@ -291,13 +291,13 @@ function aroundSign(asked, matched) {
       console.error(error);
       return { ok: false, reason: "Something went wrong on this page. Reload it and try again." };
     });
-    if (!found) put(el("p", {}, `Nothing was sent to ${HOUSE.name}.`), button("Ask about noise and air"));
+    if (!found) put(el("p", {}, `Nothing was sent to ${HOUSE.name} this time.`), button("Ask about noise and air"));
     else if (!found.ok) put(el("p", {}, found.reason), button("Try again"));
     else {
       const signs = found.senses.flatMap(({ signs: lines }) => lines);
       const silent = found.senses.filter(({ answered }) => !answered).map(({ sense }) => sense);
       put(
-        signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : el("p", {}, "It found nothing to report. That does not prove there is nothing."),
+        signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : silent.length < found.senses.length ? el("p", {}, "It found nothing to report. That does not prove there is nothing.") : null,
         silent.length ? el("p", {}, `It did not answer about ${silent.join(" or ")}.`) : null,
         el("p", { className: "by" }, "From ", site(), ", a site by another team, in its own words. Nobody has checked them for this page."));
       small.replaceChildren(
@@ -305,9 +305,10 @@ function aroundSign(asked, matched) {
         ...[...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))].map(text => el("p", {}, text)));
     }
     if (sent.length) small.append(el("details", {}, el("summary", {}, `Show exactly what was sent to ${HOUSE.name}`), sent.map(([words, args]) => el("p", {}, `${words}: `, el("code", {}, JSON.stringify(args))))));
-    sign.querySelector("h3").focus({ preventScroll: true });
+    // The visitor may be typing somewhere else by now.
+    if (document.activeElement === document.body || sign.contains(document.activeElement)) sign.querySelector("h3").focus({ preventScroll: true });
   }
-  put(el("p", {}, "The city's records stop at the front door. ", site(), ", a site by another team, reads maps and air data for the street outside."), button("Ask about noise and air"));
+  put(el("p", {}, "City records say little about the street outside. ", site(), ", a site by another team, reads open maps and air data."), button("Ask about noise and air"));
   return [sign, small];
 }
 
@@ -325,7 +326,7 @@ async function everyKind(asked) {
         console.error(error);
         return { brief: "No answer", nodes: [el("p", { className: "note bad" }, "Something went wrong on this page, so there is no answer. Reload it and try again.")] };
       });
-      matched.push(...(answer.result?.matched ?? []).map(({ address }) => address));
+      matched.push(...(answer.result?.matched ?? []).map(({ address }) => address), ...(answer.result?.areas ?? []).map(area => `${asked.address}, ${area}`));
       figure.replaceChildren(answer.count ?? "", el("small", {}, answer.brief));
       body.replaceChildren(...answer.nodes.flat().filter(Boolean));
     };
@@ -513,4 +514,6 @@ function fromLink() {
   if (given) run(given.asked, given.before);
 }
 window.addEventListener("hashchange", fromLink);
+// Pressing the link of the last check again changes no address, so the browser reports nothing.
+$("#show-again").addEventListener("click", ({ currentTarget }) => { if (currentTarget.hash === location.hash) fromLink(); });
 fromLink();

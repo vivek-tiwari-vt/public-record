@@ -68,7 +68,7 @@
         <li>
           <h3>Anyone can check an answer again</h3>
           <p>One press asks the city the same question and says what changed. A link lets somebody else do it, without taking your word for it.</p>
-          <a class="plain" href="#check?place=Chicago&amp;topic=violations&amp;address=4725+S+Michigan+Ave&amp;total=237&amp;open=168&amp;at=2026-12-28T21:38:00Z">Check our answer from December 28, 2026</a>
+          <a id="show-again" class="plain" href="#check?place=Chicago&amp;topic=violations&amp;address=4725+S+Michigan+Ave&amp;total=237&amp;open=168&amp;at=2026-12-28T21:39:00Z">Check an earlier answer about Chicago</a>
         </li>
         <li>
           <h3>Sites work together, after you say yes</h3>
@@ -108,7 +108,7 @@
 
   <dialog id="consent-house" aria-labelledby="house-heading">
     <form method="dialog">
-      <h2 id="house-heading">Ask the House about noise and air here?</h2>
+      <h2 id="house-heading" tabindex="-1" autofocus>Ask the House about noise and air here?</h2>
       <p>Ask the House is another website, at <b id="house-host"></b>. Someone else made it and runs it. This is all that will be sent:</p>
       <ul>
         <li>The address: <b id="house-query"></b></li>

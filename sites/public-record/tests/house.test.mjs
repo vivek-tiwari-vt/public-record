@@ -42,5 +42,10 @@ test("in New York the borough stands for the city, from what was typed or from t
   const sent = [];
   for (const matched of [["100 BROADWAY (MANHATTAN)", "100 BROADWAY (BROOKLYN)"], []]) assert.match((await askHouse(whereFor(newYork, "100 Broadway", matched), async query => sent.push(query), () => {}, async (...args) => sent.push(args))).reason, /Type the borough/);
   assert.deepEqual(sent, []);
+  // A state or a ZIP code may follow the borough, and what was typed wins over the lists.
+  for (const typed of ["100 Broadway, Brooklyn, NY", "100 Broadway, Brooklyn 11249", "100 Broadway, Brooklyn, NY 11249", "100 Broadway Brooklyn"]) {
+    await askHouse(whereFor(newYork, typed, ["100 BROADWAY (MANHATTAN)"]), async query => sent.push(query), () => {}, async () => null);
+    assert.equal(sent.pop(), "100 Broadway, Brooklyn, NY", typed);
+  }
   assert.deepEqual([whereFor(newYork, "100 Broadway, Brooklyn").names, whereFor(newYork, "100 Broadway", ["100 BROADWAY (MANHATTAN)"]).names, whereFor(newYork, "100 Broadway").names], [["Brooklyn"], ["Manhattan"], []]);
 });

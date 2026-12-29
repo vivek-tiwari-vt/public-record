@@ -54,7 +54,7 @@ function confirm(items) {
   return answerOn($("#consent"));
 }
 
-/** Open a card and wait for the visitor's answer. Closing it any other way is a no. */
+/** Open a card and wait for the visitor's answer. Closing it any other way is a no. It opens on its heading, so that holding Enter cannot also press Allow. */
 function answerOn(card) {
   card.returnValue = "";
   card.showModal();
@@ -161,7 +161,7 @@ function surroundings({ place, address }, answers) {
         out.replaceChildren(el("p", {}, `Waiting for ${HOUSE.name}.`));
         return answerOn($("#consent-house"));
       });
-      if (!found) out.replaceChildren(el("p", {}, `Nothing was sent to ${HOUSE.name}.`));
+      if (!found) out.replaceChildren(el("p", {}, `Nothing was sent to ${HOUSE.name} this time.`));
       else if (!found.ok) out.replaceChildren(el("p", { className: "warning" }, found.reason));
       else out.replaceChildren(
         el("p", {}, site(), ` looked at this place on the map: ${found.label}. These are its own words. Nobody has checked them for this page.`),
