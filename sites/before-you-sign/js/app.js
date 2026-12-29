@@ -1,6 +1,6 @@
 // The page: the listing, its claims, the verdicts, the building's history and the list of what was sent.
 import registry from "../data/registry.json" with { type: "json" };
-import { CLAIMS, TOPIC_NAMES, VERDICTS, findClaims, judge, requestsFor, sameBuilding } from "./claims.js";
+import { CLAIMS, TOPIC_NAMES, VERDICTS, findClaims, judge, oneBuilding, requestsFor } from "./claims.js";
 import { HOUSE, PARTNER, ask, askHouse, log } from "./partner.js";
 import { yearChart } from "./year-chart.js";
 
@@ -148,7 +148,7 @@ const SENSES = { noise: "Noise", air: "Air" };
 
 /** What another site knows about the surroundings, once the visitor asks for it. It changes no verdict. */
 function surroundings({ place, address }, answers) {
-  const { state, aliases, cities = [], areas = [] } = registry.entries.find(entry => entry.place === place);
+  const { state, aliases, cities = [place], areas = [] } = registry.entries.find(entry => entry.place === place);
   // New York has a Broadway in more than one borough, so there the borough stands for the city.
   const area = areas.find(name => [address, ...answers.flatMap(answer => answer.matched ?? []).map(found => found.address.replace(/[()]/g, ""))].some(text => text.toLowerCase().endsWith(` ${name.toLowerCase()}`)));
   const out = el("div", { ariaLive: "polite" });
@@ -156,7 +156,7 @@ function surroundings({ place, address }, answers) {
   const button = el("button", { type: "button", className: "again", onclick: async () => {
     button.disabled = true;
     try {
-      const found = await askHouse({ address, place: area ?? place, state, names: area ? [area] : areas.length ? [] : [place, ...aliases, ...cities] }, query => {
+      const found = await askHouse({ address, place: area ?? place, state, cities, names: area ? [area] : areas.length ? [] : [place, ...[...aliases, ...cities].filter(name => !/ (?:county|parish)$/i.test(name))] }, query => {
         $("#house-host").textContent = new URL(HOUSE.origin).host;
         $("#house-query").textContent = query;
         out.replaceChildren(el("p", {}, `Waiting for ${HOUSE.name}.`));
@@ -233,10 +233,8 @@ export async function check({ place, address, claims, text = "" }) {
       show(el("h2", {}, "Nothing was sent, so nothing was checked"), el("p", { className: "lead" }, "You can change the listing or the address and check again."));
       return { ok: false, reason: "The visitor said no on the card, so nothing was sent and nothing was checked." };
     }
-    const answers = sameBuilding(given);
-    const unsure = answers.find(answer => answer.choices || answer.areas);
-    if (unsure) {
-      const options = unsure.choices ?? unsure.areas.map(area => `${address}, ${area}`);
+    const { answers, options } = oneBuilding(given, address, registry.entries.find(entry => entry.place === place));
+    if (options.length) {
       show(el("h2", {}, "Which address do you mean?"), el("ul", { className: "options" }, options.map(option => el("li", {}, el("button", { type: "button", onclick: () => { $("#address").value = option; check({ place, address: option, claims, text }); } }, option)))));
       return { ok: false, reason: `The city has more than one address like this: ${options.join("; ")}. Ask the visitor which one it is.` };
     }
@@ -288,6 +286,8 @@ export function checkFromAssistant({ place, address, claims }) {
   clear();
   $("#place").value = place;
   $("#address").value = address;
+  // The listing is in the chat. An older one here would stand next to another address.
+  $("#ad").value = "";
   tick(claims);
   return check({ place, address, claims });
 }

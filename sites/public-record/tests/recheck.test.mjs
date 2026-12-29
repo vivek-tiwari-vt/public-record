@@ -4,6 +4,7 @@ import test from "node:test";
 import { lookUp } from "../js/records.js";
 import { readRecheck, whatChanged } from "../js/recheck.js";
 
+process.env.TZ = "UTC";
 const AT = "2026-12-28T20:00:00.000Z";
 
 /** Answer an address lookup in Chicago with n records, the first of them open. */

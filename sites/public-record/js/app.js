@@ -181,7 +181,8 @@ function foundRecords(result, asked, among, retry) {
     return {
       brief: "No matching records found",
       nodes: [
-        title(`No matching records${about} found at ${address}`),
+        // The text can come from a link that anyone can write, so it is quoted and short.
+        title(`No matching records${about} found for “${address.length > 40 ? `${address.slice(0, 40)}…` : address}”`),
         notes(result.warnings),
         shorter && shorter !== address ? el("p", {}, action(`Try ${shorter}`, () => again(shorter))) : null,
         source(dataset, result, change, askAgain(result, asked, retry)),
@@ -326,6 +327,7 @@ function offer(result) {
 /** The assistant searched: show the same candidates here, so the visitor can choose. */
 export function offerFromAssistant(result) {
   const chat = document.activeElement;
+  latestSearch += 1;
   offer(result);
   chat?.focus?.();
 }
@@ -334,10 +336,13 @@ export function offerFromAssistant(result) {
 async function choose(dataset, region, address) {
   chosen.add(keyOf(dataset.portal, dataset.dataset_id));
   show(region, el("p", {}, `Reading the columns of ${dataset.name}.`));
+  region.dataset.chosen = dataset.dataset_id;
   const described = await describeDataset(dataset, wasChosen).catch(error => {
     console.error(error);
     return { ok: false, reason: "Something went wrong on this page. Reload it and try again." };
   });
+  // The visitor chose another list while this one was read.
+  if (region.dataset.chosen !== dataset.dataset_id) return;
   if (!described.ok) {
     show(region, el("p", { className: "note bad" }, described.reason));
     return;
@@ -374,11 +379,17 @@ async function choose(dataset, region, address) {
   show(region, el("h3", {}, `You chose ${dataset.name}`), el("p", {}, "Search it here, or ask about it in the chat below."), street ? el("p", { className: "quiet" }, "Cities write addresses in different ways. The house number and the street name alone find the most.") : null, form, out);
 }
 
+let latestSearch = 0;
+
 async function search(place, words, topic = "other") {
+  const mine = ++latestSearch;
   $("#search-place").value = place;
   $("#search-words").value = words;
   $("#more").scrollIntoView();
-  await busy($("#search"), $("#candidates"), `Searching what ${place} publishes.`, async () => offer(await findDatasets({ place, topic, keywords: topic === "other" ? words : "", skip_verified: true })));
+  await busy($("#search"), $("#candidates"), `Searching what ${place} publishes.`, async () => {
+    const found = await findDatasets({ place, topic, keywords: topic === "other" ? words : "", skip_verified: true });
+    if (mine === latestSearch) offer(found);
+  });
 }
 
 const placeMenu = (label, list) => el("optgroup", { label }, list.map(({ place, label: text }) => el("option", { value: place }, text)));

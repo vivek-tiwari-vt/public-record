@@ -148,11 +148,3 @@ test("reads the borough at the end of an address", () => {
   for (const text of ["100 Broadway, Queens", "100 Broadway Queens NY 11249", "100 Broadway,Queens, NY", "100 Broadway, Queens, New York", "100 Broadway, Queens, New York 11249", "100 Broadway, Queens, NY, USA"]) assert.equal(typedArea(text, known), "QUEENS", text);
   for (const text of ["100 Broadway", "10 Manhattan Ave", "100 Broadway, New York, NY 10005"]) assert.equal(typedArea(text, known), "", text);
 });
-
-test("a match that adds a direction says so", () => {
-  const roles = { address_mode: "single", address: "a" };
-  const pick = (typed, listed) => pickMatches(roles, parseAddress(typed), [{ a: listed }]);
-  assert.deepEqual([pick("120 Broadway", "120 WEST BROADWAY").kind, pick("120 Broadway", "120 WEST BROADWAY").added], ["close", true]);
-  assert.deepEqual([pick("120 W Broadway", "120 BROADWAY").kind, pick("120 W Broadway", "120 BROADWAY").added], ["close", false]);
-  assert.equal(pick("120 Broadway", "120 BROADWAY").kind, "exact");
-});

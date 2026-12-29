@@ -4,6 +4,7 @@
 // askHouse() asks a second site about noise and air. Its answer never decides a verdict.
 import manifest from "../agent-manifest.json" with { type: "json" };
 import { ActionBridgeClient } from "../runtime/action-transport.js";
+import { parseAddress, streetOf } from "./address.js";
 import { TOPIC_NAMES } from "./claims.js";
 
 export const PARTNER = { name: "Public Record", origin: manifest.allowed_peers[0] };
@@ -61,9 +62,7 @@ export async function ask(where, requests, confirm) {
 const texts = list => (Array.isArray(list) ? list : []).filter(text => typeof text === "string" && text.trim()).slice(0, 6).map(text => text.slice(0, 400));
 
 export const STATES = { CA: "California", FL: "Florida", IL: "Illinois", KY: "Kentucky", LA: "Louisiana", MD: "Maryland", MI: "Michigan", MN: "Minnesota", MO: "Missouri", NC: "North Carolina", NY: "New York", OH: "Ohio", TN: "Tennessee", TX: "Texas", WA: "Washington" };
-const IN_FULL = { n: "north", s: "south", e: "east", w: "west", ne: "northeast", nw: "northwest", se: "southeast", sw: "southwest", st: "street", ave: "avenue", av: "avenue", rd: "road", blvd: "boulevard", dr: "drive", ln: "lane", pl: "place", ct: "court", pkwy: "parkway", hwy: "highway", ter: "terrace", sq: "square", plz: "plaza" };
-const STREET_TYPE = /^(street|avenue|road|boulevard|drive|lane|place|court|parkway|highway|terrace|square|plaza)$/;
-const streetWords = text => (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(word => IN_FULL[word] ?? word.replace(/^(\d+)(?:st|nd|rd|th)$/, "$1"));
+const inOneWord = name => name.replaceAll(" ", "");
 
 /**
  * The place on the map that is this address: the same house number, street, city and state. A
@@ -73,35 +72,37 @@ const streetWords = text => (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(w
  * :param names: The ways to write the city, or the borough in a city that has them.
  */
 export function sameHouse(places, building, state, names) {
-  const [, number, street] = building.trim().match(/^(\S+)\s+(.+)$/) ?? [];
-  if (!number) return undefined;
-  const wanted = streetWords(street);
-  const typed = wanted.some(word => STREET_TYPE.test(word));
+  const wanted = parseAddress(building);
+  if (!wanted) return undefined;
   const cities = names.map(name => name.toLowerCase());
-  return (Array.isArray(places) ? places : []).find(({ label, lat, lon } = {}) => {
-    if (typeof label !== "string" || !Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+  const found = (Array.isArray(places) ? places : []).flatMap(place => {
+    const { label, lat, lon } = place ?? {};
+    if (typeof label !== "string" || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
     // "4725, South Michigan Avenue, Chicago, Cook County, Illinois". A building's name may come first.
     const parts = label.split(",").map(part => part.trim());
-    const at = parts.slice(0, 2).indexOf(number);
-    if (at < 0) return false;
-    const found = streetWords(parts[at + 1] ?? "");
+    const at = parts.slice(0, 2).findIndex(part => part.toUpperCase() === wanted.house);
+    const street = at < 0 ? null : parseAddress(`${parts[at]} ${parts[at + 1]}`);
     const rest = parts.slice(at + 2);
-    return wanted.every(word => found.includes(word)) && found.every(word => wanted.includes(word) || (!typed && STREET_TYPE.test(word)))
+    const same = street && street.direction === wanted.direction && inOneWord(street.name) === inOneWord(wanted.name) && (!wanted.type || street.type === wanted.type)
       && rest.includes(STATES[state]) && rest.some(part => cities.includes(part.toLowerCase().replace(/^(?:city of|the) /, "")));
+    return same ? [{ place, type: street.type }] : [];
   });
+  // "100 Park" can be Park Avenue or Park Place.
+  return new Set(found.map(({ type }) => type)).size === 1 ? found[0].place : undefined;
 }
 
 /**
  * Ask the House what is near an address, after the visitor agrees. It gets the house number, street,
  * city and state, without the apartment, and then the point on the map that it found.
  *
- * :param where: {address, place, state, names}. names are as in sameHouse().
+ * :param where: {address, place, state, names, cities}. names are as in sameHouse(), and cities are
+ *   the city names to drop from the end of the address.
  * :param confirm: Shows the address to the visitor and resolves to true or false.
  * :param send: Runs one action of another site.
  * :return: {ok: true, label, senses}, {ok: false, reason}, or null when the visitor said no.
  */
-export async function askHouse({ address, place, state, names }, confirm, send = call) {
-  const building = address.split(",")[0].replace(/\s*,?\s*(?:#|\b(?:apt|apartment|unit|suite|ste)\b\.?)\s*[\w-]+/i, "");
+export async function askHouse({ address, place, state, names, cities }, confirm, send = call) {
+  const building = streetOf(address, cities);
   const query = `${building}, ${place}, ${state}`;
   const yes = await confirm(query);
   const note = (words, args, decision) => log.push({ words: `${words}, from ${HOUSE.name}`, args, at: new Date(), decision });

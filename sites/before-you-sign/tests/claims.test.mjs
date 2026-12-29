@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CLAIMS, findClaims, judge, requestsFor } from "../js/claims.js";
+import { CLAIMS, findClaims, judge, oneBuilding, requestsFor } from "../js/claims.js";
 
 const YEAR = 2026;
 const found = (topic, more = {}) => ({ ok: true, topic, total: 0, address_total: 0, open: 0, by_status: {}, by_year: [], undated: 0, rows: [], one_record_is: { violations: "violation", permits: "permit", service_requests: "request" }[topic], roles: { date: "d", description: "about" }, ...more });
@@ -131,7 +131,7 @@ test("the chat's question and every request it leads to are logged", async () =>
 });
 
 test("the shared files are the first site's own", async () => {
-  for (const file of ["js/year-chart.js", "year-chart.css", "chat.css", "data/registry.json"]) {
+  for (const file of ["js/address.js", "js/year-chart.js", "year-chart.css", "chat.css", "data/registry.json"]) {
     const [mine, theirs] = await Promise.all(["..", "../../public-record"].map(site => readFile(new URL(`${site}/${file}`, import.meta.url), "utf8")));
     assert.equal(mine, theirs, file);
   }
@@ -161,6 +161,12 @@ test("Ask the House gets the address and a point, only after a yes, and only for
   assert.equal(yes.answer.label, spot.label);
   assert.deepEqual([yes.answer.senses[0].facts, yes.answer.senses[0].questions, yes.answer.senses[0].limits[0].length], [["A busy road is 55 m to the north."], [], 400]);
 
+  for (const address of ["4725 S Michigan Ave Apt #3B", "4725 S Michigan Ave Unit #3", "4725 S Michigan Ave Fl 3", "4725 S Michigan Ave Chicago", "4725 S Michigan Ave #3, Chicago, IL 60615"]) {
+    const sent = [];
+    await askHouse({ ...where, address, cities: ["Chicago"] }, async query => sent.push(query), async () => null);
+    assert.deepEqual(sent, ["4725 S Michigan Ave, Chicago, IL"], address);
+  }
+
   const other = await run(true, [{ ...spot, label: "4725, South Michigan Avenue, Atlanta, Georgia" }]);
   assert.deepEqual([other.answer.ok, other.sent.length], [false, 1]);
   assert.match(other.answer.reason, /did not find this exact address/);
@@ -176,6 +182,8 @@ test("only the same number, street, city and state on the map is the same house"
     ["7535, Southwest 88th Street, Miami-Dade County, Florida", "7535 SW 88 St", "FL", "Miami-Dade County"],
     ["100, Broadway, Manhattan, New York County, City of New York, New York", "100 Broadway", "NY", "Manhattan"],
     ["900, Grand Concourse, The Bronx, New York", "900 Grand Concourse", "NY", "Bronx"],
+    ["1300, Saint Charles Avenue, New Orleans, Louisiana", "1300 St Charles Ave", "LA", "New Orleans"],
+    ["350, 5th Avenue, Manhattan, New York", "350 Fifth Ave", "NY", "Manhattan"],
   ];
   const no = [
     ["4725, North Michigan Avenue, Chicago, Illinois", "4725 S Michigan Ave", "IL", "Chicago"],
@@ -188,22 +196,67 @@ test("only the same number, street, city and state on the map is the same house"
     ["37-55, 30th Street, Queens, New York", "37-10 30th St", "NY", "Queens"],
     ["414, East 12th Street, Kansas City, Kansas", "414 E 12th St", "MO", "Kansas City"],
     ["100, Broadway, Manhattan, New York", "100 Broadway", "NY"],
+    ["100, North West Avenue, Chicago, Illinois", "100 W North Ave", "IL", "Chicago"],
+    ["100, Main Street, Zachary, East Baton Rouge Parish, Louisiana", "100 Main St", "LA", "Baton Rouge"],
     ["100, Broadway, Manhattan, New York", "Broadway", "NY", "Manhattan"],
   ];
   for (const args of yes) assert.equal(is(...args), true, args.join(" | "));
   for (const args of no) assert.equal(is(...args), false, args.join(" | "));
+  const park = ["Place", "Avenue"].map(type => ({ label: `100, Park ${type}, Brooklyn, New York`, lat: 1, lon: 2 }));
+  assert.deepEqual([sameHouse(park, "100 Park", "NY", ["Brooklyn"]), sameHouse(park, "100 Park Ave", "NY", ["Brooklyn"])], [undefined, park[1]]);
   // Every state in the registry has its full name, so no city is refused for lack of it.
   for (const { place, state } of registry.entries) assert.ok(STATES[state], `${place}, ${state}`);
 });
 
-test("another street's records never decide a verdict when a list has the exact address", async () => {
-  const { sameBuilding } = await import("../js/claims.js");
-  const west = { ...found("violations", { total: 6, address_total: 6, open: 5 }), match: "close", direction_added: true, matched: [{ address: "120 WEST BROADWAY", records: 6 }] };
-  const exact = { ...found("permits", { total: 2, address_total: 2 }), match: "exact" };
-  const [left, kept] = sameBuilding([west, exact]);
-  assert.equal(kept, exact);
-  assert.equal(left.ok, false);
-  assert.match(left.reason, /120 WEST BROADWAY, which may be another building/);
-  // Without an exact match anywhere it may just be the full address, so it stays, with its warning.
-  assert.deepEqual(sameBuilding([west]), [west]);
+const NYC = { place: "New York City", cities: ["New York", "Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"], areas: ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"] };
+const CHICAGO = { place: "Chicago" };
+const at = (topic, match, ...addresses) => ({ ...found(topic, { total: 6, address_total: 6, open: 5 }), match, matched: addresses.map(address => ({ address, records: 6 })) });
+const used = ({ answers }) => answers.map(({ ok }) => ok);
+
+test("another street's records never decide a verdict, whichever way the direction differs", () => {
+  const permits = at("permits", "exact", "120 BROADWAY (MANHATTAN)");
+  const west = oneBuilding([at("violations", "close", "120 WEST BROADWAY (MANHATTAN)"), permits], "120 Broadway, Manhattan", NYC);
+  assert.deepEqual([used(west), west.options, west.answers[1] === permits], [[false, true], [], true]);
+  assert.match(west.answers[0].reason, /120 WEST BROADWAY \(MANHATTAN\), which may be another building/);
+  const plain = oneBuilding([at("violations", "close", "120 BROADWAY (MANHATTAN)"), at("permits", "exact", "120 WEST BROADWAY (MANHATTAN)")], "120 West Broadway, Manhattan", NYC);
+  assert.deepEqual([used(plain), plain.options], [[false, true], []]);
+  // A typed direction that no list has is still another street.
+  assert.deepEqual(used(oneBuilding([at("violations", "close", "120 BROADWAY")], "120 W Broadway", NYC)), [false]);
+  // Without a typed direction it may just be the full address, so it stays, with its warning.
+  assert.deepEqual(oneBuilding([at("violations", "close", "4725 S MICHIGAN AVE"), at("permits", "close", "4725 S MICHIGAN AVE")], "4725 Michigan Ave", CHICAGO), { answers: [at("violations", "close", "4725 S MICHIGAN AVE"), at("permits", "close", "4725 S MICHIGAN AVE")], options: [] });
+});
+
+test("lists that found different buildings lead to a question, and each choice answers it", () => {
+  const boroughs = oneBuilding([at("violations", "exact", "100 BROADWAY (BROOKLYN)"), at("permits", "exact", "100 BROADWAY (MANHATTAN)")], "100 Broadway", NYC);
+  assert.deepEqual(boroughs.options, ["100 Broadway, Brooklyn", "100 Broadway, Manhattan"]);
+  assert.deepEqual(oneBuilding([{ ok: false, topic: "violations", areas: ["BROOKLYN", "QUEENS"] }, at("permits", "exact", "100 BROADWAY (Manhattan)")], "100 Broadway", NYC).options.length, 3);
+  assert.deepEqual(oneBuilding([at("service_requests", "exact", "100 BROADWAY (Unspecified)"), at("permits", "exact", "100 BROADWAY (MANHATTAN)")], "100 Broadway", NYC).options, []);
+  const state = oneBuilding([at("violations", "close", "100 N STATE ST"), at("permits", "close", "100 S STATE ST", "100 S STATE ST FL 2")], "100 State St", CHICAGO);
+  assert.deepEqual(state.options, ["100 N STATE ST", "100 S STATE ST"]);
+  assert.deepEqual(oneBuilding([at("violations", "exact", "100 N STATE ST"), { ok: true, topic: "permits", match: "none", matched: [] }], state.options[0], CHICAGO).options, []);
+  assert.deepEqual(oneBuilding([at("violations", "close", "100 PARK AVE"), at("permits", "close", "100 PARK PL")], "100 Park", CHICAGO).options, ["100 PARK AVE", "100 PARK PL"]);
+});
+
+test("a list that has the address only in another town is left out", () => {
+  const known = oneBuilding([at("violations", "exact", "1000 MAIN ST"), at("service_requests", "close", "1000 Main St, Huntland, TN 37345, United States")], "1000 Main St", { place: "Nashville" });
+  assert.deepEqual([used(known), known.options], [[true, false], []]);
+});
+
+test("a list with only other streets does not stop a check that another list can answer", () => {
+  const choices = { ok: false, topic: "violations", choices: ["120 EAST BROADWAY", "120 WEST BROADWAY"], reason: "Several" };
+  const known = oneBuilding([choices, at("permits", "exact", "120 BROADWAY (MANHATTAN)")], "120 Broadway, Manhattan", NYC);
+  assert.deepEqual([used(known), known.options, known.answers[0].other], [[false, true], [], true]);
+  assert.deepEqual(oneBuilding([choices], "120 Broadway, Manhattan", NYC).options, choices.choices);
+});
+
+test("a list without a status never says that nothing is open", () => {
+  const unknown = verdict("up_to_code", found("violations", { total: 132, address_total: 132, open: null, by_status: { Enforce: 132 } }));
+  assert.deepEqual([unknown.verdict, unknown.because], ["none", "There are 132 violations on file. This list does not show which ones are still open."]);
+  const permit = verdict("renovated", permits([{ d: "2025-03-02T00:00:00.000" }], { roles: { date: "d", description: "about", status: null } }));
+  assert.deepEqual([permit.verdict, /does not say whether a permit was issued/.test(permit.because)], ["none", true]);
+});
+
+test("old work, other places, requests and questions make no claim, however the sentence is built", () => {
+  for (const text of ["Fully renovated with new kitchen, bath and windows in 2015.", "Renovated kitchen, 2018", "Near shops, restaurants and the newly renovated library", "Similar renovated units available", "Requires gut renovation", "Is this a renovated unit?", "5 min walk to the newly renovated library", "Our sister building is newly renovated", "Perfect for a gut renovation", "There is no guarantee that it is up to code", "Well maintained garden"]) assert.deepEqual(findClaims(text), [], text);
+  for (const [text, id] of [["This won't last long, newly renovated 2BR!", "renovated"], ["Half a block from the train, newly renovated 2BR", "renovated"], ["Near the train, sunny and newly renovated 2BR", "renovated"], ["Newly renovated 2BR in a building built in 1920.", "renovated"], ["Newly renovated 2BR. Interested?", "renovated"], ["Newly renovated, circa 1910 building", "renovated"], ["Renovated 2BR, $2,000 a month", "renovated"], ["Newly renovated 2BR, new floors, available from 2027", "renovated"], ["Perfect for families, quiet building", "quiet"]]) assert.deepEqual(findClaims(text).map(claim => claim.id), [id], text);
 });

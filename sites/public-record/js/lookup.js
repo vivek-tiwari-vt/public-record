@@ -1,6 +1,6 @@
 // Looks an address up in one dataset. Code builds every query from the registry's roles;
 // nothing a visitor or a model writes reaches a portal except as an escaped value.
-import { addressColumns, addressFilter, addressLabel, areaOf, matchedFilter, parseAddress, pickMatches, quote, typedArea } from "./address.js";
+import { addressColumns, addressFilter, addressLabel, areaOf, inOneTown, matchedFilter, parseAddress, pickMatches, quote, typedArea } from "./address.js";
 import { PortalError, portalOf, wasCut } from "./portals.js";
 
 // shortcut: rows come from the 100 most common spellings of an address, or fewer where the portal takes only
@@ -98,7 +98,10 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const groups = await portal.read(entry, countUrl, timeout);
   // The borough comes first, so a street in another borough never changes the match.
   const area = roles.area ? typedArea(text, entry.areas) : "";
-  const picked = pickMatches(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, entry.cities ?? [entry.place]);
+  const cities = entry.cities ?? [entry.place];
+  const town = inOneTown(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, text, cities, entry.state);
+  if (town.towns) return { ok: false, reason: `This address is in more than one town: ${town.towns.join(", ")}. Add the town after the address.`, areas: town.towns };
+  const picked = pickMatches(roles, address, town.rows, cities);
   if (picked.kind === "several") return { ok: false, reason: `This could be more than one address: ${picked.choices.join("; ")}. Type the full one.`, choices: picked.choices };
   const areas = roles.area ? [...new Set(picked.rows.map(row => areaOf(roles, row)).filter(Boolean))] : [];
   if (areas.length > 1) return { ok: false, reason: `This address is in more than one area: ${areas.join(", ")}. Add the area after the address.`, areas };
@@ -122,8 +125,7 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const openCount = counts => (openWords.size ? [...counts].reduce((sum, [status, n]) => sum + (openWords.has(status.toUpperCase()) ? n : 0), 0) : null);
   const result = {
     ok: true,
-    match: picked.kind,
-    ...(picked.added ? { direction_added: true } : {}),
+    match: picked.kind === "exact" && town.elsewhere ? "close" : picked.kind,
     matched: [...labels].map(([address, records]) => ({ address, records })),
     total,
     address_total: total,
@@ -144,12 +146,14 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   ];
   const kept = matched.slice(0, SPELLING_LIMIT).map(({ row }) => row);
   const spelled = () => `(${matchedFilter(roles, kept)})`;
-  const urls = at => {
-    const where = [at, ...narrowed].join(" AND ");
+  const urls = (at, more = []) => {
+    const where = [at, ...narrowed, ...more].join(" AND ");
     return [portal.newest(entry, shownColumns(roles), where, Math.min(limit, 20)), portal.counts(entry, roles.status ? [roles.status] : [], where, { year: Boolean(roles.date) })];
   };
-  const fits = at => urls(at).every(url => url.length <= portal.maxUrl);
+  // With room for a year, so pressing a year reads the same spellings as its column counted.
+  const fits = at => urls(at, year || !roles.date ? [] : portal.inYear(entry, FIRST_YEAR)).every(url => url.length <= portal.maxUrl);
   while (kept.length > 1 && !fits(spelled())) kept.pop();
+  if (!fits(spelled())) return { ok: false, reason: "These words are too long for the city's server. Use fewer or shorter ones." };
   result.rows_complete = matched.length === kept.length;
   // A first search for words can take a city's server too long, but it keeps working on it, so a second one is quick.
   const patiently = work => work().catch(error => {

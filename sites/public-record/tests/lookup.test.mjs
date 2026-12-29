@@ -9,7 +9,7 @@ const entry = {
   roles: { address_mode: "single", address: "a", area: "boro", status: "s", date: "d", description: "about" }, open_status_values: ["Open"],
 };
 const row = (a, boro, s, n) => ({ a, boro, s, n: String(n) });
-async function lookup(text, rows, { years = [], asked = [], ...options } = {}) {
+async function lookup(text, rows, { years = [], asked = [], list = entry, ...options } = {}) {
   const real = globalThis.fetch;
   globalThis.fetch = async url => {
     const query = new URL(url).searchParams;
@@ -19,7 +19,7 @@ async function lookup(text, rows, { years = [], asked = [], ...options } = {}) {
     return years === "down" ? new Response("", { status: 500 }) : Response.json(years);
   };
   try {
-    return await lookupAddress(entry, text, options);
+    return await lookupAddress(list, text, options);
   } finally {
     globalThis.fetch = real;
   }
@@ -78,4 +78,60 @@ test("a year or a word narrows the records, never the address", async () => {
 
 test("a narrowed lookup that cannot be counted is a failure, not a zero", async () => {
   await assert.rejects(lookup("100 Broadway, Manhattan", BROADWAY, { years: "down", mentions: ["rats"] }), /error 500/);
+});
+
+const nashville = { ...entry, place: "Nashville", state: "TN", areas: undefined, cities: undefined, roles: { ...entry.roles, area: undefined } };
+const town = (text, n = 1) => ({ a: text, s: "Open", n: String(n) });
+const NASHVILLE = [town("1000 Main St, Nashville, TN 37206, United States", 20), town("1000 Main St", 4), town("1000 Main St, Huntland, TN 37345, United States", 2), town("1000 Main St, Centerton, AR 72719, United States", 9)];
+
+test("records of another town or state are never added to the city's own", async () => {
+  const own = await lookup("1000 Main St", NASHVILLE, { list: nashville });
+  assert.deepEqual([own.match, own.total], ["exact", 24]);
+  const typed = await lookup("1000 Main St, Huntland, TN", NASHVILLE, { list: nashville });
+  assert.deepEqual([typed.match, typed.total, typed.matched[0].address], ["exact", 2, "1000 Main St, Huntland, TN 37345, United States"]);
+  // Nothing in the typed town, or nothing in the city: the page asks the visitor to check the address.
+  assert.equal((await lookup("1000 Main St, Dickson", NASHVILLE, { list: nashville })).match, "close");
+  assert.deepEqual([(await lookup("1000 Main St", NASHVILLE.slice(2), { list: nashville })).match, (await lookup("1000 Main St", NASHVILLE.slice(3), { list: nashville })).match], ["close", "none"]);
+  for (const text of ["1000 Main St, Apt 3", "1000 Main St, Nashville, TN 37206", "1000 Main St, Nashville"]) assert.equal((await lookup(text, NASHVILLE, { list: nashville })).match, "exact", text);
+});
+
+test("one building under two town names or two ZIP codes stays whole", async () => {
+  const bend = [town("100 Example Rd, Nashville, TN 37115, United States", 3), town("100 Example Rd, Madison, TN 37115, United States", 5)];
+  assert.equal((await lookup("100 Example Rd", bend, { list: nashville })).total, 8);
+  assert.equal((await lookup("100 Example Rd, Madison", bend, { list: nashville })).total, 8);
+  assert.equal((await lookup("400 Broadway", [town("400 Broadway, Nashville, TN 37203"), town("400 Broadway, Nashville, TN 37219")], { list: nashville })).total, 2);
+});
+
+test("an address in several other towns leads to a question", async () => {
+  const found = await lookup("202 N Main St", [town("202 N Main St, Ashland City, TN 37015, United States"), town("202 N Main St, Dickson, TN 37055, United States")], { list: nashville });
+  assert.deepEqual([found.ok, found.areas], [false, ["ASHLAND CITY", "DICKSON"]]);
+});
+
+test("a town without a comma before it, or on its own line, is read too", async () => {
+  const austin = [town("100 12th St Ste 100 Pflugerville, TX 78660-3816", 6), town("100 12th St Austin, TX 78701", 2)];
+  assert.equal((await lookup("100 12th St", austin, { list: { ...nashville, place: "Austin", state: "TX" } })).total, 2);
+  const zachary = [town("100 MAIN ST \nZACHARY, LA 70791", 6), town("100 MAIN ST \nBATON ROUGE, LA 70801", 2)];
+  assert.equal((await lookup("100 Main St", zachary, { list: { ...nashville, place: "Baton Rouge", state: "LA" } })).total, 2);
+});
+
+test("a pressed year reads the same spellings as its column counted", async () => {
+  const list = { place: "Raleigh", state: "NC", service: "https://portal.test/x/FeatureServer/0", object_id: "id", open_status_values: [], roles: { address_mode: "single", address: "a", date: "d" } };
+  const features = Array.from({ length: 60 }, (_, i) => ({ attributes: { a: `100 LONG STREET NAME AVE UNIT ${100 + i}`, records: 1 } }));
+  const wheres = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async url => {
+    assert.ok(String(url).length <= 1950, "every request fits the server");
+    const where = new URL(url).searchParams.get("where");
+    if (where.includes(" in (")) wheres.push(where.match(/ in \((.*?)\)/)[1]);
+    return Response.json({ features });
+  };
+  try {
+    const all = await lookupAddress(list, "100 Long Street Name Ave");
+    await lookupAddress(list, "100 Long Street Name Ave", { year: 2025 });
+    assert.deepEqual([all.rows_complete, wheres.length, new Set(wheres).size], [false, 4, 1]);
+    const long = await lookupAddress(list, "100 Long Street Name Ave", { mentions: Array.from({ length: 8 }, () => "é".repeat(40)) });
+    assert.match(long.reason, /too long/);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
