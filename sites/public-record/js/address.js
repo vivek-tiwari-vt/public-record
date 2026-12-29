@@ -27,7 +27,7 @@ const directionOf = lookupTable(DIRECTIONS);
 // shortcut: other names are found only as typed, because a gap between any two letters took over 20 seconds
 // on New York's 311 list. Add a word here when a city writes a street both ways.
 const NAME_START = /^(LA|LE|DE|DU|EL|LOS|LAS|MC|MAC|VAN|VON|O)(?=[A-Z]{3})/;
-const NAME_END = /(?<=[A-Z]{3})(?=(?:BAY|BREEZE|BROOK|CLIFF|CREEK|CREST|FRONT|GATE|HILL|LAWN|PLAINS|POINT|PORT|RIDGE|STAR|VIEW|WATER|WOOD)S?$)/;
+const NAME_END = /(?<=[A-Z] ?[A-Z] ?[A-Z])(?=(?:BAY|BREEZE|BROOK|CLIFF|CREEK|CREST|FRONT|GATE|HILL|LAWN|PLAINS|POINT|PORT|RIDGE|STAR|VIEW|WATER|WOOD)S?$)/;
 
 const COUNTRY = /[\s,]*\b(?:USA|UNITED STATES)\s*$/;
 
@@ -98,7 +98,7 @@ export function parseAddress(text, cities = []) {
     .filter((word, index) => words.length === 1 || index > 0 || plainWord(word) !== "ST")
     .map(word => {
       if (/^\d+$/.test(plainWord(word))) return plainWord(word);
-      return words.length > 1 && typeOf.has(word) ? typePrefix(word) : word.replace(/[^A-Z0-9]+/g, " ").replace(NAME_END, " ").replace(NAME_START, "$1 ");
+      return words.length > 1 && typeOf.has(word) ? typePrefix(word) : word.replace(/[^A-Z0-9]+/g, " ").replace(NAME_START, "$1 ").replace(NAME_END, " ");
     })
     .join(" ").trim();
   return name ? { house: match[1].replace(/\s+/g, " "), direction, name, type, search } : null;

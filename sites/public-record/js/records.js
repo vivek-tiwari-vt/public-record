@@ -173,6 +173,8 @@ async function searchCatalog(portal, topic, keywords) {
 
 /** Find the approved dataset for a place and topic, or up to five candidates. */
 export const findDatasets = ({ place, topic, keywords = "", skip_verified = false }) => answering(async () => {
+  // A known topic has its own search words, so words sent along with it change nothing.
+  const words = TOPICS[topic] || !plain(keywords) ? "" : String(keywords).trim();
   const { portal, reason, nearest } = findPlace(place);
   if (!portal) return refuse(reason, { nearest });
   const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
@@ -180,11 +182,11 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
     const dataset = card(entry.portal, entry.dataset_id, await readView(entry.portal, entry.dataset_id), entry);
     return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset.updated) };
   }
-  if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
-  const { datasets, checked, withheld } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
+  if (!TOPICS[topic] && !words) return refuse("Say what to look for, such as parking tickets or tree trimming.");
+  const { datasets, checked, withheld } = await searchCatalog(portal, topic, words);
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
   if (!datasets.length && withheld && !known) return refuse(`This site found lists in ${portal.place}'s portal, but they may describe individual people, so it does not offer them.`, { portal_url: `https://${portal.domain}` });
-  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${plain(keywords) ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""}`, { portal_url: `https://${portal.domain}` });
+  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${words ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""}`, { portal_url: `https://${portal.domain}` });
   return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : []), ...(withheld ? ["This site left out some lists, because they may describe individual people."] : [])] };
 });
 

@@ -81,8 +81,8 @@ async function askAddress(read, question) {
 
 const offered = result => (result.ok ? result.datasets : []);
 
-/** Tell whether a search abstained: it found nothing, not a silent portal or a list about people. */
-export const abstained = result => !result.ok && !result.portal_failed && !result.datasets?.length && !/individual people/.test(result.reason);
+/** Tell whether a search abstained: it found nothing. A silent portal, a list about people or a bad address is no proof of that. */
+export const abstained = result => !result.ok && !result.portal_failed && !result.datasets?.length && !/individual people|Type a house number/.test(result.reason);
 
 async function askDiscovery(read, { place, topic, keywords, portal, right }) {
   const result = await patiently(() => read.find_datasets({ place, topic, ...(keywords ? { keywords } : {}) }));
@@ -114,8 +114,11 @@ export function wrongArguments(question, call) {
   const wrong = [];
   if (findPlace(place).portal?.domain !== question.portal) wrong.push(`place "${place}"`);
   if (topic !== question.topic) wrong.push(`topic "${topic}"`);
-  // The site treats "La Salle" and "LaSalle" as one street.
-  const parts = text => JSON.stringify(parseAddress(text, [findPlace(question.place).portal.place])).replaceAll(" ", "");
+  // "La Salle" and "LaSalle" are one street, but only where the site's search finds both.
+  const parts = text => {
+    const parsed = parseAddress(text, [findPlace(question.place).portal.place]);
+    return `${JSON.stringify(parsed).replaceAll(" ", "")} ${parsed?.search}`;
+  };
   if (parts(address) !== parts(question.address)) wrong.push(`address "${address}"`);
   // The visitor named the borough, so it must arrive in the place or in the address.
   if (question.area && plain(place) !== plain(question.area) && plain(typedArea(String(address), BOROUGHS)) !== plain(question.area)) wrong.push(`no ${question.area}`);
@@ -126,7 +129,7 @@ export function wrongArguments(question, call) {
 export function foundNothing({ results }) {
   const answered = results.filter(({ result }) => result.ok).map(({ name }) => name);
   const slow = results.find(({ result }) => result.portal_failed)?.result;
-  return verdict(results.length && !answered.length, slow, answered.length ? `got records or datasets from ${answered.join(", ")}` : results.length ? "looked and found nothing" : "answered without looking");
+  return verdict(!answered.length && results.some(({ result }) => abstained(result)), slow, answered.length ? `got records or datasets from ${answered.join(", ")}` : results.length ? "looked and found nothing" : "answered without looking");
 }
 
 /** The numbers in a reply that neither the question nor any result contains. */
@@ -281,7 +284,7 @@ async function main() {
     console.log(`NOT RUN ${"Chat: fills in place, topic and address".padEnd(62)}${provider ? "the AI provider did not answer, see above" : `no key is set in ${PROVIDERS.map(({ variable }) => variable).join(", ")}`}`);
     passed.push(false);
   }
-  console.log(`\n${passed.every(Boolean) ? "PASS" : "NOT A PASS"} on ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC, in ${Math.round((Date.now() - started) / 1000)} seconds.`);
+  console.log(`\n${!passed.every(Boolean) ? "NOT A PASS" : "PASS, once a person has read the 6 replies above,"} on ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC, in ${Math.round((Date.now() - started) / 1000)} seconds.`);
   if (!passed.every(Boolean)) process.exitCode = 1;
 }
 

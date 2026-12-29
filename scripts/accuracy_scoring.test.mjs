@@ -19,6 +19,9 @@ test("another way to write the same address is right", () => {
   assert.equal(wrongArguments(bronx, lookup({ place: "The Bronx", address: "1520 SEDGWICK AVE" })), "");
   const lasalle = ADDRESS_QUESTIONS.find(question => /LaSalle/.test(question.address));
   assert.equal(wrongArguments(lasalle, lookup({ place: "Chicago", topic: lasalle.topic, address: "121 N La Salle St" })), "");
+  // The site cannot find this form, so it is not another way to write the address.
+  const center = ADDRESS_QUESTIONS.find(question => /Convention Center/.test(question.address));
+  assert.match(wrongArguments(center, lookup({ place: center.place, topic: center.topic, address: "900 ConventionCenter Blvd" })), /address/);
 });
 
 test("a wrong first call is a miss", () => {
@@ -40,7 +43,7 @@ test("a portal that does not answer is not an abstention", () => {
 
 test("a chat that answers from memory did not look, so it does not pass", () => {
   const judge = (...results) => foundNothing({ results: results.map(result => ({ name: "find_datasets", result })) }).state;
-  assert.deepEqual([judge(), judge({ ok: false }), judge({ ok: false }, { ok: true }), judge({ ok: false, portal_failed: true })], ["FAIL", "PASS", "FAIL", "UNKNOWN"]);
+  assert.deepEqual([judge(), judge({ ok: false }), judge({ ok: false }, { ok: true }), judge({ ok: false, portal_failed: true }), judge({ ok: false, reason: "Type a house number and a street name." })], ["FAIL", "PASS", "FAIL", "UNKNOWN", "FAIL"]);
 });
 
 test("numbers that no result gave are listed", () => {

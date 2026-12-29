@@ -76,7 +76,8 @@ test("Parkhill and Park Hill are one street name", () => {
     assert.match(addressFilter(single, typed), /like '%PARK%HILL%'/, text);
     assert.deepEqual(pickMatches(single, typed, rows).rows, rows.slice(0, 2), text);
   }
-  assert.match(addressFilter(single, parseAddress("100 Lakeview Ave")), /like '%LAKE%VIEW%'/);
+  assert.match(addressFilter(single, parseAddress("100 Lakeview Ave")), /like '%LA%KE%VIEW%'/);
+  assert.match(addressFilter(single, parseAddress("100 McElwood Ave")), /like '%MC%EL%WOOD%'/);
   assert.match(addressFilter(single, parseAddress("100 Hill St")), /like '%HILL%'/);
 });
 
