@@ -84,7 +84,7 @@ function addUp(rows, { status: column }, openWords) {
  * :param mentions: Count and read only the records whose description has one of these words.
  *   Both apply after the address is matched, so they cannot change which address it is.
  * :return: {ok: true, match, matched, total, address_total, open, by_status, by_year, undated, rows, queries}
- *   or {ok: false, reason}, with choices or areas when the visitor must say which address they mean.
+ *   or {ok: false, reason}, with choices, areas or towns when the visitor must say which address they mean.
  *   open is null when the dataset has no status that means open, and by_year is null when the
  *   years could not be counted.
  */
@@ -100,7 +100,7 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const area = roles.area ? typedArea(text, entry.areas) : "";
   const cities = entry.cities ?? [entry.place];
   const town = inOneTown(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, text, cities, entry.state);
-  if (town.towns) return { ok: false, reason: `This address is in more than one town: ${town.towns.join(", ")}. Add the town after the address.`, areas: town.towns };
+  if (town.towns) return { ok: false, reason: `This address is in more than one town: ${town.towns.join(", ")}. Add the town after the address.`, towns: town.towns };
   const picked = pickMatches(roles, address, town.rows, cities);
   if (picked.kind === "several") return { ok: false, reason: `This could be more than one address: ${picked.choices.join("; ")}. Type the full one.`, choices: picked.choices };
   const areas = roles.area ? [...new Set(picked.rows.map(row => areaOf(roles, row)).filter(Boolean))] : [];
@@ -125,7 +125,9 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const openCount = counts => (openWords.size ? [...counts].reduce((sum, [status, n]) => sum + (openWords.has(status.toUpperCase()) ? n : 0), 0) : null);
   const result = {
     ok: true,
-    match: picked.kind === "exact" && town.elsewhere ? "close" : picked.kind,
+    match: picked.kind === "exact" && town.unsure ? "close" : picked.kind,
+    ...(town.unsure ? { town_unsure: true } : {}),
+    ...(town.leftOut.length ? { other_towns: town.leftOut } : {}),
     matched: [...labels].map(([address, records]) => ({ address, records })),
     total,
     address_total: total,

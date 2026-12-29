@@ -86,25 +86,35 @@ const NASHVILLE = [town("1000 Main St, Nashville, TN 37206, United States", 20),
 
 test("records of another town or state are never added to the city's own", async () => {
   const own = await lookup("1000 Main St", NASHVILLE, { list: nashville });
-  assert.deepEqual([own.match, own.total], ["exact", 24]);
+  assert.deepEqual([own.match, own.total, own.other_towns], ["exact", 24, ["Huntland"]]);
   const typed = await lookup("1000 Main St, Huntland, TN", NASHVILLE, { list: nashville });
   assert.deepEqual([typed.match, typed.total, typed.matched[0].address], ["exact", 2, "1000 Main St, Huntland, TN 37345, United States"]);
   // Nothing in the typed town, or nothing in the city: the page asks the visitor to check the address.
   assert.equal((await lookup("1000 Main St, Dickson", NASHVILLE, { list: nashville })).match, "close");
   assert.deepEqual([(await lookup("1000 Main St", NASHVILLE.slice(2), { list: nashville })).match, (await lookup("1000 Main St", NASHVILLE.slice(3), { list: nashville })).match], ["close", "none"]);
-  for (const text of ["1000 Main St, Apt 3", "1000 Main St, Nashville, TN 37206", "1000 Main St, Nashville"]) assert.equal((await lookup(text, NASHVILLE, { list: nashville })).match, "exact", text);
+  assert.equal((await lookup("1000 Main St, Huntland", [town("1000 MAIN ST")], { list: nashville })).town_unsure, true);
+  for (const text of ["1000 Main St, 2nd Floor", "1000 Main St, 3B", "1000 Main St, Nashville, Tennessee", "1000 Main St, Apt 3", "1000 Main St, Nashville, TN 37206", "1000 Main St, Nashville"]) assert.equal((await lookup(text, NASHVILLE, { list: nashville })).match, "exact", text);
 });
 
 test("one building under two town names or two ZIP codes stays whole", async () => {
   const bend = [town("100 Example Rd, Nashville, TN 37115, United States", 3), town("100 Example Rd, Madison, TN 37115, United States", 5)];
   assert.equal((await lookup("100 Example Rd", bend, { list: nashville })).total, 8);
   assert.equal((await lookup("100 Example Rd, Madison", bend, { list: nashville })).total, 8);
+  // Rows without a town and rows of one other town: the list does not say whether they are one building, so all count, with a warning.
+  const pike = [town("1111 Gallatin Pike S", 3), town("1111 Gallatin Pike S, Madison, TN 37115, USA", 5)];
+  for (const text of ["1111 Gallatin Pike S", "1111 Gallatin Pike S, Madison, TN"]) assert.deepEqual((({ match, total }) => [match, total])(await lookup(text, pike, { list: nashville })), ["close", 8], text);
+  const three = await lookup("1920 Gallatin Pike N", [town("1920 Gallatin Pike N", 2), town("1920 Gallatin Pike N, Madison, TN 37115"), town("1920 Gallatin Pike N, Goodlettsville, TN 37072")], { list: nashville });
+  assert.deepEqual([three.match, three.total, three.other_towns], ["close", 2, ["Madison", "Goodlettsville"]]);
+  // Another direction in the city does not hide the typed one in another town.
+  assert.deepEqual((({ match, total }) => [match, total])(await lookup("100 N Main St", [town("100 N Main St, Goodlettsville, TN 37072", 8), town("100 S Main St, Nashville, TN 37206", 3)], { list: nashville })), ["close", 8]);
+  assert.equal((await lookup("420 N Main St", [town("420 Main St, Nashville, TN 37206", 27), town("420 N Main St, Goodlettsville, TN 37072", 1)], { list: nashville })).total, 1);
+  assert.equal((await lookup("414 E 12th St", [town("414 E 12th St 64106", 4)], { list: { ...nashville, place: "Kansas City", state: "MO" } })).total, 4);
   assert.equal((await lookup("400 Broadway", [town("400 Broadway, Nashville, TN 37203"), town("400 Broadway, Nashville, TN 37219")], { list: nashville })).total, 2);
 });
 
 test("an address in several other towns leads to a question", async () => {
   const found = await lookup("202 N Main St", [town("202 N Main St, Ashland City, TN 37015, United States"), town("202 N Main St, Dickson, TN 37055, United States")], { list: nashville });
-  assert.deepEqual([found.ok, found.areas], [false, ["ASHLAND CITY", "DICKSON"]]);
+  assert.deepEqual([found.ok, found.towns], [false, ["Ashland City", "Dickson"]]);
 });
 
 test("a town without a comma before it, or on its own line, is read too", async () => {

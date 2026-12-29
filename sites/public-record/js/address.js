@@ -146,12 +146,14 @@ export function addressLabel(roles, row) {
   return roles.area && row[roles.area] ? `${street} (${row[roles.area]})` : street;
 }
 
-/** The rows with the same house number and street name, whatever their direction and street type. */
+const agrees = (a, b) => !a || !b || a === b;
+
+/** The rows that can be this address: the same house number and street name, and no other direction or street type. */
 function onStreet(roles, address, rows, cities) {
   const joined = name => name.replace(/(?<=[A-Z]) (?=[A-Z])/g, "");
   return rows
     .map(row => ({ row, found: parseAddress(addressLabel({ ...roles, area: null }, row), cities) }))
-    .filter(({ found }) => found && found.house === address.house && joined(found.name) === joined(address.name));
+    .filter(({ found }) => found && found.house === address.house && joined(found.name) === joined(address.name) && agrees(found.direction, address.direction) && agrees(found.type, address.type));
 }
 
 /**
@@ -164,11 +166,9 @@ function onStreet(roles, address, rows, cities) {
  */
 export function pickMatches(roles, address, rows, cities = []) {
   const street = { ...roles, area: null };
-  const same = onStreet(roles, address, rows, cities);
-  const exact = same.filter(({ found }) => found.direction === address.direction && found.type === address.type);
+  const close = onStreet(roles, address, rows, cities);
+  const exact = close.filter(({ found }) => found.direction === address.direction && found.type === address.type);
   if (exact.length) return { kind: "exact", rows: exact.map(({ row }) => row) };
-  const agrees = (a, b) => !a || !b || a === b;
-  const close = same.filter(({ found }) => agrees(found.direction, address.direction) && agrees(found.type, address.type));
   const different = part => new Set(close.map(({ found }) => found[part]).filter(Boolean)).size > 1;
   if (different("direction") || different("type")) {
     // The dataset's own words, so typing a choice back finds it; the shortest has no unit.
@@ -185,12 +185,12 @@ export function pickMatches(roles, address, rows, cities = []) {
 
 const UNIT = /^(?:APT|APARTMENT|UNIT|STE|SUITE|FL|FLOOR|RM|ROOM|BLDG|SPACE|SPC)\b|^#/;
 
-/** The town, state and ZIP that some datasets write after the street: "1000 MAIN ST, MADISON, TN 37115, UNITED STATES". */
+/** The town, state and ZIP that some datasets write after the street: "1000 MAIN ST, MADISON, TN 37115, UNITED STATES". The city itself is "". */
 function townOf(text, cities) {
   const [, before, state, zip] = /^(.*?)[\s,]+([A-Z]{2})[\s,]+(\d{5})(?:-\d{4})?$/s.exec(String(text ?? "").toUpperCase().replace(COUNTRY, "").trim()) ?? [];
-  if (!before) return null;
-  const home = cities.map(city => city.toUpperCase()).find(city => before.endsWith(` ${city}`) || before.endsWith(`,${city}`) || before.endsWith(`\n${city}`));
-  if (home) return { town: "", state, zip };
+  // In "414 E 12TH ST 64106" the two letters are not a state.
+  if (!before || typeOf.has(state) || directionOf.has(state)) return null;
+  if (cities.some(city => new RegExp(`[\\s,]${city.toUpperCase()}$`).test(before))) return { town: "", state, zip };
   // Austin writes "100 12TH ST STE 100 PFLUGERVILLE, TX 78660", so there the town follows the last number or street type.
   const parts = before.split(/[,\n]/);
   const words = parts.at(-1).trim().split(/\s+/);
@@ -198,32 +198,54 @@ function townOf(text, cities) {
   return { town: words.slice(last + 1).join(" "), state, zip };
 }
 
+/** The towns typed after the street. Once the city itself is typed, nothing else there is a town. */
+function typedTowns(text, cities) {
+  const own = cities.map(city => city.toUpperCase());
+  const parts = String(text).toUpperCase().replace(COUNTRY, "").split(",").slice(1).map(part => part.replace(/\b[A-Z]{2}\b\s*(?:\d{5}(?:-\d{4})?)?\s*$/, "").trim());
+  return parts.some(part => own.includes(part)) ? [] : parts.filter(part => part && !UNIT.test(part) && !/^\d/.test(part));
+}
+
 /**
  * Keep the rows of one town. Some lists also cover the towns around the city, and even other states, and
- * more than one of them can have a 1000 Main St. The city's own rows come first, unless another town is typed.
- * One place can have two town names, such as Nashville and Madison, so a row with the same ZIP belongs to it.
- * shortcut: a town without a state after it, as in "100 MAIN ST LEES SUMMIT 64134", counts as the city. Kansas City has about 300 such rows.
+ * more than one of them can have a 1000 Main St. The city's own rows count unless another town is typed.
+ * A ZIP code tells whether two rows are in one place: part of Nashville is also called Madison.
+ * shortcut: a row counts as the city's when its town has no state and ZIP after it, as in "100 MAIN ST LEES SUMMIT 64134". Kansas City has about 300 such rows.
  *
- * :param rows: Rows with the address columns. Only those with this house number and street name count.
+ * :param rows: Rows with the address columns. Only those that can be this address count.
  * :param text: The address as typed.
- * :return: {rows, elsewhere, towns}. elsewhere is true when the rows are not in the city, or not in the typed
- *   town. towns are the names to choose from when the rows are in several towns and none is the city.
+ * :return: {rows, unsure, leftOut, towns}. unsure is true when the rows may be in another town than the one
+ *   meant. leftOut names the towns whose rows were not kept. towns are the names to choose from when the
+ *   rows are in several towns and none is the city.
  */
 export function inOneTown(roles, address, rows, text, cities, state) {
-  const placed = onStreet(roles, address, rows, cities).map(({ row }) => ({ row, at: townOf(addressLabel({ ...roles, area: null }, row), cities) })).filter(({ at }) => !at || at.state === state);
-  const own = cities.map(city => city.toUpperCase());
-  const typed = String(text).toUpperCase().replace(COUNTRY, "").split(",").slice(1).map(part => part.replace(/\b[A-Z]{2}\b\s*(?:\d{5}(?:-\d{4})?)?\s*$|\d{5}(?:-\d{4})?\s*$/, "").trim()).filter(part => part && !UNIT.test(part) && !own.includes(part));
-  const inTyped = placed.filter(({ at }) => at?.town && typed.includes(at.town));
-  const home = placed.filter(({ at }) => !at?.town);
-  const seed = inTyped.length ? inTyped : home;
-  if (!seed.length) {
-    const towns = [...new Map(placed.map(({ at }) => [at.zip, at.town])).values()];
-    return new Set(towns).size > 1 ? { rows: [], towns: [...new Set(towns)] } : { rows: placed.map(({ row }) => row), elsewhere: placed.length > 0 };
+  const similar = onStreet(roles, address, rows, cities);
+  // 420 N Main St in the next town is closer to a typed "420 N Main St" than 420 Main St in the city.
+  const facing = address.direction ? similar.filter(({ found }) => found.direction === address.direction) : [];
+  const all = (facing.length ? facing : similar).map(({ row }) => ({ row, at: townOf(addressLabel({ ...roles, area: null }, row), cities) })).filter(({ at }) => !at || at.state === state);
+  const placed = all.filter(({ at }) => at);
+  const unplaced = all.filter(({ at }) => !at);
+  const typed = typedTowns(text, cities);
+  const answer = (kept, unsure) => ({
+    rows: kept.map(({ row }) => row),
+    unsure: Boolean(unsure && kept.length),
+    leftOut: [...new Set(placed.filter(item => !kept.includes(item)).map(({ at }) => nameOf(at.town || cities[0])))],
+  });
+  const inTyped = placed.filter(({ at }) => typed.includes(at.town));
+  const inCity = placed.filter(({ at }) => !at.town);
+  const seed = inTyped.length ? inTyped : inCity;
+  const zips = new Set((seed.length ? seed : placed).map(({ at }) => at.zip));
+  if (seed.length) {
+    const near = placed.filter(({ at }) => zips.has(at.zip));
+    if (!inTyped.length) return answer([...near, ...unplaced], typed.length);
+    // Rows without a town are the city's when it has its own, and may be the typed town's when it has none.
+    return inCity.length || near.length < placed.length ? answer(near, false) : answer([...near, ...unplaced], unplaced.length);
   }
-  const zips = new Set(seed.map(({ at }) => at?.zip).filter(Boolean));
-  const kept = placed.filter(item => seed.includes(item) || zips.has(item.at?.zip));
-  return { rows: kept.map(({ row }) => row), elsewhere: !inTyped.length && typed.length > 0 && placed.some(({ at }) => at) };
+  if (zips.size <= 1) return answer(all, placed.length || typed.length);
+  if (unplaced.length) return answer(unplaced, true);
+  return { rows: [], towns: [...new Set(placed.map(({ at }) => nameOf(at.town)))] };
 }
+
+const nameOf = town => town.toLowerCase().replace(/\b[a-z]/g, letter => letter.toUpperCase());
 
 /** Build the filter for exactly the address strings that pickMatches() kept. */
 export function matchedFilter(roles, rows) {
