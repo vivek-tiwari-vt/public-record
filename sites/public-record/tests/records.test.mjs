@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { actionDefinitions } from "../js/action-definitions.js";
 import { listsPeople, namesPerson, shownColumns } from "../js/lookup.js";
-import { coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "../js/records.js";
+import { coveredPlaces, describeDataset, findDatasets, findPlace, inBorough, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "../js/records.js";
 
 const OAKLAND = "data.oaklandca.gov";
 const DAY = 86400000;
@@ -313,6 +313,11 @@ test("the next lookup about an address stays in the borough the last one found",
   const next = (address, ...matched) => sameBuilding("New York City", address, matched);
   assert.equal(next("200 Broadway", "200 BROADWAY (Manhattan)"), "200 Broadway, Manhattan");
   assert.equal(next("111 4th Ave", "111 4 AVENUE (BROOKLYN)", "111 4 AVE (BROOKLYN)"), "111 4th Ave, Brooklyn");
+  // With or without a comma, the city after the street is not part of its name.
+  for (const end of [" New York, NY 10038", " New York NY 10038", ", New York, NY 10038", ", New York"]) {
+    assert.equal(next(`200 Broadway${end}`, "200 BROADWAY (Manhattan)"), "200 Broadway, Manhattan", end);
+    assert.equal(inBorough("New York City", `200 Broadway${end}`, "Brooklyn"), "200 Broadway, Brooklyn", end);
+  }
   // A borough the visitor typed stays, and two boroughs or none leave the question open.
   assert.equal(next("200 Broadway, Brooklyn, NY 11211", "200 BROADWAY (MANHATTAN)"), "200 Broadway, Brooklyn, NY 11211");
   assert.equal(next("200 Broadway", "200 BROADWAY (MANHATTAN)", "200 BROADWAY (BROOKLYN)"), "200 Broadway");

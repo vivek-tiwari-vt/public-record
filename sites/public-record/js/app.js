@@ -1,5 +1,5 @@
 // The page: the lookup form, the answer, and the choice between unchecked datasets.
-import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "./records.js";
+import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, inBorough, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "./records.js";
 import registry from "../data/registry.json" with { type: "json" };
 import { HOUSE, askHouse, whereFor } from "./house.js";
 import { moment, readRecheck, whatChanged } from "./recheck.js";
@@ -165,7 +165,7 @@ function foundRecords(result, asked, among, retry) {
   const everything = among ? null : el("p", { className: "everything" }, el("button", { type: "button", className: "choose", onclick: () => run({ place, topic: "all", address: sameBuilding(place, address, (result.matched ?? []).map(item => item.address)) }) }, "See everything at this address"));
   const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
   if (!result.ok) {
-    const options = result.choices ?? result.areas?.map(area => `${address}, ${area}`);
+    const options = result.choices ?? result.areas?.map(area => inBorough(place, address, area));
     return {
       brief: options ? "Which address do you mean?" : "No answer yet",
       nodes: [
