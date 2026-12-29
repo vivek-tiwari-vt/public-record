@@ -72,7 +72,7 @@ flowchart LR
     class house blue
 ```
 
-- **The AI never decides.** The lookup and the listing check use none. In the chat, an AI reads your question and words the answer, but code picks the list, builds the request and decides every verdict. The city's own system does the counting.
+- **The AI never decides.** The lookup and the listing check use none. In the chat, an AI reads your question and words the answer, but code or you pick the list, and code builds the request and decides every verdict. The city's own system does the counting.
 - **A person approved every list the address lookup reads:** 40 lists from 18 cities and counties. For anything else, the page shows what a place publishes, and reads nothing until you choose.
 - **There is no server of ours.** These are plain web files. Your browser asks the city directly.
 
@@ -96,7 +96,7 @@ flowchart LR
 
 - **Who:** someone about to rent a home, with a listing in one hand and no easy way to check it.
 - **What changes:** in a few seconds they know what the city has on file, and can ask about it before they sign.
-- **For the community:** [four actions](#use-it-on-your-site) that any site can call, a [checked map](registry/registry.json) of which city list answers which question, and the script that keeps testing it. All are open source.
+- **For the community:** [four actions](#use-it-on-your-site) that any site can call, a [checked map](registry/registry.json) of which city list answers which question, and the script that tests it. All are open source.
 
 ### Is the idea new, and do we understand the problem?
 
@@ -129,7 +129,9 @@ We asked the chat 57 questions on December 29, 2026, with the model `qwen3.8-fla
 |---|---|
 | Understood the city, the topic and the address | 19 of 20 |
 | Offered the right list among those a city publishes | 13 of 15, and 11 of 12 in a second set |
-| Said that no list exists, instead of guessing | 6 of 6, and 4 of 4 in a second set |
+| Said that it has no list for this, instead of guessing | 6 of 6, and 4 of 4 in a second set |
+
+Expect less on a new question, because we had already fixed what earlier runs of these questions showed. On their first runs, the search offered the right list for 10 of 15 and 8 of 12.
 
 Finding the right list is the weak spot. That is why the page never reads such a list until you have seen its name and chosen it. The questions are in [`accuracy_questions.mjs`](scripts/accuracy_questions.mjs).
 
