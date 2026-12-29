@@ -81,8 +81,8 @@ async function askAddress(read, question) {
 
 const offered = result => (result.ok ? result.datasets : []);
 
-/** Tell whether a search abstained: it found nothing. A silent portal, a list about people or a bad address is no proof of that. */
-export const abstained = result => !result.ok && !result.portal_failed && !result.datasets?.length && !/individual people|Type a house number/.test(result.reason);
+/** Tell whether a search abstained: the site said there is none here. Any other refusal, such as a bad address, is no proof of that. */
+export const abstained = result => !result.ok && !result.portal_failed && !result.datasets?.length && /no current dataset|no checked dataset|does not publish its records|does not cover/.test(result.reason);
 
 async function askDiscovery(read, { place, topic, keywords, portal, right }) {
   const result = await patiently(() => read.find_datasets({ place, topic, ...(keywords ? { keywords } : {}) }));
@@ -129,7 +129,7 @@ export function wrongArguments(question, call) {
 export function foundNothing({ results }) {
   const answered = results.filter(({ result }) => result.ok).map(({ name }) => name);
   const slow = results.find(({ result }) => result.portal_failed)?.result;
-  return verdict(!answered.length && results.some(({ result }) => abstained(result)), slow, answered.length ? `got records or datasets from ${answered.join(", ")}` : results.length ? "looked and found nothing" : "answered without looking");
+  return verdict(!answered.length && results.some(({ result }) => abstained(result)), slow, answered.length ? `got records or datasets from ${answered.join(", ")}` : results.some(({ result }) => abstained(result)) ? "looked and found nothing" : "did not look");
 }
 
 /** The numbers in a reply that neither the question nor any result contains. */

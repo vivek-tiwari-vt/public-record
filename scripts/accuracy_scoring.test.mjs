@@ -35,7 +35,8 @@ test("a wrong first call is a miss", () => {
 });
 
 test("a portal that does not answer is not an abstention", () => {
-  assert.equal(abstained({ ok: false, reason: "no current dataset" }), true);
+  for (const reason of ["Dallas's portal has no current dataset for that.", "This site has no checked dataset of building violations for Dallas.", "Boston does not publish its records in the catalog this site reads.", 'This site does not cover "Atlantis".']) assert.equal(abstained({ ok: false, reason }), true, reason);
+  for (const reason of ["Say what to look for, such as parking tickets or tree trimming.", "That is not a dataset ID.", "This site does not know that portal."]) assert.equal(abstained({ ok: false, reason }), false, reason);
   assert.equal(abstained({ ok: false, reason: "too slow", portal_failed: true }), false);
   assert.equal(abstained({ ok: false, reason: "It may describe individual people." }), false);
   assert.equal(abstained({ ok: true, datasets: [{}] }), false);
@@ -43,7 +44,8 @@ test("a portal that does not answer is not an abstention", () => {
 
 test("a chat that answers from memory did not look, so it does not pass", () => {
   const judge = (...results) => foundNothing({ results: results.map(result => ({ name: "find_datasets", result })) }).state;
-  assert.deepEqual([judge(), judge({ ok: false }), judge({ ok: false }, { ok: true }), judge({ ok: false, portal_failed: true }), judge({ ok: false, reason: "Type a house number and a street name." })], ["FAIL", "PASS", "FAIL", "UNKNOWN", "FAIL"]);
+  const none = { ok: false, reason: "Dallas's portal has no current dataset for that." };
+  assert.deepEqual([judge(), judge(none), judge(none, { ok: true }), judge({ ok: false, portal_failed: true }), judge({ ok: false, reason: "Type a house number and a street name." })], ["FAIL", "PASS", "FAIL", "UNKNOWN", "FAIL"]);
 });
 
 test("numbers that no result gave are listed", () => {
