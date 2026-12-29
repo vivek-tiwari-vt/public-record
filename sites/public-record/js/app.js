@@ -282,8 +282,9 @@ function aroundSign(asked, matched) {
   const heading = () => el("h3", { tabIndex: -1 }, "Around the building");
   const put = (...nodes) => sign.replaceChildren(heading(), ...nodes.filter(Boolean));
   const button = text => el("button", { type: "button", onclick: look }, text);
+  const sent = [];
   async function look() {
-    const sent = [];
+    let below = [];
     const found = await askHouse(whereFor(entry, asked.address, matched), query => {
       $("#house-host").textContent = new URL(HOUSE.origin).host;
       $("#house-query").textContent = query;
@@ -297,16 +298,18 @@ function aroundSign(asked, matched) {
     else if (!found.ok) put(el("p", {}, found.reason), button("Try again"));
     else {
       const signs = found.senses.flatMap(({ signs: lines }) => lines);
-      const silent = found.senses.filter(({ answered }) => !answered).map(({ sense }) => sense);
+      const about = test => found.senses.filter(test).map(({ sense }) => sense).join(" or ");
+      const silent = about(({ answered }) => !answered);
+      const empty = about(({ answered, signs: lines }) => answered && !lines.length);
+      const notes = [...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))];
       put(
-        signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : silent.length < found.senses.length ? el("p", {}, "It found nothing to report. That does not prove there is nothing.") : null,
-        silent.length ? el("p", {}, `It did not answer about ${silent.join(" or ")}.`) : null,
+        signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : null,
+        empty ? el("p", {}, `${HOUSE.name} found nothing to report about ${empty}. That does not prove there is nothing.`) : null,
+        silent ? el("p", {}, `${HOUSE.name} did not answer about ${silent}.`) : null,
         signs.length ? el("p", { className: "by" }, "From ", site(), ", a site by another team, in its own words. Nobody has checked them for this page.") : null);
-      small.replaceChildren(
-        el("p", {}, `${HOUSE.name} looked at this place on its map: ${found.label}.`),
-        ...[...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))].map(text => el("p", {}, text)));
+      below = [`${HOUSE.name} looked at this place on its map: ${found.label}.${notes.length ? " The notes below are its own words. Nobody has checked them for this page." : ""}`, ...notes].map(text => el("p", {}, text));
     }
-    if (sent.length) small.append(el("details", {}, el("summary", {}, `Show exactly what was sent to ${HOUSE.name}`), sent.map(([words, args]) => el("p", {}, `${words}: `, el("code", {}, JSON.stringify(args))))));
+    if (sent.length) small.replaceChildren(...below, el("details", {}, el("summary", {}, `Show exactly what was sent to ${HOUSE.name}`), sent.map(([words, args]) => el("p", {}, `${words}: `, el("code", {}, JSON.stringify(args))))));
     // The visitor may be typing somewhere else by now.
     if (document.activeElement === document.body || sign.contains(document.activeElement)) sign.querySelector("h3").focus({ preventScroll: true });
   }
