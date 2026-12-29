@@ -58,6 +58,17 @@ test("Saint and St are one street name", () => {
   assert.equal(pickMatches(single, typed, rows).rows.length, 3);
 });
 
+test("LaSalle and La Salle are one street name", () => {
+  const rows = ["121 N LASALLE ST", "121 N LA SALLE ST", "121 N La Salle ST", "121 N SALLE ST", "121 S LA SALLE ST"].map(address => ({ address }));
+  for (const text of ["121 N LaSalle Street", "121 N La Salle St"]) {
+    const typed = parseAddress(text);
+    assert.match(addressFilter(single, typed), /like '%LA%SALLE%'/, text);
+    assert.deepEqual(pickMatches(single, typed, rows).rows, rows.slice(0, 3), text);
+  }
+  // Digits stay apart: Highway 1 0 is not Highway 10.
+  assert.equal(pickMatches(single, parseAddress("5 1 0 Main Rd"), [{ address: "5 10 MAIN RD" }]).kind, "none");
+});
+
 test("drops neighbors and other streets", () => {
   const rows = ["701 5TH AVE", "701 5th AVE", "701 5TH AVE N", "701 N 145TH ST", "701 15TH AVE"].map(address => ({ address }));
   const found = pickMatches(single, parseAddress("701 5th Ave"), rows);

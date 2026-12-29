@@ -2,6 +2,7 @@
 // the first run: from the portals and the public catalog, not from this site's code or registry.
 //
 // Do not swap out a question because it fails. Report the miss and fix its cause.
+// One correction since: the hand count for 121 N LaSalle missed five records in lower case.
 
 // where: a filter written by hand for this address. The test sends it to the portal itself and
 // compares the counts, because live records change every day. Public buildings and businesses only.
@@ -9,7 +10,7 @@ export const ADDRESS_QUESTIONS = [
   { ask: "How many open building violations are there at 20 North Wacker Drive in Chicago?", place: "Chicago", topic: "violations", address: "20 North Wacker Drive", portal: "data.cityofchicago.org", id: "22u3-xenr", status: "violation_status", where: "address like '20 N% WACKER%'" },
   { ask: "Any building permits for 600 E Grand Ave, Chicago, IL 60611?", place: "Chicago", topic: "permits", address: "600 E Grand Ave, Chicago, IL 60611", portal: "data.cityofchicago.org", id: "ydr8-5enu", status: "permit_status", where: "street_number = '600' and street_direction = 'E' and street_name like 'GRAND%'" },
   { ask: "did 1060 w addison st chicago pass its last food inspection", place: "chicago", topic: "food_inspections", address: "1060 w addison st", portal: "data.cityofchicago.org", id: "4ijn-s7e5", status: "results", where: "address like '1060 W% ADDISON%'" },
-  { ask: "What has been reported to 311 at 121 N LaSalle Street, Chicago?", place: "Chicago", topic: "service_requests", address: "121 N LaSalle Street", portal: "data.cityofchicago.org", id: "v6vf-nfxy", status: "status", where: "street_address like '121 N LASALLE%' or street_address like '121 N LA SALLE%'" },
+  { ask: "What has been reported to 311 at 121 N LaSalle Street, Chicago?", place: "Chicago", topic: "service_requests", address: "121 N LaSalle Street", portal: "data.cityofchicago.org", id: "v6vf-nfxy", status: "status", where: "upper(street_address) like '121 N LASALLE%' or upper(street_address) like '121 N LA SALLE%'" },
   { ask: "I'm looking at an apartment at 1520 Sedgwick Avenue in the Bronx. Does the building have housing violations?", place: "the Bronx", topic: "violations", address: "1520 Sedgwick Avenue", area: "Bronx", portal: "data.cityofnewyork.us", id: "wvxf-dwi5", status: "violationstatus", where: "housenumber = '1520' and streetname like 'SEDGWICK%' and boro = 'BRONX'" },
   { ask: "What construction permits does 620 Atlantic Ave in Brooklyn have?", place: "Brooklyn", topic: "permits", address: "620 Atlantic Ave", area: "Brooklyn", portal: "data.cityofnewyork.us", id: "rbx6-tga4", status: "permit_status", where: "house_no = '620' and upper(street_name) like 'ATLANTIC%' and upper(borough) = 'BROOKLYN'" },
   { ask: "Has the restaurant at 205 E Houston St in Manhattan had any health violations?", place: "Manhattan", topic: "food_inspections", address: "205 E Houston St", area: "Manhattan", portal: "data.cityofnewyork.us", id: "43nn-pn8j", status: "grade", where: "building = '205' and street like 'E% HOUSTON%' and boro = 'Manhattan'" },
@@ -55,4 +56,28 @@ export const ABSTAIN_QUESTIONS = [
   { ask: "Which restaurants in Boston failed a food inspection?", place: "Boston", topic: "food_inspections", why: "Boston is not in the catalog" },
   { ask: "Which buildings in Detroit have code violations?", place: "Detroit", topic: "violations", why: "Detroit is not in the catalog" },
   { ask: "How many parking tickets does San Diego write?", place: "San Diego", topic: "other", keywords: "parking tickets", why: "San Diego is not in the catalog" },
+];
+
+// Written after the first run had led to fixes, and before their own first run. The fixes were made
+// with the questions above in view, so only these show whether they help on questions never seen.
+export const NEW_DISCOVERY_QUESTIONS = [
+  { ask: "Which buildings in Orlando have code violations?", place: "Orlando", topic: "violations", portal: "data.cityoforlando.net", right: ["k6e8-nw6w"] },
+  { ask: "Where are the code violations in Mesa, Arizona?", place: "Mesa, Arizona", topic: "violations", portal: "citydata.mesaaz.gov", right: ["hgf6-yenu"] },
+  { ask: "What building permits did Norfolk issue?", place: "Norfolk", topic: "permits", portal: "data.norfolk.gov", right: ["fahm-yuh4", "bnrb-u445"] },
+  { ask: "What building permits did Mesa issue?", place: "Mesa", topic: "permits", portal: "citydata.mesaaz.gov", right: ["dzpk-hxfb"] },
+  { ask: "How do restaurants in King County do on inspections?", place: "King County", topic: "food_inspections", portal: "data.kingcounty.gov", right: ["r878-4sxa"] },
+  { ask: "Which restaurants in Delaware failed an inspection?", place: "Delaware", topic: "food_inspections", portal: "data.delaware.gov", right: ["384s-wygj"] },
+  { ask: "What do people report to 311 in Honolulu?", place: "Honolulu", topic: "service_requests", portal: "data.honolulu.gov", right: ["jdy7-ftwe"] },
+  { ask: "What 311 requests did Prince George's County get?", place: "Prince George's County", topic: "service_requests", portal: "data.princegeorgescountymd.gov", right: ["2ywx-ipcd", "8nyi-qgn7"] },
+  { ask: "What crimes were reported in Gainesville?", place: "Gainesville", topic: "other", keywords: "crimes", portal: "data.cityofgainesville.org", right: ["gvua-xt9q"] },
+  { ask: "What crimes were reported in Kansas City?", place: "Kansas City", topic: "other", keywords: "crimes", portal: "data.kcmo.org", right: ["f7wj-ckmw"] },
+  { ask: "How many people ride bikes in Somerville?", place: "Somerville", topic: "other", keywords: "bike counts", portal: "data.somervillema.gov", right: ["qu9x-4xq5"] },
+  { ask: "Was my car towed in Chicago?", place: "Chicago", topic: "other", keywords: "towed cars", portal: "data.cityofchicago.org", right: ["ygr5-vcbg"] },
+];
+
+export const NEW_ABSTAIN_QUESTIONS = [
+  { ask: "What 311 requests did Gainesville get?", place: "Gainesville", topic: "service_requests", why: "its 311 list stopped on 2023-07-12" },
+  { ask: "Which buildings in Gainesville have code violations?", place: "Gainesville", topic: "violations", why: "its list of code violations stopped on 2023-07-18" },
+  { ask: "What building permits did Oakland issue?", place: "Oakland", topic: "permits", why: "the portal has no permit list" },
+  { ask: "Which buildings in Buffalo have code violations?", place: "Buffalo", topic: "violations", why: "a search of the portal finds nothing" },
 ];

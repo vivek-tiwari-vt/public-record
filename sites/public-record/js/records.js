@@ -9,11 +9,13 @@ import registryData from "../data/registry.json" with { type: "json" };
 import { parseAddress, typedArea } from "./address.js";
 import { getJson, getRows, listsPeople, lookupAddress, namesPerson, PortalError, queryUrl, shownColumns } from "./lookup.js";
 
+// search: the names cities give the topic. about: what a dataset's name must say. kind: a name that is
+// enough when the publisher's own description says the rest, as for Cambridge's "Sanitary Inspections".
 export const TOPICS = {
-  violations: { label: "building violations", search: "code violations", about: /violation|code (enforcement|case|complaint)/i },
-  permits: { label: "building permits", search: "building permits", about: /permit/i },
-  food_inspections: { label: "food inspections", search: "food inspections", about: /food|restaurant/i },
-  service_requests: { label: "311 service requests", search: "311 service requests", about: /\b311\b|service request/i },
+  violations: { label: "building violations", search: ["code violations", "code complaints"], about: /violation|code (enforcement|case|complaint)/i },
+  permits: { label: "building permits", search: ["building permits"], about: /permit/i },
+  food_inspections: { label: "food inspections", search: ["food inspections"], about: /food|restaurant/i, kind: /inspection/i },
+  service_requests: { label: "311 service requests", search: ["311 service requests"], about: /\b311\b|service request/i },
 };
 
 const CATALOG = "https://api.us.socrata.com/api/catalog/v1";
@@ -133,24 +135,24 @@ const catalogColumns = resource => (resource.columns_field_name ?? []).map((fiel
  *   approved entry that fits the search, if any.
  */
 async function searchCatalog(portal, topic, keywords) {
-  const words = keywords || TOPICS[topic].search;
-  const url = `${CATALOG}?${new URLSearchParams({ domains: portal.domain, q: words, only: "datasets", limit: 10 })}`;
+  const { search, about, kind } = TOPICS[topic] ?? {};
   let found;
   try {
-    found = (await getJson(url)).results;
+    const lists = await Promise.all((keywords ? [keywords] : search).map(async words => (await getJson(`${CATALOG}?${new URLSearchParams({ domains: portal.domain, q: words, only: "datasets", limit: 10 })}`)).results));
+    if (!lists.every(Array.isArray)) throw new PortalError("The catalog of city data sent an answer this site cannot read.");
+    found = [...new Map(lists.flat().map(item => [item.resource.id, item])).values()];
   } catch (error) {
     if (error.status === 404) return { datasets: [] };
     throw error;
   }
-  const parts = plain(words).split(" ").filter(word => word.length > 2 && !/^(THE|AND|FOR|DATA|CITY|ALL)$/.test(word)).map(word => word.replace(/S$/, ""));
-  if (!Array.isArray(found)) throw new PortalError("The catalog of city data sent an answer this site cannot read.");
+  const parts = plain(keywords).split(" ").filter(word => word.length > 2 && !/^(THE|AND|FOR|DATA|CITY|ALL)$/.test(word)).map(word => word.replace(/S$/, ""));
   // The catalog also returns loose matches, so a checked dataset counts only when it fits.
   const checked = found.map(({ resource, metadata }) => approvedDataset(metadata.domain, resource.id)).find(entry => entry
     && (keywords ? parts.length && parts.every(word => plain(`${entry.name} ${TOPICS[entry.topic].label}`).includes(word)) : entry.topic === topic));
   const datasets = found.filter(({ resource, metadata, classification }) => {
     const text = [resource.name, resource.description, ...(classification?.domain_tags ?? []), ...(classification?.tags ?? [])].join(" ");
     // A description can mention violations in passing, so a known topic must be in the name.
-    const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : TOPICS[topic].about.test(resource.name);
+    const onTopic = keywords ? parts.some(word => plain(text).includes(word)) : about.test(resource.name) || (kind?.test(resource.name) && about.test(text));
     return onTopic && resource.provenance === "official" && !metadata.domain.includes("demo.socrata.com")
       && Date.now() - Date.parse(resource.data_updated_at) <= MAX_CANDIDATE_AGE * DAY
       && !approvedDataset(metadata.domain, resource.id) && !listsPeople(resource.name, catalogColumns(resource));
@@ -179,7 +181,7 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
   if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
   const { datasets, checked } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
-  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}`, { portal_url: `https://${portal.domain}` });
+  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${plain(keywords) ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""}`, { portal_url: `https://${portal.domain}` });
   return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : [])] };
 });
 

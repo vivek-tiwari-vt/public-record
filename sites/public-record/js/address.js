@@ -22,6 +22,9 @@ const lookupTable = groups => new Map(Object.entries(groups).flatMap(([name, wor
 const typeOf = lookupTable(STREET_TYPES);
 const directionOf = lookupTable(DIRECTIONS);
 
+// Cities write "LASALLE" and "LA SALLE" for one street, so the search allows a gap after such a start.
+const NAME_START = /^(LA|LE|DE|DU|EL|LOS|LAS|MC|MAC|VAN|VON|O)(?=[A-Z]{3})/;
+
 const COUNTRY = /[\s,]*\b(?:USA|UNITED STATES)\s*$/;
 
 // The letters every spelling of a street type starts with: "AV" for AV, AVE and AVENUE.
@@ -91,7 +94,7 @@ export function parseAddress(text, cities = []) {
     .filter((word, index) => words.length === 1 || index > 0 || plainWord(word) !== "ST")
     .map(word => {
       if (/^\d+$/.test(plainWord(word))) return plainWord(word);
-      return words.length > 1 && typeOf.has(word) ? typePrefix(word) : word.replace(/[^A-Z0-9]+/g, " ");
+      return words.length > 1 && typeOf.has(word) ? typePrefix(word) : word.replace(/[^A-Z0-9]+/g, " ").replace(NAME_START, "$1 ");
     })
     .join(" ").trim();
   return name ? { house: match[1].replace(/\s+/g, " "), direction, name, type, search } : null;
@@ -140,9 +143,10 @@ export function addressLabel(roles, row) {
  */
 export function pickMatches(roles, address, rows, cities = []) {
   const street = { ...roles, area: null };
+  const joined = name => name.replace(/(?<=[A-Z]) (?=[A-Z])/g, "");
   const same = rows
     .map(row => ({ row, found: parseAddress(addressLabel(street, row), cities) }))
-    .filter(({ found }) => found && found.house === address.house && found.name === address.name);
+    .filter(({ found }) => found && found.house === address.house && joined(found.name) === joined(address.name));
   const exact = same.filter(({ found }) => found.direction === address.direction && found.type === address.type);
   if (exact.length) return { kind: "exact", rows: exact.map(({ row }) => row) };
   const agrees = (a, b) => !a || !b || a === b;

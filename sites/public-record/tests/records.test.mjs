@@ -102,6 +102,27 @@ test("a search keeps only current, official, matching datasets, in the catalog's
   assert.match(none.result.reason, /no current dataset/);
 });
 
+test("a known topic is searched under each name cities give it, and each list is offered once", async () => {
+  const results = [candidate("aaaa-0001", { name: "Code Complaint Cases" }), candidate("aaaa-0002", { name: "Parks" })];
+  const { result, asked } = await faked(() => findDatasets({ place: "Oakland", topic: "violations" }), { results });
+  assert.deepEqual(asked.map(url => url.searchParams.get("q")), ["code violations", "code complaints"]);
+  assert.deepEqual(result.datasets.map(({ dataset_id: id }) => id), ["aaaa-0001"]);
+});
+
+test("a list of inspections counts as food inspections when its publisher says so", async () => {
+  const about = "Findings of restaurant inspections.";
+  const results = [candidate("aaaa-0001", { name: "Sanitary Inspections", description: about }), candidate("aaaa-0002", { name: "Pool Inspections" }), candidate("aaaa-0003", { name: "Grants", description: about })];
+  const { result } = await faked(() => findDatasets({ place: "Oakland", topic: "food_inspections" }), { results });
+  assert.deepEqual(result.datasets.map(({ dataset_id: id }) => id), ["aaaa-0001"]);
+});
+
+test("a search that finds nothing suggests the words a city would use", async () => {
+  const typed = await faked(() => findDatasets({ place: "Oakland", topic: "other", keywords: "parking tickets" }));
+  assert.match(typed.result.reason, /no current dataset for that\. .*another word/);
+  const known = await faked(() => findDatasets({ place: "Oakland", topic: "permits" }));
+  assert.doesNotMatch(known.result.reason, /another word/);
+});
+
 test("code picks the approved dataset, and lookups work on no other", async () => {
   const { result, asked } = await faked(() => findDatasets({ place: "Chicago", topic: "violations", keywords: "fees" }));
   assert.deepEqual([result.verified, result.datasets[0].dataset_id, asked.length], [true, "22u3-xenr", 1]);

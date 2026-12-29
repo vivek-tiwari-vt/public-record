@@ -33,7 +33,7 @@ export function actionDefinitions({ isChosen = () => false, onFound = () => {} }
       inputSchema: object(["place", "topic"], {
         place,
         topic: topic([...Object.keys(TOPICS), "other"], "The closest topic, or other."),
-        keywords: { type: "string", maxLength: 80, description: "For topic other: two or three words to search for, such as parking tickets." },
+        keywords: { type: "string", maxLength: 80, description: "For topic other: two or three words to search for, as a city would write them, such as solid waste for trash." },
       }),
       async execute(args) {
         const result = await findDatasets(args);
