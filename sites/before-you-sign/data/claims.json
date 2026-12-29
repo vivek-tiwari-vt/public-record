@@ -1,0 +1,51 @@
+{
+  "about": "What a listing can claim, and which city records speak to it. The owner approves this file. Code reads it; a model never decides a verdict.",
+  "approved_on": null,
+  "recent_years": 3,
+  "claims": [
+    {
+      "id": "up_to_code",
+      "label": "Up to code",
+      "phrases": ["up to code", "code compliant", "no violations", "no code violations", "violation free", "passed inspection", "passed all inspections", "fully compliant"],
+      "topics": ["violations"],
+      "rule": "none_open"
+    },
+    {
+      "id": "well_kept",
+      "label": "Well maintained",
+      "phrases": ["well maintained", "well kept", "well cared for", "meticulously maintained", "impeccably maintained", "beautifully maintained", "professionally maintained", "immaculate building"],
+      "topics": ["violations"],
+      "rule": "few_recent",
+      "at_least": 3
+    },
+    {
+      "id": "renovated",
+      "label": "Recently renovated",
+      "phrases": ["renovated", "newly renovated", "recently renovated", "fully renovated", "gut renovated", "gut renovation", "remodeled", "newly remodeled", "recently remodeled", "gut rehab", "rehabbed", "newly rehabbed"],
+      "topics": ["permits"],
+      "rule": "some_recent",
+      "mentions": ["renovat", "remodel", "rehab", "alterat", "alter/", "general construction"],
+      "about": "for renovation work"
+    },
+    {
+      "id": "no_pests",
+      "label": "Pest free",
+      "phrases": ["pest free", "no pests", "bug free", "no bugs", "no roaches", "no mice", "no rodents", "rodent free", "no bed bugs", "no bedbugs"],
+      "topics": ["violations", "service_requests"],
+      "rule": "few_recent",
+      "at_least": 1,
+      "mentions": ["rodent", " rats", " mice", " roaches", "cockroach", "vermin", "bedbugs", "bed bugs"],
+      "about": "about rodents, roaches or bedbugs"
+    },
+    {
+      "id": "quiet",
+      "label": "Quiet building",
+      "phrases": ["quiet building", "quiet and secure building", "quiet residential building", "quiet block", "quiet street", "quiet unit", "quiet apartment", "peaceful building", "very quiet"],
+      "topics": ["service_requests"],
+      "rule": "few_recent",
+      "at_least": 3,
+      "mentions": ["noise", "loud music"],
+      "about": "about noise"
+    }
+  ]
+}

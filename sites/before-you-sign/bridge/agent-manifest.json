@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "before_you_sign"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

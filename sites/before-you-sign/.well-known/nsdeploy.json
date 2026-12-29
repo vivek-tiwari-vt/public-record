@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "before_you_sign",
+      "front_man": "listing_reader",
+      "aliases": [
+        "before_you_sign",
+        "listing_reader"
+      ],
+      "url": "before_you_sign"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
