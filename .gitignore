@@ -1,9 +1,12 @@
 # Organizers' repo, cloned read-only
 vendor/
 
-# Private notes and secrets
+# Private notes, working files and secrets
+CLAUDE.md
 CLAUDE.local.md
-.claude/settings.local.json
+.claude/
+.specify/
+specs/
 .env
 .env.*
 secrets/

@@ -1,59 +1,139 @@
-# Public Record
+<p align="center">
+  <img src="docs/banner.png" width="720" alt="A street sign that says Public Record. Below it, a smaller sign: What the city has on file for an address.">
+</p>
 
-Cities know a lot about a building: its violations, its permits, what people reported there. They publish it, but in lists that are hard to find and to read. Public Record asks those lists for you, and always says where an answer comes from.
+<p align="center">
+  <a href="https://public-record-lookup.vercel.app/#lookup"><img src="docs/sign-lookup.png" width="49%" alt="Look up an address. See what the city has on file."></a>
+  <a href="https://public-record-lookup.vercel.app/#listing"><img src="docs/sign-listing.png" width="49%" alt="Check a rental listing. Before you sign, ask the records."></a>
+</p>
 
-It is one website with two parts. Both work with no account and no key.
+<p align="center">
+  <b>Both signs are links. No account and no key needed.</b><br>
+  An entry in the <a href="https://cognizant-agenticweb.devpost.com/">Open Agentic Web Challenge</a>. Not a government site.
+</p>
+
+Imagine a rental listing that says "up to code", for a building where the city's own records show 168 violations still open. Those records are public, but they sit in lists that are hard to find and hard to read.
+
+Public Record asks those lists for you. It shows what the city says, where it says so, and when it does not know.
+
+**In this page:** [The two parts](#the-two-parts) · [Two websites, one address](#two-websites-one-address) · [How it works](#how-it-works) · [The judging questions](#the-judging-questions) · [Measured results](#measured-results) · [Use it on your site](#use-it-on-your-site) · [Run it yourself](#run-it-yourself) · [What it cannot do](#what-it-cannot-do)
+
+## The two parts
+
+### 🟩 Look up an address
+
+**For anyone with a question about a building.** [Open the lookup](https://public-record-lookup.vercel.app/#lookup)
+
+Type an address to see its violations, permits, food inspections and what people reported to the city, year by year. The page shows how the city spells the address, so you notice if a neighbor's record came up.
+
+<a href="https://public-record-lookup.vercel.app/#lookup"><img src="docs/lookup.png" alt="Chicago has 237 building violations at 4725 S Michigan Ave, 168 of them still open, with a chart per year and the newest records."></a>
+
+### 🟨 Check a rental listing
+
+**For renters, before they sign.** [Open the listing check](https://public-record-lookup.vercel.app/#listing)
+
+Paste a listing. The page finds up to five kinds of claim in it: up to code, well maintained, recently renovated, pest free and quiet building. Each one gets one of three verdicts: "Records agree", "Records disagree" or "No record either way".
+
+<a href="https://public-record-lookup.vercel.app/#listing"><img src="docs/listing.png" alt="A listing with a verdict after each claim. The city's records disagree with 3 of its 5 claims."></a>
+
+The listing in this picture is an example we wrote. The city records are real.
+
+### 💬 Or ask in your own words
+
+The chat uses the same records and the same rules. It needs an AI provider, which you choose and connect yourself. Everything above works without it.
+
+<p align="center"><img src="docs/chat.png" width="720" alt="Someone asks the chat if a listing is true. It answers with a verdict and a reason for each claim, from the city's records."></p>
+
+## Two websites, one address
+
+City records say little about the street outside. So Public Record can ask [Ask the House](https://ask-the-house.vercel.app), a website that another team built, about noise and air. It first shows you exactly what it would send, and to whom. Nothing goes out until you press "Allow".
+
+<p align="center"><img src="docs/card.png" width="480" alt="A card that asks: Ask the House about noise and air here? It lists what will be sent, with the buttons Allow and Don't send anything."></p>
+
+Then both answers stand on one post: the city's records on the green sign, the other site's words on the blue one.
+
+<img src="docs/together.png" alt="A signpost for 4725 S Michigan Ave, Chicago. A green sign shows the city's records. A blue sign shows what Ask the House says about noise and air.">
+
+## How it works
+
+```mermaid
+flowchart LR
+    you([You]) --> page
+    chat["Chat<br>an AI reads your question"] --> page
+    other["Other websites<br>four read-only actions"] --> page
+    page["Fixed rules in your browser<br>pick the list, match the address,<br>decide the verdict"] --> city[("The city's own<br>data portal")]
+    page -. "only after you press Allow" .-> house["Ask the House<br>noise and air"]
+
+    classDef green fill:#0b5d45,stroke:#07422f,color:#ffffff
+    classDef yellow fill:#ffc83d,stroke:#16241f,color:#16241f
+    classDef blue fill:#0a4a8f,stroke:#07305e,color:#ffffff
+    class page green
+    class city yellow
+    class house blue
+```
+
+- **The AI never decides.** The lookup and the listing check use none. In the chat, an AI reads your question and words the answer, but code picks the list, builds the request and decides every verdict. The city's own system does the counting.
+- **A person approved every list the address lookup reads:** 40 lists from 18 cities and counties. For anything else, the page shows what a place publishes, and reads nothing until you choose.
+- **There is no server of ours.** These are plain web files. Your browser asks the city directly.
+
+## The judging questions
+
+### Is it well built, and does it use the open agentic web specification?
+
+- It passes the challenge's own [conformance check](https://github.com/cognizant-ai-labs/agentic-web/tree/main/conformance), and its runtime is an unchanged copy.
+- **It can be called.** Any website built the same way can use its four read-only actions. Each answer says whether a person approved the list behind it.
+- **It can call.** It asks another team's website, with your permission, through that site's own public actions.
+- Every list is tested against the live city portal by [a script](scripts/verify_registry.mjs), and an [accuracy test](scripts/accuracy_test.mjs) puts real questions to the chat.
+
+### Is it a complete product, not only a demo?
+
+- It is useful the moment it opens. The lookup and the listing check need no key, no sign-up and no AI.
+- The street signs mean something: green for the city's records, yellow for the renter's warning, blue for what is nearby.
+- It is built for the hard moments too: a slow portal, a street that exists twice, a list that has gone stale, a building in the next town. Each has its own plain message.
+- It works on a phone and with a keyboard, and every chart has a table with the same numbers.
+
+### Does it solve a real problem for real people?
+
+- **Who:** someone about to rent a home, with a listing in one hand and no easy way to check it.
+- **What changes:** in a few seconds they know what the city has on file, and can ask about it before they sign.
+- **For the community:** [four actions](#use-it-on-your-site) that any site can call, a [checked map](registry/registry.json) of which city list answers which question, and the script that keeps testing it. All are open source.
+
+### Is the idea new, and do we understand the problem?
+
+- A listing is treated as a set of claims, and each claim is held against the public record. Nobody has to trust the listing, the AI or us.
+- "No record either way" is a real answer here. No complaints on file does not prove that a building has no pests, so the page never says so.
+- An answer can be challenged. Each one carries its source, its exact requests and its time, and a link lets anyone ask the city again.
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <h3>🟩 <a href="https://public-record-lookup.vercel.app/#lookup">Look up an address</a></h3>
-      <a href="https://public-record-lookup.vercel.app/#lookup"><img src="docs/lookup.jpg" alt="Chicago has 237 building violations at 4725 S Michigan Ave, 168 of them still open, with a chart per year and the newest records."></a>
-      <p><b>For anyone with a question about a building.</b> Type an address and see its violations, permits, food inspections and what people reported to the city, year by year.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🟨 <a href="https://public-record-lookup.vercel.app/#listing">Check a rental listing</a></h3>
-      <a href="https://public-record-lookup.vercel.app/#listing"><img src="docs/listing.jpg" alt="A listing with a verdict after each claim. The city's records disagree with 3 of its 5 claims."></a>
-      <p><b>For renters, before they sign.</b> Paste a listing that says “up to code” or “pest free”, and see if the city's records agree.</p>
-    </td>
+    <td width="50%" valign="top"><b>It says when it does not know</b><br><br><img src="docs/unknown.png" alt="The page says that it has no list of 311 service requests to read in Gainesville, and links to the city's portal."></td>
+    <td width="50%" valign="top"><b>Anyone can check an answer again</b><br><br><img src="docs/again.png" alt="A link from December 28 is opened again. The page asks the city and says that the counts are still the same."></td>
   </tr>
 </table>
 
-Public Record is an entry in the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). It is not a government site.
+### Where each required part is
 
-## Try it in a minute
+| The challenge asks for | Here |
+|---|---|
+| A public file that describes the agent network | [`public_record.network.json`](https://public-record-lookup.vercel.app/public_record.network.json) |
+| A runtime that runs it in the browser | [`sites/public-record/runtime`](sites/public-record/runtime) |
+| A way for people to use it | [The website](https://public-record-lookup.vercel.app) |
+| A way for other sites to use it | [`agent-manifest.json`](https://public-record-lookup.vercel.app/agent-manifest.json) and [a guide](https://public-record-lookup.vercel.app/connect.html) |
+| Settings for your own AI model and key (optional) | "AI model settings", below the chat |
 
-1. [Open the lookup](https://public-record-lookup.vercel.app/#lookup) and press "Everything on file at 4725 S Michigan Ave, Chicago".
-2. [Open the listing check](https://public-record-lookup.vercel.app/#listing), press "Use an example", then "Check these claims".
-3. On the blue sign, press "Ask about noise and air". A card first shows what would be sent, and to whom. After your yes, a website by another team answers next to the city's records.
+## Measured results
 
-## What each part does
+We asked the chat 57 questions on December 29, 2026, with the model `qwen3.8-flash`. All 57 together cost about 6 cents.
 
-### Look up an address
+| What we tested | Right |
+|---|---|
+| Understood the city, the topic and the address | 19 of 20 |
+| Offered the right list among those a city publishes | 13 of 15, and 11 of 12 in a second set |
+| Said that no list exists, instead of guessing | 6 of 6, and 4 of 4 in a second set |
 
-- Finds the city's own spelling of the address, and shows it, so you notice if a neighbor's record came up.
-- Counts the records, shows them per year in a chart, and lists the newest ones.
-- Gives the exact requests it made, and a link that asks the city again and says what changed.
+Finding the right list is the weak spot. That is why the page never reads such a list until you have seen its name and chosen it. The questions are in [`accuracy_questions.mjs`](scripts/accuracy_questions.mjs).
 
-### Check a rental listing
-
-- Finds five kinds of claim in a listing: up to code, well maintained, recently renovated, pest free, and quiet building.
-- Gives each one of three verdicts: "Records agree", "Records disagree" or "No record either way".
-- Finding nothing never counts as good news. A building without records gets "No record either way".
-- The listing's text never leaves the page when you use the form.
-
-You can also ask in your own words. The chat uses the same records. It needs an AI provider, which you connect yourself. The chat then sends your messages to that provider.
-
-## Why you can trust an answer
-
-- **It says when it does not know.** If a city has no current list for a question, the page says so and does not guess.
-- **Fixed rules decide, not an AI.** Written rules pick the list, match the address and decide each verdict. The city's own system does the counting.
-- **You see which list answered.** A person approved every list that the address lookup reads: 40 lists from 18 cities and counties. For anything else, nothing is read until you choose the list.
-- **It hides names.** Columns labeled as owners, tenants, applicants or contact details are never shown. Text written by an inspector or a clerk can still mention someone.
-
-## Let your own site use it
-
-Other websites and their assistants can call four actions. All four only read.
+## Use it on your site
 
 | Action | What it does |
 |---|---|
@@ -62,49 +142,55 @@ Other websites and their assistants can call four actions. All four only read.
 | `describe_dataset` | Says what a list holds and when it was last updated |
 | `query_dataset` | Reads records from a list |
 
-[Use Public Record on your site](https://public-record-lookup.vercel.app/connect.html) shows how to add it.
+[The guide](https://public-record-lookup.vercel.app/connect.html) shows what to add. Your visitor's own browser and AI provider do the work, so it costs you nothing.
 
-## Run it on your computer
+## Run it yourself
 
 You need [Node.js](https://nodejs.org) 22 or later. The challenge's own repository has the small server and the checks.
 
 ```bash
-git clone https://github.com/vivek-tiwari-vt/Ask-City-Hall
-cd Ask-City-Hall
+git clone https://github.com/vivek-tiwari-vt/public-record
+cd public-record
 git clone https://github.com/cognizant-ai-labs/agentic-web vendor/agentic-web
 node vendor/agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/public-record --port 8090 --open-as 127.0.0.1
 ```
 
 Then open http://127.0.0.1:8090.
 
+<details>
+<summary>Run the checks, or change the assistant</summary>
+
 ```bash
 # The unit tests
 node --test "scripts/*.test.mjs" "sites/public-record/tests/*.test.mjs"
+
 # Ask every city list if it still works
 node scripts/verify_registry.mjs
+
 # The challenge's own check. It needs Chrome, and the server above still running
 node vendor/agentic-web/conformance/check_site.mjs http://127.0.0.1:8090/ --local-site
+
+# After a change to public_record.hocon, build the network file again
+node vendor/agentic-web/skills/agentify-website/scripts/build_network.mjs sites/public-record/public_record.hocon --manifest sites/public-record/agent-manifest.json
 ```
-
-## How it is made
-
-Plain web pages, with no server of its own. Your browser asks the city's data portal directly.
 
 | Folder | What it holds |
 |---|---|
 | `sites/public-record` | The website |
 | `registry` | The approved lists, and which place and topic each one answers |
 | `scripts` | The checks on those lists, and the accuracy test |
-| `specs` | The plans |
-| `sites/before-you-sign` | Forwards an old address of the listing check |
+| `docs` | The pictures on this page |
 
-The part that runs the assistant, `sites/public-record/runtime`, is an unchanged copy of the challenge's runtime.
+</details>
 
 ## What it cannot do
 
 - Address lookups work in Austin, Baltimore, Baton Rouge, Chicago, Cincinnati, Cleveland, Dallas, Detroit, Kansas City, Los Angeles, Louisville, Miami-Dade County, Minneapolis, Nashville, New Orleans, New York City, Raleigh and Seattle. Not every city has all four kinds of record here.
 - Records are about a whole building, not one apartment. A permit shows that work was allowed, not that it was done. A complaint is a report, not proof.
+- Columns labeled as owners, tenants, applicants or contact details are never shown. Text written by an inspector or a clerk can still mention someone.
 - City portals are sometimes slow. The page then says that it got no answer.
+- When you use the form, the listing's text never leaves your browser. In the chat, your messages go to the AI provider you chose.
+- The published site counts its visits with Vercel Web Analytics. What people look up or paste is never part of that.
 - It does not give legal advice, and it does not say that a listing is true, false or a scam.
 
 ## License
