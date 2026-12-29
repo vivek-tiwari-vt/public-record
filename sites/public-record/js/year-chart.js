@@ -1,5 +1,4 @@
 // Draws counts per year as columns. A column is a button: pressing it reads that year's records.
-// Both sites use this file and year-chart.css. A test keeps the two copies the same.
 const MAX_COLUMNS = 25;
 
 function el(tag, props = {}, ...children) {
@@ -17,9 +16,9 @@ export function axisSteps(highest) {
 }
 
 /** One entry for each year up to now, so a year without records shows as a gap and not as nothing. */
-export function everyYear(years, thisYear, first = Math.min(...years.map(({ year }) => year))) {
+export function everyYear(years, thisYear) {
   const known = new Map(years.map(item => [item.year, item]));
-  const from = Math.max(first, thisYear - MAX_COLUMNS + 1);
+  const from = Math.max(Math.min(...years.map(({ year }) => year)), thisYear - MAX_COLUMNS + 1);
   return {
     columns: Array.from({ length: thisYear - from + 1 }, (_, index) => known.get(from + index) ?? { year: from + index, total: 0 }),
     earlier: years.filter(({ year }) => year < from).reduce((sum, { total }) => sum + total, 0),
@@ -34,12 +33,11 @@ export function everyYear(years, thisYear, first = Math.min(...years.map(({ year
  * :param undated: How many records have no usable date.
  * :param open: What the open part means, such as "Still open".
  * :param rest: What the other part means, such as "Not marked open".
- * :param first: The first year to draw, so that several charts line up.
  * :param onPick: Called with a year, or null when the visitor lets go of it.
  */
-export function yearChart({ title, years, undated = 0, open = "Still open", rest = "Not marked open", first, onPick }) {
+export function yearChart({ title, years, undated = 0, open = "Still open", rest = "Not marked open", onPick }) {
   const thisYear = Math.max(new Date().getFullYear(), ...years.map(({ year }) => year));
-  const { columns, earlier } = everyYear(years, thisYear, first);
+  const { columns, earlier } = everyYear(years, thisYear);
   const steps = axisSteps(Math.max(1, ...columns.map(({ total }) => total)));
   const top = steps.at(-1);
   const split = years.some(item => item.open !== undefined);

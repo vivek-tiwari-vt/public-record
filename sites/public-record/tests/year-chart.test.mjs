@@ -9,5 +9,4 @@ test("the axis uses whole numbers and reaches the highest count", () => {
 test("a year without records is a gap, and older years are counted, not dropped", () => {
   const { columns, earlier } = everyYear([{ year: 1979, total: 4 }, { year: 2024, total: 2 }, { year: 2026, total: 1 }], 2026);
   assert.deepEqual([columns.length, columns.at(-2), earlier], [25, { year: 2025, total: 0 }, 4]);
-  assert.equal(everyYear([{ year: 2025, total: 2 }], 2026, 2020).columns.length, 7);
 });

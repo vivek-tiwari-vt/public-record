@@ -1,5 +1,5 @@
-/* Gives the chat and its AI model settings the look of the page around them. Both sites use this
-   file, and a test keeps the two copies the same. It changes looks only: the runtime is not edited.
+/* Gives the chat and its AI model settings the look of the page around them. It changes
+   looks only: the runtime is not edited.
    A site sets: --chat-corner --chat-edge --chat-tint --chat-mark --chat-deep, and the runtime's --ns-*. */
 #agent-app { font-size: 17px; line-height: 1.55; }
 #agent-app :is(button, input, select, textarea) { font-family: inherit; }

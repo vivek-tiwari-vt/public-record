@@ -1,5 +1,5 @@
 // Asks Ask the House, a site another team made, what is near an address. Only after the visitor agrees, only
-// about noise and air, and its words are shown as its own. Both sites use this file. A test keeps the two copies the same.
+// about noise and air, and its words are shown as its own.
 import { ActionBridgeClient } from "../runtime/action-transport.js";
 import { parseAddress, streetOf, typedArea } from "./address.js";
 

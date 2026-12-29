@@ -133,8 +133,8 @@ async function main() {
   }
   const text = `${JSON.stringify(registry, null, 2)}\n`;
   if (flipped) await writeFile(file, text);
-  // Each site reads its own copy, so a dataset that is switched off here is off there too.
-  for (const site of ["public-record", "before-you-sign"]) await writeFile(path.join(root, `sites/${site}/data/registry.json`), text);
+  // The site reads its own copy, so a dataset that is switched off here is off there too.
+  await writeFile(path.join(root, "sites/public-record/data/registry.json"), text);
   if (process.argv.includes("--review")) await writeFile(path.join(root, "registry/REVIEW.md"), review(results));
 
   const count = test => results.filter(test).length;

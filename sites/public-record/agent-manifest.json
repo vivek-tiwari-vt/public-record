@@ -5,7 +5,7 @@
       "name": "public_record",
       "front_man": "records_clerk",
       "hocon": "./public_record.network.json",
-      "description": "Ask about public records at a US address, and see exactly which dataset answered.",
+      "description": "Ask about public records at a US address or check a rental listing's claims, and see exactly which dataset answered.",
       "tags": [
         "agentified-website",
         "open-data",
@@ -15,6 +15,7 @@
         "How many open building violations are at 4725 S Michigan Ave in Chicago?",
         "What building permits were issued at 701 5th Ave, Seattle?",
         "Which 311 requests are open at 801 Plum St in Cincinnati?",
+        "Check this listing: 4725 S Michigan Ave, Chicago. Recently renovated, up to code, quiet building.",
         "Who owns 4725 S Michigan Ave?"
       ]
     }
@@ -74,6 +75,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "lookup_address",
+      "check_listing",
       "find_datasets",
       "describe_dataset",
       "query_dataset"

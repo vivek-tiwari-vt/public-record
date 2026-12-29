@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Public Record: what a city has on file for an address</title>
-  <meta name="description" content="Look up building violations, permits, food inspections and 311 requests at a US address, and see exactly which public record answered.">
+  <meta name="description" content="Look up what a US city has on file for an address, or check what a rental listing claims, and see exactly which public record answered.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,10 +13,11 @@
   <link rel="stylesheet" href="chat.css">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/listing.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
-  <a class="skip" href="#lookup">Skip to the lookup</a>
+  <a class="skip" href="#start">Skip to the main part</a>
   <header class="top">
     <a class="name" href="./">Public Record</a>
     <nav aria-label="Main">
@@ -27,10 +28,16 @@
     </nav>
   </header>
 
-  <main>
+  <main id="start" tabindex="-1">
+    <nav class="ways" aria-label="What to check">
+      <a id="open-lookup" href="#lookup" aria-current="true">Look up an address</a>
+      <a id="open-listing" href="#listing">Check a rental listing</a>
+    </nav>
+
+    <div id="way-lookup">
     <section class="sign">
       <h1>See what the city has on file for an address</h1>
-      <form id="lookup" autocomplete="off">
+      <form id="lookup" class="on-sign" autocomplete="off">
         <span class="say">Show</span>
         <label><span class="hidden">Kind of record</span><select id="topic"></select></label>
         <span class="say">in</span>
@@ -43,10 +50,34 @@
     <div class="examples">
       <p id="examples-label">Or start with one of these:</p>
       <ul id="examples" aria-labelledby="examples-label"></ul>
-      <p class="other-site">Reading a rental listing? <a href="https://before-you-sign-check.vercel.app/">Before You Sign</a>, our other site, checks what it claims against these records.</p>
     </div>
 
     <section id="answer" class="answer" aria-live="polite" hidden></section>
+    </div>
+
+    <div id="way-listing" hidden>
+    <section class="sign">
+      <h1>Does the rental listing match the city's records?</h1>
+      <form id="listing" class="on-sign" autocomplete="off">
+        <span class="say">It is for a place in</span>
+        <label><span class="hidden">City</span><select id="listing-place"></select></label>
+        <label class="wide"><span class="say">at</span><span class="hidden">House number and street</span><input id="listing-address" type="text" required maxlength="160" pattern=".*[0-9].*" title="Type a house number and a street name, such as 4725 S Michigan Ave." placeholder="4725 S Michigan Ave"></label>
+        <div class="paste">
+          <label for="ad">Paste the listing here</label>
+          <textarea id="ad" rows="4" maxlength="6000" placeholder="Sunny 2-bedroom, recently renovated, quiet building…"></textarea>
+          <p>No listing at hand? <button type="button" id="example" class="plain">Use an example</button> made up for this page.</p>
+        </div>
+        <fieldset>
+          <legend>Claims to check. The page ticks the ones it finds. Change them if it got one wrong.</legend>
+          <div id="claims"></div>
+        </fieldset>
+        <button type="submit">Check these claims</button>
+        <p class="stays">The listing's text stays on this page. Only the address, and words to look for such as “rodent”, go to the city's data portal.</p>
+      </form>
+    </section>
+
+    <section id="verdicts" class="answer" aria-live="polite" hidden></section>
+    </div>
 
     <section id="why" class="why" aria-labelledby="why-heading">
       <h2 id="why-heading">Why you can trust an answer here</h2>
@@ -58,7 +89,7 @@
         </li>
         <li>
           <h3>Fixed rules decide, not an AI</h3>
-          <p>The lookup above uses no AI. Written rules pick the list and match the address, and the city's own system does the counting. The chat below uses AI to understand your question, but it has to go through the same rules.</p>
+          <p>The lookup and the listing check use no AI. Written rules pick the list, match the address and decide each verdict, and the city's own system does the counting. The chat below uses AI to understand your question, but it has to go through the same rules.</p>
           <button id="show-rules" type="button" class="plain">See the exact requests behind an answer</button>
         </li>
         <li>
@@ -93,9 +124,9 @@
 
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask in your own words</h2>
-      <p>The chat answers from the same public records and names its source each time. It needs an AI provider, which you connect yourself.</p>
-      <p class="assistant-note">Your messages, and the records the chat reads, go to the AI provider you choose in the settings below. The lookup above sends the address to the city's data portal, and to Ask the House only when you allow it.</p>
-      <p id="assistant-status" role="status">Loading the chat. If this message stays, the chat could not load, and the lookup above still works.</p>
+      <p>The chat answers from the same public records and names its source each time. You can also paste a rental listing: the chat picks out its claims, and the page decides each verdict. The chat needs an AI provider, which you connect yourself.</p>
+      <p class="assistant-note">Your messages, and the records the chat reads, go to the AI provider you choose in the settings below. The lookup and the listing check above send the address to the city's data portal, and to Ask the House only when you allow it.</p>
+      <p id="assistant-status" role="status">Loading the chat. If this message stays, the chat could not load, and the rest of the page still works.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
         <div class="assistant-panels">
@@ -126,7 +157,7 @@
   <footer>
     <p id="coverage"></p>
     <p id="outside"></p>
-    <p>The records belong to the governments that publish them. This is not a government site. It hides columns labeled as owners, tenants, applicants or contact details, but text written by an inspector or a clerk can still mention someone.</p>
+    <p>The records belong to the governments that publish them. This is not a government site, and it does not give legal advice. It hides columns labeled as owners, tenants, applicants or contact details, but text written by an inspector or a clerk can still mention someone.</p>
   </footer>
 </body>
 </html>

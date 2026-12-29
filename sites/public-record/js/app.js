@@ -1,4 +1,5 @@
-// The page: the lookup form, the answer, and the choice between unchecked datasets.
+// The page: its two ways in, the lookup form, the answer, and the choice between unchecked datasets.
+// The other way in, the check of a rental listing, is in listing.js. It uses the building blocks of this file.
 import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, inBorough, lookUp, lookupPlaces, placeGroups, queryDataset, sameBuilding } from "./records.js";
 import registry from "../data/registry.json" with { type: "json" };
 import { HOUSE, askHouse, whereFor } from "./house.js";
@@ -22,20 +23,20 @@ const keyOf = (portal, id) => `${portal}/${id}`;
 /** Tells the assistant's actions whether the visitor chose a dataset in this session. */
 export const wasChosen = (portal, id) => chosen.has(keyOf(portal, id));
 
-function el(tag, props = {}, ...children) {
+export function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children.flat().filter(child => child !== null && child !== undefined));
   return node;
 }
 const number = value => Number(value).toLocaleString("en-US");
 const longDate = date => (date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "long", day: "numeric" }) : "an unknown date");
-const capital = text => text[0].toUpperCase() + text.slice(1);
+export const capital = text => text[0].toUpperCase() + text.slice(1);
 const records = total => `${number(total)} ${Number(total) === 1 ? "record" : "records"}`;
-const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
-const action = (text, onclick) => el("button", { type: "button", className: "plain", onclick }, text);
-const updated = ({ updated: date, newest_record: newest }) => (!date && newest ? `The city does not say when it last updated this list. Its newest record is from ${longDate(newest)}.` : `Last updated ${longDate(date)}.`);
+export const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
+export const action = (text, onclick) => el("button", { type: "button", className: "plain", onclick }, text);
+export const updated = ({ updated: date, newest_record: newest }) => (!date && newest ? `The city does not say when it last updated this list. Its newest record is from ${longDate(newest)}.` : `Last updated ${longDate(date)}.`);
 /** A typed address in a heading. It can come from a link that anyone can write, so it is short. */
-const inShort = address => (address.length > 50 ? `${address.slice(0, 50)}…` : address);
+export const inShort = address => (address.length > 50 ? `${address.slice(0, 50)}…` : address);
 const notes = warnings => (warnings ?? []).map(text => el("p", { className: "note" }, text));
 
 function cell(value) {
@@ -45,7 +46,7 @@ function cell(value) {
   return el("td", { className: text.length > 60 ? "long" : "" }, text);
 }
 
-function table(caption, columns, rows) {
+export function table(caption, columns, rows) {
   return el("div", { className: "scroll", tabIndex: 0 }, el("table", {},
     el("caption", {}, caption),
     el("thead", {}, el("tr", {}, columns.map(([, label]) => el("th", { scope: "col" }, label)))),
@@ -78,11 +79,17 @@ function source(dataset, { queries, asked_at: askedAt } = {}, onSwitch, again) {
     requests(queries));
 }
 
-const requests = queries => (queries?.length ? el("details", {}, el("summary", {}, "Show the exact requests"), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
+export const requests = queries => (queries?.length ? el("details", {}, el("summary", {}, "Show the exact requests"), el("p", {}, "Open these to repeat the lookup yourself."), queries.map(url => el("p", {}, link(url, decodeURIComponent(url.replaceAll("+", " ")))))) : null);
 
-function show(region, ...content) {
+/** Fill a part of the page, and leave the visitor where they are. */
+export function put(region, ...content) {
   region.hidden = false;
   region.replaceChildren(...content.flat().filter(Boolean));
+}
+
+/** Fill a part of the page and take the visitor to it. */
+export function show(region, ...content) {
+  put(region, ...content);
   const heading = region.querySelector("h2, h3");
   if (heading) {
     heading.tabIndex = -1;
@@ -150,6 +157,9 @@ function yearsAndRecords(result, asked, columns, short) {
   return [chart, region];
 }
 
+/** The columns to show of an answer's records, each with its heading. */
+export const columnsOf = ({ roles, topic }) => [[roles.date, "Date"], [roles.status, topic === "food_inspections" ? "Result or grade" : "Status"], [roles.description, "What it says"], [roles.business, "Business"], [roles.record_id, "Record number"]].filter(([name]) => name);
+
 const OPEN_WORDS = { violations: "still open", permits: "active", service_requests: "still open" };
 
 /**
@@ -159,10 +169,10 @@ const OPEN_WORDS = { violations: "still open", permits: "active", service_reques
  * :param retry: Reads the same records again.
  * :return: {count, brief, nodes}: the count and a few words for the sign, and the answer itself.
  */
-function foundRecords(result, asked, among, retry) {
+export function foundRecords(result, asked, among, retry) {
   const { place, topic, address } = asked;
   const again = text => run({ ...asked, topic: among ? "all" : topic, address: text });
-  const everything = among ? null : el("p", { className: "everything" }, el("button", { type: "button", className: "choose", onclick: () => run({ place, topic: "all", address: sameBuilding(place, address, (result.matched ?? []).map(item => item.address)) }) }, "See everything at this address"));
+  const everything = among ? null : el("p", { className: "everything actions" }, el("button", { type: "button", className: "choose", onclick: () => run({ place, topic: "all", address: sameBuilding(place, address, (result.matched ?? []).map(item => item.address)) }) }, "See everything at this address"), rentHere(asked));
   const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
   if (!result.ok) {
     const options = result.choices ?? result.areas?.map(area => inBorough(place, address, area));
@@ -176,7 +186,7 @@ function foundRecords(result, asked, among, retry) {
       ],
     };
   }
-  const { dataset, roles, total } = result;
+  const { dataset, total } = result;
   const where = result.matched[0]?.address ?? address;
   const label = TOPICS[topic].label;
   const about = `${result.mentions ? ` that say ${new Intl.ListFormat("en", { type: "disjunction" }).format(result.mentions.map(word => word.trim()))}` : ""}${result.year ? ` from ${result.year}` : ""}`;
@@ -199,7 +209,7 @@ function foundRecords(result, asked, among, retry) {
   const open = unsure ? "" : ` ${result.open ? number(result.open) : "None"} ${result.open === 1 ? "is" : "are"} ${OPEN_WORDS[topic]}.`;
   const openWords = new Set(result.open === null ? [] : Object.keys(result.by_status).filter(status => result.open_statuses?.includes(status.toUpperCase())));
   const statuses = Object.entries(result.by_status).sort((a, b) => b[1] - a[1]);
-  const columns = [[roles.date, "Date"], [roles.status, topic === "food_inspections" ? "Result or grade" : "Status"], [roles.description, "What it says"], [roles.business, "Business"], [roles.record_id, "Record number"]].filter(([name]) => name);
+  const columns = columnsOf(result);
   const several = result.spellings > 1;
   const rest = result.spellings - result.matched.length;
   return {
@@ -277,7 +287,7 @@ function arrow(turn) {
  *
  * :param matched: The addresses the city's lists had. It fills while they answer.
  */
-function aroundSign(asked, matched) {
+export function aroundSign(asked, matched) {
   const entry = registry.entries.find(({ place }) => place === asked.place);
   if (!entry) return null;
   const sign = el("section", { className: "plate near", ariaLive: "polite" });
@@ -305,7 +315,7 @@ function aroundSign(asked, matched) {
       const about = test => found.senses.filter(test).map(({ sense }) => sense).join(" or ");
       const silent = about(({ answered }) => !answered);
       const empty = about(({ answered, signs: lines }) => answered && !lines.length);
-      const notes = [...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))];
+      const notes = [...new Set(found.senses.flatMap(({ questions, limits, sources }) => [...questions.map(text => `Worth asking: ${text}`), ...limits, ...sources]))];
       put(
         signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : null,
         empty ? el("p", {}, `${HOUSE.name} found nothing to report about ${empty}. That does not prove there is nothing.`) : null,
@@ -351,9 +361,38 @@ async function everyKind(asked) {
         el("p", { className: "by" }, "From the city's own lists. Press a line to read its records.")),
       around),
     small,
+    el("p", {}, rentHere(asked)),
     kinds.map(({ section }) => section));
   await Promise.all(kinds.map(({ fill }) => fill()));
 }
+
+const WAYS = { lookup: ["#place", "#address"], listing: ["#listing-place", "#listing-address"] };
+
+/**
+ * Show one of the page's two ways in. Each keeps its own answer.
+ *
+ * :param given: {place, address} to fill in. Without it, an address typed in the other way comes along when this one has none.
+ */
+export function openWay(way, given) {
+  for (const name of Object.keys(WAYS)) {
+    $(`#way-${name}`).hidden = name !== way;
+    $(`#open-${name}`).ariaCurrent = String(name === way);
+  }
+  const [city, street] = WAYS[way].map($);
+  const [place, address] = given ? [given.place, given.address] : WAYS[way === "lookup" ? "listing" : "lookup"].map(field => $(field).value);
+  const known = [...city.options].some(({ value }) => value === place);
+  if (!address || !known || street.disabled || (street.value && !given)) return;
+  city.value = place;
+  street.value = address;
+  street.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+/** From a building's records to the check of its listing, where the city has records for that check. */
+const rentHere = ({ place, address }) => ([...$("#listing-place").options].some(({ value }) => value === place) ? action("Renting here? Check the listing", () => {
+  openWay("listing", { place, address });
+  $("#listing").scrollIntoView({ block: "center" });
+  $("#ad").focus({ preventScroll: true });
+}) : null);
 
 let latestRun = 0;
 
@@ -363,11 +402,12 @@ let latestRun = 0;
  * :param before: The counts in a link that asks the city again.
  */
 async function run(asked, before) {
-  if (!before && readRecheck(location.hash)) history.replaceState(null, "", location.pathname);
+  if (!before && (location.hash === "#listing" || readRecheck(location.hash))) history.replaceState(null, "", location.pathname);
   // A link may use another name for the city, such as NYC.
   const place = findPlace(asked.place).portal?.place ?? asked.place;
   asked = { ...asked, place };
   const { topic, address } = asked;
+  openWay("lookup");
   $("#place").value = place;
   $("#topic").value = topic;
   $("#address").value = address;
@@ -517,10 +557,18 @@ const SHOWN = {
 };
 for (const [id, onclick] of Object.entries(SHOWN)) $(`#${id}`).onclick = onclick;
 
-/** Open a link that asks the city again. */
+/** Open a link that asks the city again, or one of the two ways in. */
 function fromLink() {
   const given = readRecheck(location.hash);
   if (given) run(given.asked, given.before);
+  else if (["", "#lookup", "#listing"].includes(location.hash)) openWay(location.hash.slice(1) || "lookup");
+}
+for (const way of Object.keys(WAYS)) {
+  $(`#open-${way}`).onclick = event => {
+    event.preventDefault();
+    if (location.hash !== `#${way}`) history.pushState(null, "", `#${way}`);
+    openWay(way);
+  };
 }
 window.addEventListener("hashchange", fromLink);
 // Pressing the link of the last check again changes no address, so the browser reports nothing.

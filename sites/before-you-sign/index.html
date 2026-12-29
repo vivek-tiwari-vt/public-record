@@ -3,109 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Before You Sign: check a rental listing against city records</title>
-  <meta name="description" content="Paste a rental listing and see which of its claims the city's own records agree or disagree with.">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
-  <link rel="stylesheet" href="year-chart.css">
-  <link rel="stylesheet" href="chat.css">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="js/app.js"></script>
-  <script type="module" src="site.js"></script>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0; url=https://public-record-lookup.vercel.app/#listing">
+  <title>The listing check has moved to Public Record</title>
 </head>
 <body>
-  <a class="skip" href="#check">Skip to the listing</a>
-  <main>
-    <section class="wall">
-      <header class="top">
-        <a class="name" href="./">Before You Sign</a>
-        <nav aria-label="Main">
-          <a href="#assistant">Ask in your own words</a>
-          <a class="partner-link" href="#">Look up an address on Public Record</a>
-        </nav>
-      </header>
-      <h1>Does the rental listing match the city's records?</h1>
-      <form id="check" autocomplete="off">
-        <div class="flyer">
-          <div class="where">
-            <label>City <select id="place"></select></label>
-            <label class="wide">Street address <input id="address" required minlength="3" maxlength="160" placeholder="4725 S Michigan Ave"></label>
-          </div>
-          <div id="ad-field">
-            <label for="ad">Paste the listing</label>
-            <textarea id="ad" rows="5" maxlength="6000" placeholder="Sunny 2-bedroom, recently renovated, quiet building…"></textarea>
-            <p>No listing at hand? <button type="button" id="example" class="plain">Use an example</button> made up for this page.</p>
-          </div>
-          <div id="marked" hidden>
-            <p id="marked-text"></p>
-            <button type="button" id="edit" class="plain">Edit the listing</button>
-          </div>
-          <fieldset>
-            <legend>Claims to check. This page ticks the ones it finds in the listing. Change them if it got one wrong.</legend>
-            <div id="tabs"></div>
-          </fieldset>
-        </div>
-        <button type="submit">Check these claims</button>
-      </form>
-    </section>
-
-    <section id="result" class="result" aria-live="polite" hidden></section>
-
-    <section id="sent" class="sent" aria-labelledby="sent-heading" hidden>
-      <h2 id="sent-heading">What left your browser</h2>
-      <p>Each line is one request or question to another website, with everything it held. A question from the chat can lead to several requests, and each has its own line. A check never sends the listing's text. What you type in the chat below also goes to the AI provider you connect, and opening this page loads its typeface from Google Fonts. Those two are not in this list.</p>
-      <ol id="sent-list"></ol>
-    </section>
-
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask in your own words</h2>
-      <p>Some listings make a claim in words this page does not know. Paste one here, and the chat picks out its claims. The page still decides each verdict. The chat needs an AI provider, which you connect yourself.</p>
-      <p class="quiet">Your messages, and what the chat reads, go to the AI provider you choose in the settings below.</p>
-      <p id="assistant-status" role="status">Loading the chat. If this message stays, the chat could not load, and the check above still works.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
-  </main>
-
-  <dialog id="consent" aria-labelledby="consent-heading">
-    <form method="dialog">
-      <h2 id="consent-heading" tabindex="-1" autofocus>Ask Public Record for these records?</h2>
-      <p>Public Record is another website, at <b id="consent-host"></b>. It reads the city's open data. This is all that will be sent:</p>
-      <ul id="consent-items"></ul>
-      <p>The listing's text stays in this browser. After you allow this, pressing a year in a chart asks for that year at the same address.</p>
-      <div class="buttons">
-        <button value="allow">Allow</button>
-        <button value="no" class="second-choice">Don't send anything</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="consent-house" aria-labelledby="house-heading">
-    <form method="dialog">
-      <h2 id="house-heading" tabindex="-1" autofocus>Ask the House about noise and air here?</h2>
-      <p>Ask the House is another website, at <b id="house-host"></b>. Someone else made it and runs it. This is all that will be sent:</p>
-      <ul>
-        <li>The address: <b id="house-query"></b></li>
-        <li>Then the point on the map that it finds for this address</li>
-      </ul>
-      <p>To find the address, Ask the House sends it to OpenStreetMap. It sends the point to the map and air services it reads. The listing's text stays in this browser.</p>
-      <div class="buttons">
-        <button value="allow">Allow</button>
-        <button value="no" class="second-choice">Don't send anything</button>
-      </div>
-    </form>
-  </dialog>
-
-  <footer>
-    <p>This is not a government site, and it does not give legal advice. The records come from the cities, through <a class="partner-link" href="#">Public Record</a>. It has no names of owners or tenants to show, but text written by an inspector or a clerk can still mention someone.</p>
-  </footer>
+  <p>The listing check is now part of <a href="https://public-record-lookup.vercel.app/#listing">Public Record</a>.</p>
 </body>
 </html>
