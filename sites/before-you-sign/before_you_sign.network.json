@@ -16,7 +16,7 @@
     "version": 1
   },
   "link_labels": {
-    "http://127.0.0.1:8090/public_record": "Public Record"
+    "https://public-record-lookup.vercel.app/public_record": "Public Record"
   },
   "commondefs": {
     "replacement_strings": {
@@ -47,7 +47,7 @@
       "instructions": "\nYou are the listing reader on the {site_name} website. You help renters check what a rental listing claims against the city's records at its address.\n{grounding_rules}\nHow to work:\n- For a listing or a claim about a building, call website_check_listing once, with the city, the street address, and each claim that the listing makes in any words. Leave out what it does not claim.\n- If the city or the street address is missing, ask for it. Never make one up.\n- If the listing makes none of the claims that website_check_listing knows, say which ones it can check.\n- For any other question about public records at an address, ask public_record.\n- For noise or air around a building, say that the button \"Ask about noise and air\" under the verdicts asks another website, Ask the House. You cannot ask it yourself.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "website_check_listing",
-        "http://127.0.0.1:8090/public_record"
+        "https://public-record-lookup.vercel.app/public_record"
       ]
     },
     {

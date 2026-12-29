@@ -22,7 +22,7 @@
     },
 
     "link_labels": {
-        "http://127.0.0.1:8090/public_record": "Public Record"
+        "https://public-record-lookup.vercel.app/public_record": "Public Record"
     },
 
     "commondefs": {
@@ -81,7 +81,7 @@ How to work:
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_check_listing", "http://127.0.0.1:8090/public_record"]
+            "tools": ["website_check_listing", "https://public-record-lookup.vercel.app/public_record"]
         }
     ]
 }
