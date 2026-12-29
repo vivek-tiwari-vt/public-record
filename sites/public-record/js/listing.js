@@ -118,7 +118,7 @@ async function check({ place, address, claims, text = "" }, tell = show) {
     const failed = answers.filter(answer => !answer.ok);
     if (failed.length === answers.length) {
       const reason = [...new Set(failed.map(answer => answer.reason))].join(" ");
-      tell(region, el("h2", {}, "Nothing could be checked"), el("p", { className: "note bad" }, reason), el("p", {}, action("Try again", () => again(address))));
+      tell(region, el("h2", {}, "Nothing could be checked"), el("p", { className: "note bad" }, reason), el("p", {}, action("Try again", () => again(address))), requests(failed.flatMap(answer => answer.queries ?? [])));
       return { ok: false, reason };
     }
     const silent = failed.filter(answer => !answer.other);

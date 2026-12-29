@@ -9,7 +9,7 @@ It is one website with two parts. Both work with no account and no key.
     <td width="50%" valign="top">
       <h3>🟩 <a href="https://public-record-lookup.vercel.app/#lookup">Look up an address</a></h3>
       <a href="https://public-record-lookup.vercel.app/#lookup"><img src="docs/lookup.jpg" alt="Chicago has 237 building violations at 4725 S Michigan Ave, 168 of them still open, with a chart per year and the newest records."></a>
-      <p><b>For anyone with a question about a building.</b> Type an address and see its violations, permits, food inspections and 311 requests, year by year.</p>
+      <p><b>For anyone with a question about a building.</b> Type an address and see its violations, permits, food inspections and what people reported to the city, year by year.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🟨 <a href="https://public-record-lookup.vercel.app/#listing">Check a rental listing</a></h3>
@@ -102,7 +102,7 @@ The part that runs the assistant, `sites/public-record/runtime`, is an unchanged
 
 ## What it cannot do
 
-- Address lookups work in Austin, Baltimore, Baton Rouge, Chicago, Cincinnati, Cleveland, Dallas, Detroit, Kansas City, Los Angeles, Louisville, Miami-Dade County, Minneapolis, Nashville, New Orleans, New York City, Raleigh and Seattle. Not every city publishes all four kinds of record.
+- Address lookups work in Austin, Baltimore, Baton Rouge, Chicago, Cincinnati, Cleveland, Dallas, Detroit, Kansas City, Los Angeles, Louisville, Miami-Dade County, Minneapolis, Nashville, New Orleans, New York City, Raleigh and Seattle. Not every city has all four kinds of record here.
 - Records are about a whole building, not one apartment. A permit shows that work was allowed, not that it was done. A complaint is a report, not proof.
 - City portals are sometimes slow. The page then says that it got no answer.
 - It does not give legal advice, and it does not say that a listing is true, false or a scam.
