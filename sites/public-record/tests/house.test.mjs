@@ -36,7 +36,11 @@ test("without a yes nothing is sent", async () => {
   assert.deepEqual(sent, []);
 });
 
-test("in New York the borough stands for the city, from what was typed or from the city's own address", () => {
+test("in New York the borough stands for the city, from what was typed or from the city's own address", async () => {
   const newYork = cityOf("New York City");
+  // Two boroughs, or none: the visitor is asked, and nothing is sent.
+  const sent = [];
+  for (const matched of [["100 BROADWAY (MANHATTAN)", "100 BROADWAY (BROOKLYN)"], []]) assert.match((await askHouse(whereFor(newYork, "100 Broadway", matched), async query => sent.push(query), () => {}, async (...args) => sent.push(args))).reason, /Type the borough/);
+  assert.deepEqual(sent, []);
   assert.deepEqual([whereFor(newYork, "100 Broadway, Brooklyn").names, whereFor(newYork, "100 Broadway", ["100 BROADWAY (MANHATTAN)"]).names, whereFor(newYork, "100 Broadway").names], [["Brooklyn"], ["Manhattan"], []]);
 });

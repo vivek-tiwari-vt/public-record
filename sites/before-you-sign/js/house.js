@@ -73,7 +73,10 @@ function signOf(finding) {
  *   borough, so there the borough stands for the city, and these may name it.
  */
 export function whereFor({ place, state, aliases = [], cities = [place], areas = [] }, address, matched = []) {
-  const area = areas.find(name => [address, ...matched.map(text => text.replace(/[()]/g, ""))].some(text => text.toLowerCase().endsWith(` ${name.toLowerCase()}`)));
+  const areaIn = text => areas.find(name => text.replace(/[()]/g, "").toLowerCase().endsWith(` ${name.toLowerCase()}`));
+  const found = [...new Set(matched.map(areaIn).filter(Boolean))];
+  // Two lists can have the address in two boroughs. Then only the visitor knows which building is meant.
+  const area = areaIn(address) ?? (found.length === 1 ? found[0] : undefined);
   // A parish or county is wider than the city, so it does not show that a place is in the city.
   return { address, place: area ?? place, state, cities, names: area ? [area] : areas.length ? [] : [place, ...[...aliases, ...cities].filter(name => !/ (?:county|parish)$/i.test(name))] };
 }
@@ -90,6 +93,7 @@ export function whereFor({ place, state, aliases = [], cities = [place], areas =
  *   site's own facts, and signs: each fact with its figure and the direction it points to, where it has them.
  */
 export async function askHouse({ address, place, state, names, cities }, confirm, note, send = call) {
+  if (!names.length) return { ok: false, reason: `This address can be in more than one part of ${place}. Type the borough after the address, then ask again.` };
   const building = streetOf(address, cities);
   const query = `${building}, ${place}, ${state}`;
   const yes = await confirm(query);
