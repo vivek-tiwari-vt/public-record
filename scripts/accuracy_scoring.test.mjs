@@ -17,6 +17,8 @@ test("the set has the sizes the brief asks for, and covers ten governments", () 
 test("another way to write the same address is right", () => {
   assert.equal(wrongArguments(bronx, lookup()), "");
   assert.equal(wrongArguments(bronx, lookup({ place: "The Bronx", address: "1520 SEDGWICK AVE" })), "");
+  const lasalle = ADDRESS_QUESTIONS.find(question => /LaSalle/.test(question.address));
+  assert.equal(wrongArguments(lasalle, lookup({ place: "Chicago", topic: lasalle.topic, address: "121 N La Salle St" })), "");
 });
 
 test("a wrong first call is a miss", () => {
@@ -32,6 +34,7 @@ test("a wrong first call is a miss", () => {
 test("a portal that does not answer is not an abstention", () => {
   assert.equal(abstained({ ok: false, reason: "no current dataset" }), true);
   assert.equal(abstained({ ok: false, reason: "too slow", portal_failed: true }), false);
+  assert.equal(abstained({ ok: false, reason: "It may describe individual people." }), false);
   assert.equal(abstained({ ok: true, datasets: [{}] }), false);
 });
 
@@ -42,6 +45,7 @@ test("a chat that answers from memory did not look, so it does not pass", () => 
 
 test("numbers that no result gave are listed", () => {
   assert.deepEqual(strayNumbers("There are 1,048 records, 31 open, on Dec 5.", '{"total":1048,"date":"2026-12-05"}'), ["31"]);
+  assert.deepEqual(strayNumbers("48 records.", '{"total":1048}'), ["48"]);
 });
 
 test("the chat runs the site's own instructions and actions", async t => {

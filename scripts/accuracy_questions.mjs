@@ -58,8 +58,9 @@ export const ABSTAIN_QUESTIONS = [
   { ask: "How many parking tickets does San Diego write?", place: "San Diego", topic: "other", keywords: "parking tickets", why: "San Diego is not in the catalog" },
 ];
 
-// Written after the first run had led to fixes, and before their own first run. The fixes were made
-// with the questions above in view, so only these show whether they help on questions never seen.
+// Written after the questions above had led to fixes, and before their own first run. They then led to
+// a fix too, so no question here is unseen any more. The first runs are the honest measure of a new
+// question: 10 of 15 above and 8 of 12 here.
 export const NEW_DISCOVERY_QUESTIONS = [
   { ask: "Which buildings in Orlando have code violations?", place: "Orlando", topic: "violations", portal: "data.cityoforlando.net", right: ["k6e8-nw6w"] },
   { ask: "Where are the code violations in Mesa, Arizona?", place: "Mesa, Arizona", topic: "violations", portal: "citydata.mesaaz.gov", right: ["hgf6-yenu"] },

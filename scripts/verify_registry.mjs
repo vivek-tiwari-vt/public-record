@@ -5,6 +5,7 @@
 // A real failure (missing dataset or column, old data, too few rows) sets verified to false and
 // writes the reason. A portal that does not answer proves nothing, so the entry stays as it is;
 // if that entry is verified, the script exits with an error.
+import { realpathSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -127,4 +128,4 @@ async function main() {
   if (flipped || blocking || !verified.length) process.exitCode = 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) await main();

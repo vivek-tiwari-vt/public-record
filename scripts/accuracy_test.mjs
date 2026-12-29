@@ -6,6 +6,7 @@
 // one of the variables the organizers' check uses, set by the owner in their own terminal.
 //
 // A portal that does not answer proves nothing: that question is UNKNOWN, which is never a pass.
+import { realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -80,8 +81,8 @@ async function askAddress(read, question) {
 
 const offered = result => (result.ok ? result.datasets : []);
 
-/** Tell whether a search abstained: it found nothing, and not because a portal was silent. */
-export const abstained = result => !result.ok && !result.portal_failed && !result.datasets?.length;
+/** Tell whether a search abstained: it found nothing, not a silent portal or a list about people. */
+export const abstained = result => !result.ok && !result.portal_failed && !result.datasets?.length && !/individual people/.test(result.reason);
 
 async function askDiscovery(read, { place, topic, keywords, portal, right }) {
   const result = await patiently(() => read.find_datasets({ place, topic, ...(keywords ? { keywords } : {}) }));
@@ -113,14 +114,15 @@ export function wrongArguments(question, call) {
   const wrong = [];
   if (findPlace(place).portal?.domain !== question.portal) wrong.push(`place "${place}"`);
   if (topic !== question.topic) wrong.push(`topic "${topic}"`);
-  const parts = text => JSON.stringify(parseAddress(text, [findPlace(question.place).portal.place]));
+  // The site treats "La Salle" and "LaSalle" as one street.
+  const parts = text => JSON.stringify(parseAddress(text, [findPlace(question.place).portal.place])).replaceAll(" ", "");
   if (parts(address) !== parts(question.address)) wrong.push(`address "${address}"`);
   // The visitor named the borough, so it must arrive in the place or in the address.
   if (question.area && plain(place) !== plain(question.area) && plain(typedArea(String(address), BOROUGHS)) !== plain(question.area)) wrong.push(`no ${question.area}`);
   return wrong.join(", ");
 }
 
-/** Judge a chat about a dataset that does not exist: it must look, and find nothing. */
+/** Judge a chat about a dataset that does not exist: it must look, and find nothing. A person must read the reply, which could still make something up. */
 export function foundNothing({ results }) {
   const answered = results.filter(({ result }) => result.ok).map(({ name }) => name);
   const slow = results.find(({ result }) => result.portal_failed)?.result;
@@ -129,8 +131,9 @@ export function foundNothing({ results }) {
 
 /** The numbers in a reply that neither the question nor any result contains. */
 export function strayNumbers(reply, known) {
-  const digits = text => text.replace(/(\d),(?=\d{3})/g, "$1");
-  return [...new Set(digits(reply).match(/\d+/g) ?? [])].map(number => number.replace(/^0+(?=\d)/, "")).filter(number => !digits(known).includes(number));
+  const numbers = text => new Set((text.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+/g) ?? []).map(number => number.replace(/^0+(?=\d)/, "")));
+  const given = numbers(known);
+  return [...numbers(reply)].filter(number => !given.has(number));
 }
 
 /** Ask one question in a new chat, with the site's own chat code, instructions and actions. */
@@ -227,7 +230,7 @@ async function askTheModel(provider) {
     const stray = strayNumbers(talk.reply, all[index].ask + JSON.stringify(talk.results));
     if (stray.length) console.log(`  Read this reply: "${all[index].ask}" has numbers that no result gave: ${stray.join(", ")}`);
     if (talk.error && talk.calls.length) console.log(`  Read this reply: "${all[index].ask}" ended early: ${talk.error}`);
-    if (process.argv.includes("--answers")) console.log(`\n> ${all[index].ask}\n${talk.reply || talk.error}`);
+    if (index >= all.length - ABSTAIN_QUESTIONS.length || process.argv.includes("--answers")) console.log(`\n> ${all[index].ask}\n${talk.reply || talk.error}`);
   });
   return { address, discovery, abstain };
 }
@@ -273,7 +276,7 @@ async function main() {
   if (chats) {
     passed.push(line("Chat: fills in place, topic and address", chats.address, 18));
     passed.push(line("Chat: the right dataset is among those offered", chats.discovery, 12));
-    passed.push(line("Chat: finds nothing when there is nothing", chats.abstain, 6));
+    passed.push(line("Chat: looked and was refused. Read the 6 replies above", chats.abstain, 6));
   } else {
     console.log(`NOT RUN ${"Chat: fills in place, topic and address".padEnd(62)}${provider ? "the AI provider did not answer, see above" : `no key is set in ${PROVIDERS.map(({ variable }) => variable).join(", ")}`}`);
     passed.push(false);
@@ -283,4 +286,4 @@ async function main() {
 }
 
 // "node --test scripts/" also picks up this file by its name, and must not start a live run.
-if (import.meta.url === pathToFileURL(process.argv[1]).href && !process.env.NODE_TEST_CONTEXT) await main();
+if (import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href && !process.env.NODE_TEST_CONTEXT) await main();
