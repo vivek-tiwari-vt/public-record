@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import test from "node:test";
 import { ABSTAIN_QUESTIONS, ADDRESS_QUESTIONS, DISCOVERY_QUESTIONS } from "./accuracy_questions.mjs";
-import { abstained, chat, strayNumbers, watchedFetch, wrongArguments } from "./accuracy_test.mjs";
+import { abstained, chat, foundNothing, strayNumbers, watchedFetch, wrongArguments } from "./accuracy_test.mjs";
 
 const bronx = ADDRESS_QUESTIONS.find(question => question.area === "Bronx");
 const lookup = args => ({ name: "website_lookup_address", args: { place: "New York City", topic: "violations", address: "1520 Sedgwick Avenue, Bronx", ...args } });
@@ -33,6 +33,11 @@ test("a portal that does not answer is not an abstention", () => {
   assert.equal(abstained({ ok: false, reason: "no current dataset" }), true);
   assert.equal(abstained({ ok: false, reason: "too slow", portal_failed: true }), false);
   assert.equal(abstained({ ok: true, datasets: [{}] }), false);
+});
+
+test("a chat that answers from memory did not look, so it does not pass", () => {
+  const judge = (...results) => foundNothing({ results: results.map(result => ({ name: "find_datasets", result })) }).state;
+  assert.deepEqual([judge(), judge({ ok: false }), judge({ ok: false }, { ok: true }), judge({ ok: false, portal_failed: true })], ["FAIL", "PASS", "FAIL", "UNKNOWN"]);
 });
 
 test("numbers that no result gave are listed", () => {

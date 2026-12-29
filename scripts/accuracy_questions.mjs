@@ -5,7 +5,7 @@
 // One correction since: the hand count for 121 N LaSalle missed five records in lower case.
 
 // where: a filter written by hand for this address. The test sends it to the portal itself and
-// compares the counts, because live records change every day. Public buildings and businesses only.
+// compares the counts, because live records change every day. Large or public buildings only, never one home.
 export const ADDRESS_QUESTIONS = [
   { ask: "How many open building violations are there at 20 North Wacker Drive in Chicago?", place: "Chicago", topic: "violations", address: "20 North Wacker Drive", portal: "data.cityofchicago.org", id: "22u3-xenr", status: "violation_status", where: "address like '20 N% WACKER%'" },
   { ask: "Any building permits for 600 E Grand Ave, Chicago, IL 60611?", place: "Chicago", topic: "permits", address: "600 E Grand Ave, Chicago, IL 60611", portal: "data.cityofchicago.org", id: "ydr8-5enu", status: "permit_status", where: "street_number = '600' and street_direction = 'E' and street_name like 'GRAND%'" },

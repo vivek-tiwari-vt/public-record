@@ -120,6 +120,13 @@ export function wrongArguments(question, call) {
   return wrong.join(", ");
 }
 
+/** Judge a chat about a dataset that does not exist: it must look, and find nothing. */
+export function foundNothing({ results }) {
+  const answered = results.filter(({ result }) => result.ok).map(({ name }) => name);
+  const slow = results.find(({ result }) => result.portal_failed)?.result;
+  return verdict(results.length && !answered.length, slow, answered.length ? `got records or datasets from ${answered.join(", ")}` : results.length ? "looked and found nothing" : "answered without looking");
+}
+
 /** The numbers in a reply that neither the question nor any result contains. */
 export function strayNumbers(reply, known) {
   const digits = text => text.replace(/(\d),(?=\d{3})/g, "$1");
@@ -190,8 +197,14 @@ function show(title, questions, list) {
 
 async function askTheModel(provider) {
   const all = [...ADDRESS_QUESTIONS, ...DISCOVERY_QUESTIONS, ...ABSTAIN_QUESTIONS];
-  const talks = await some(all, question => chatPatiently(question.ask, provider));
   const silent = talk => (talk.error && !talk.calls.length ? { portal_failed: true } : null);
+  // A wrong key or an empty account fails every chat, so one is asked first.
+  const first = await chatPatiently(all[0].ask, provider);
+  if (silent(first)) {
+    console.log(`\nThe chat part stopped at its first question: ${first.error}`);
+    return null;
+  }
+  const talks = [first, ...await some(all.slice(1), question => chatPatiently(question.ask, provider))];
   const part = (from, questions, judge) => questions.map((question, index) => judge(question, talks[from + index]));
   const address = part(0, ADDRESS_QUESTIONS, (question, talk) => {
     const wrong = wrongArguments(question, talk.calls[0]);
@@ -204,13 +217,12 @@ async function askTheModel(provider) {
     return verdict(pass, silent(talk) ?? (pass ? null : talk.results.find(({ result }) => result.portal_failed)?.result), silent(talk) ? talk.error : `searched ${asked || "nothing"}`);
   });
   const abstain = part(ADDRESS_QUESTIONS.length + DISCOVERY_QUESTIONS.length, ABSTAIN_QUESTIONS, (question, talk) => {
-    const answered = talk.results.filter(({ result }) => result.ok);
-    return verdict(!answered.length, silent(talk) ?? talk.results.find(({ result }) => result.portal_failed)?.result, silent(talk) ? talk.error : answered.length ? `got records or datasets from ${answered.map(({ name }) => name).join(", ")}` : "found nothing, as it should");
+    return { ...foundNothing(talk), ...(silent(talk) ? { state: "UNKNOWN", detail: talk.error } : {}) };
   });
   show("Chat: address questions", ADDRESS_QUESTIONS, address);
   show("Chat: finding a dataset", DISCOVERY_QUESTIONS, discovery);
   show("Chat: no current dataset exists", ABSTAIN_QUESTIONS, abstain);
-  console.log(`\nChat model: ${[...new Set(talks.map(talk => talk.model).filter(Boolean))].join(", ") || "none answered"}`);
+  console.log(`\nChat model at ${new URL(provider.url).host}: ${[...new Set(talks.map(talk => talk.model).filter(Boolean))].join(", ") || "none answered"}`);
   talks.forEach((talk, index) => {
     const stray = strayNumbers(talk.reply, all[index].ask + JSON.stringify(talk.results));
     if (stray.length) console.log(`  Read this reply: "${all[index].ask}" has numbers that no result gave: ${stray.join(", ")}`);
@@ -252,8 +264,9 @@ async function main() {
     line("The counts match a count made by hand", counts, 20),
     line("The right dataset is among those offered", discovery, 12),
     line("Says there is no current dataset when there is none", abstain, 6),
-    line("New questions: the right dataset is among those offered", newDiscovery, 10),
-    line("New questions: says there is none when there is none", newAbstain, 4),
+    // Our own bar, not the brief's. Their first run gave 8 of 12, and led to one more fix.
+    line("Later questions, our own bar: the right dataset is offered", newDiscovery, 10),
+    line("Later questions, our own bar: says there is none", newAbstain, 4),
   ];
   console.log(`${leaks.length ? "FAIL" : "PASS"}    ${"Nothing read from an unchecked dataset without a click".padEnd(62)}${leaks.length ? leaks.join("; ") : `${searches.length} searches, ${recordsRead.size} datasets read, all approved`}`);
   passed.push(!leaks.length);
@@ -262,7 +275,7 @@ async function main() {
     passed.push(line("Chat: the right dataset is among those offered", chats.discovery, 12));
     passed.push(line("Chat: finds nothing when there is nothing", chats.abstain, 6));
   } else {
-    console.log(`NOT RUN ${"Chat: fills in place, topic and address".padEnd(62)}no key is set in ${PROVIDERS.map(({ variable }) => variable).join(", ")}`);
+    console.log(`NOT RUN ${"Chat: fills in place, topic and address".padEnd(62)}${provider ? "the AI provider did not answer, see above" : `no key is set in ${PROVIDERS.map(({ variable }) => variable).join(", ")}`}`);
     passed.push(false);
   }
   console.log(`\n${passed.every(Boolean) ? "PASS" : "NOT A PASS"} on ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC, in ${Math.round((Date.now() - started) / 1000)} seconds.`);
