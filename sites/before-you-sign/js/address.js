@@ -198,11 +198,11 @@ function townOf(text, cities) {
   return { town: words.slice(last + 1).join(" "), state, zip };
 }
 
-/** The towns typed after the street. Once the city itself is typed, nothing else there is a town. */
-function typedTowns(text, cities) {
-  const own = cities.map(city => city.toUpperCase());
-  const parts = String(text).toUpperCase().replace(COUNTRY, "").split(",").slice(1).map(part => part.replace(/\b[A-Z]{2}\b\s*(?:\d{5}(?:-\d{4})?)?\s*$/, "").trim());
-  return parts.some(part => own.includes(part)) ? [] : parts.filter(part => part && !UNIT.test(part) && !/^\d/.test(part));
+/** The towns typed after the street. Once the city itself is typed, by any of its names, nothing else there is a town. */
+function typedTowns(text, names) {
+  const own = names.map(name => name.toUpperCase());
+  const [street, ...parts] = String(text).toUpperCase().replace(COUNTRY, "").split(",").map(part => part.replace(/(?:\b[A-Z]{2}\b)?\s*(?:\d{5}(?:-\d{4})?)?\s*$/, "").trim());
+  return parts.some(part => own.includes(part)) || own.some(name => street.endsWith(` ${name}`)) ? [] : parts.filter(part => part && !UNIT.test(part) && !/^\d/.test(part));
 }
 
 /**
@@ -213,18 +213,22 @@ function typedTowns(text, cities) {
  *
  * :param rows: Rows with the address columns. Only those that can be this address count.
  * :param text: The address as typed.
+ * :param cities: The city names to drop from the end of a row.
+ * :param names: Every name a visitor may type for the city.
  * :return: {rows, unsure, leftOut, towns}. unsure is true when the rows may be in another town than the one
  *   meant. leftOut names the towns whose rows were not kept. towns are the names to choose from when the
  *   rows are in several towns and none is the city.
  */
-export function inOneTown(roles, address, rows, text, cities, state) {
-  const similar = onStreet(roles, address, rows, cities);
+export function inOneTown(roles, address, rows, text, cities, state, names = cities) {
+  const similar = onStreet(roles, address, rows, cities)
+    .map(({ row, found }) => ({ row, found, at: townOf(addressLabel({ ...roles, area: null }, row), cities) }))
+    .filter(({ at }) => !at || at.state === state);
   // 420 N Main St in the next town is closer to a typed "420 N Main St" than 420 Main St in the city.
   const facing = address.direction ? similar.filter(({ found }) => found.direction === address.direction) : [];
-  const all = (facing.length ? facing : similar).map(({ row }) => ({ row, at: townOf(addressLabel({ ...roles, area: null }, row), cities) })).filter(({ at }) => !at || at.state === state);
+  const all = facing.length ? facing : similar;
   const placed = all.filter(({ at }) => at);
   const unplaced = all.filter(({ at }) => !at);
-  const typed = typedTowns(text, cities);
+  const typed = typedTowns(text, names);
   const answer = (kept, unsure) => ({
     rows: kept.map(({ row }) => row),
     unsure: Boolean(unsure && kept.length),

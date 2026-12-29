@@ -18,7 +18,7 @@ const longDate = date => new Date(`${date.slice(0, 10)}T00:00:00Z`).toLocaleDate
 const BREAK = /[.!?;:•|]|\n(?=\s*(?:[A-Z][a-z]|\d|[•*–-]|\n))|(?<!\b(?:[Aa]nything|ANYTHING) )\b(?:[Bb]ut|BUT)\b/;
 const DENIED = /\b(?:not(?! (?:far|only|just|included|allowed|permitted|required|provided)\b)|never|no longer|hardly|cannot|needs?|requires?|no guarantee|neither|nor|(?<!not )far from|anything but|bring(?:s|ing)?|keep(?:s|ing)?|promis(?:es?|ed|ing)|(?:plan|hop|aim)(?:s|es|ning|ing)? to|being|getting|undergoing|soon|mostly|nearly|almost|largely|partly|partially|half(?! an? )|formerly|previously|looking for|ask about|(?:would|could) (?:use|love|like)|(?:to|will|can|must|should|would|could|may) (?:be|have|get))\b|\b(?:is|was|are|were|has|have|had|do|does|did|wo|ca|could|should|would)n['’]?t\b(?! (?:miss|wait|pass|beat|last)\b)|\b(?:un|non)[\s-]$|\b(?:no|without)\s+(?:an?\s+|any\s+)?$/i;
 // These reach only as far as the next comma: "Near the train, newly renovated" does make the claim.
-const ELSEWHERE = /\b(?:near|nearby|neighbou?ring|adjacent|similar|sister|other|some|select|certain|choose from|choice of|overlook(?:s|ing)?|once|if|until|before|after|next (?:door|to)|close to|across from|steps (?:from|to)|min(?:ute)?s?\.?(?: (?:walk|drive|ride|bus))? (?:from|to)|walk to|walking distance|(?:perfect|ideal|great|ready) for (?:an?|your)|blocks? (?:from|to))\b|\blast\s+$/i;
+const ELSEWHERE = /\b(?:near|nearby|neighbou?ring|adjacent|similar|sister|other|some|select|certain|choose from|choice of|overlook(?:s|ing)?|once|if|until|before|after|next (?:door|to)|close to|across from|steps (?:from|to)|min(?:ute)?s?\.?(?: (?:walk|drive|ride|bus))? (?:from|to)|walk to|walking distance|(?:perfect|ideal|great|ready) for (?:an?|your)|blocks? (?:from|to))\b|\b(?:last|(?:perfect|ideal|great|ready) for)\s+$/i;
 const NOT_DONE = /^[\s-]+(?:needed|required|pending|after|secret|policy|policies|rules?|hours|streets?|blocks?|parks?|station|library|school|playground|museum|mall|gardens?(?!\s+(?:apartment|unit|level|floor|studio|\d))|yards?|lawns?|landscaping)\b|\b(?:except|apart from|aside from|other than|when|upon|plans?|planned|scheduled|coming|soon|starts?|starting|begins?|beginning|under ?way|in progress|until|by (?:next|the end|move|spring|summer|fall|autumn|winter)|ago|nearby|next door|across the street|(?:19|20)?\d0s)\b/i;
 // "Was renovated" is a claim about recent work, but "was pest free" is over.
 const OVER = /\b(?:was|were)\s+(?:an?\s+)?$/i;
@@ -28,10 +28,10 @@ const BUILT = String.raw`(?<!\b(?:built|constructed|established|erected)(?: in| 
 const NOT_ITS_AGE = String.raw`(?!['’\d]|\s+(?:brownstone|building|house|home|townhouse|rowhouse|greystone|walk|bungalow|condo|loft|apartment|co-?op|sq|square|unit))`;
 const YEARS_BEFORE = [/(?<!\b(?:built|constructed|established) )\b(?:in|since)\s+((?:19|20)\d\d)\b/i, /(?<!\b(?:built|constructed|established)(?: in)? |[$\d.,])((?:19|20)\d\d|['’]\d\d)[ \t:(–-]*$/i];
 const YEARS_AFTER = [
-  new RegExp(String.raw`^.*?${BUILT}\b(?:in|since|from|during|completed)\s+(?:the\s+)?(?:(?:early|mid|late)[\s-]+)?((?:19|20)\d\d)\b(?!\s+[NSEW]\b)`, "i"),
+  new RegExp(String.raw`^.*?${BUILT}\b(?:in|since|from|during|completed)\s+(?:the\s+)?(?:(?:early|mid|late)[\s-]+)?((?:19|20)\d\d)\b(?!\s+[NSEW]\b(?!\/))`, "i"),
   new RegExp(String.raw`^.*?(?:${BUILT}\b(?:circa|around)\s+(?:the\s+)?(?:(?:early|mid|late)[\s-]+)?|\(\s*)((?:19|20)\d\d)\b${NOT_ITS_AGE}`, "i"),
   new RegExp(String.raw`^[\s:,(–-]*(?:(?:in|since|spring|summer|fall|autumn|winter)\s+)*((?:19|20)\d\d|['’]\d\d)\b${NOT_ITS_AGE}`, "i"),
-  new RegExp(String.raw`^.*${BUILT}(?<![$\d.,-]|\brent )((?:19|20)\d\d)\s*$`, "i"),
+  new RegExp(String.raw`^.*${BUILT}(?<![$\d.,]|\brent |(?<!\d)\d{3}-)((?:19|20)\d\d)\s*$`, "i"),
 ];
 const yearOf = found => found && (found.length === 4 ? Number(found) : Number(found.slice(1)) + (Number(found.slice(1)) > 40 ? 1900 : 2000));
 const PHRASES = CLAIMS.flatMap(({ id, phrases }) => phrases.map(phrase => ({ id, phrase }))).sort((a, b) => b.phrase.length - a.phrase.length);
@@ -147,8 +147,7 @@ export function oneBuilding(given, address, { place, cities = [place], areas = [
   const confirmed = [...streets.values()].some(({ direction }) => direction === typed?.direction);
   const leaveOut = ({ topic, about }, found) => ({ ok: false, other: true, topic, about, reason: `The list of ${TOPIC_NAMES[topic]} has only ${found.join("; ")}, which may be another building, so it was not used.` });
   const answers = given.map(answer => {
-    const others = answer.choices ?? answer.towns?.map(town => `this address in ${town}`);
-    if (others) return exact ? leaveOut(answer, others) : answer;
+    if (answer.choices) return exact ? leaveOut(answer, answer.choices) : answer;
     const street = streets.get(answer);
     if (exact && answer.town_unsure) return leaveOut(answer, answer.matched.map(found => found.address));
     // Without a typed direction, the one that every list has is just the full address.
@@ -156,8 +155,8 @@ export function oneBuilding(given, address, { place, cities = [place], areas = [
   });
   const used = answers.filter(answer => streets.has(answer));
   const differ = part => new Set(used.map(answer => streets.get(answer)[part]).filter(Boolean)).size > 1;
-  const towns = answers.flatMap(answer => answer.towns ?? []);
-  if (towns.length) return { answers, options: [...new Set(towns)].map(town => `${address}, ${town}`) };
+  const inTowns = answers.flatMap(answer => (answer.towns ? answer.choices : []));
+  if (inTowns.length) return { answers, options: [...new Set(inTowns)] };
   const inAreas = new Set([...used.map(answer => streets.get(answer).area), ...answers.flatMap(answer => answer.areas ?? [])].filter(Boolean));
   if (inAreas.size > 1) return { answers, options: [...inAreas].map(area => `${address}, ${areas.find(name => name.toUpperCase() === area) ?? area}`) };
   const choices = answers.flatMap(answer => answer.choices ?? []);

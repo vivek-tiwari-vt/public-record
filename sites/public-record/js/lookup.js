@@ -1,6 +1,6 @@
 // Looks an address up in one dataset. Code builds every query from the registry's roles;
 // nothing a visitor or a model writes reaches a portal except as an escaped value.
-import { addressColumns, addressFilter, addressLabel, areaOf, inOneTown, matchedFilter, parseAddress, pickMatches, quote, typedArea } from "./address.js";
+import { addressColumns, addressFilter, addressLabel, areaOf, inOneTown, matchedFilter, parseAddress, pickMatches, quote, streetOf, typedArea } from "./address.js";
 import { PortalError, portalOf, wasCut } from "./portals.js";
 
 // shortcut: rows come from the 100 most common spellings of an address, or fewer where the portal takes only
@@ -84,7 +84,7 @@ function addUp(rows, { status: column }, openWords) {
  * :param mentions: Count and read only the records whose description has one of these words.
  *   Both apply after the address is matched, so they cannot change which address it is.
  * :return: {ok: true, match, matched, total, address_total, open, by_status, by_year, undated, rows, queries}
- *   or {ok: false, reason}, with choices, areas or towns when the visitor must say which address they mean.
+ *   or {ok: false, reason}, with choices or areas when the visitor must say which address they mean.
  *   open is null when the dataset has no status that means open, and by_year is null when the
  *   years could not be counted.
  */
@@ -99,8 +99,8 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   // The borough comes first, so a street in another borough never changes the match.
   const area = roles.area ? typedArea(text, entry.areas) : "";
   const cities = entry.cities ?? [entry.place];
-  const town = inOneTown(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, text, cities, entry.state);
-  if (town.towns) return { ok: false, reason: `This address is in more than one town: ${town.towns.join(", ")}. Add the town after the address.`, towns: town.towns };
+  const town = inOneTown(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, text, cities, entry.state, [...cities, entry.place, ...(entry.aliases ?? [])]);
+  if (town.towns) return { ok: false, reason: `This address is in more than one town: ${town.towns.join(", ")}. Add the town after the address.`, towns: town.towns, choices: town.towns.map(name => `${streetOf(text, cities)}, ${name}`) };
   const picked = pickMatches(roles, address, town.rows, cities);
   if (picked.kind === "several") return { ok: false, reason: `This could be more than one address: ${picked.choices.join("; ")}. Type the full one.`, choices: picked.choices };
   const areas = roles.area ? [...new Set(picked.rows.map(row => areaOf(roles, row)).filter(Boolean))] : [];

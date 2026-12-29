@@ -160,7 +160,7 @@ function foundRecords(result, asked, among, retry) {
   const again = text => run({ ...asked, topic: among ? "all" : topic, address: text });
   const title = text => el(among ? "p" : "h2", { className: among ? "finding" : "" }, text);
   if (!result.ok) {
-    const options = result.choices ?? (result.areas ?? result.towns)?.map(area => `${address}, ${area}`);
+    const options = result.choices ?? result.areas?.map(area => `${address}, ${area}`);
     return {
       brief: options ? "Which address do you mean?" : "No answer yet",
       nodes: [
