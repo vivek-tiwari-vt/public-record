@@ -58,6 +58,8 @@ function confirm(items) {
 function answerOn(card) {
   card.returnValue = "";
   card.showModal();
+  // Not every browser may honor autofocus on a heading.
+  card.querySelector("h2").focus();
   return new Promise(resolve => card.addEventListener("close", () => resolve(card.returnValue === "allow"), { once: true }));
 }
 

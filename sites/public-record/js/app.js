@@ -255,6 +255,8 @@ async function oneKind(asked, among, retry) {
 function answerOn(card) {
   card.returnValue = "";
   card.showModal();
+  // Not every browser may honor autofocus on a heading. On Allow, holding Enter would agree.
+  card.querySelector("h2").focus();
   return new Promise(resolve => card.addEventListener("close", () => resolve(card.returnValue === "allow"), { once: true }));
 }
 
@@ -299,7 +301,7 @@ function aroundSign(asked, matched) {
       put(
         signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : silent.length < found.senses.length ? el("p", {}, "It found nothing to report. That does not prove there is nothing.") : null,
         silent.length ? el("p", {}, `It did not answer about ${silent.join(" or ")}.`) : null,
-        el("p", { className: "by" }, "From ", site(), ", a site by another team, in its own words. Nobody has checked them for this page."));
+        signs.length ? el("p", { className: "by" }, "From ", site(), ", a site by another team, in its own words. Nobody has checked them for this page.") : null);
       small.replaceChildren(
         el("p", {}, `${HOUSE.name} looked at this place on its map: ${found.label}.`),
         ...[...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))].map(text => el("p", {}, text)));
