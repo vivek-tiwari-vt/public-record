@@ -14,11 +14,11 @@ const longDate = date => new Date(`${date.slice(0, 10)}T00:00:00Z`).toLocaleDate
 // "Not renovated", "will be renovated" and "near the renovated station" do not make the claim. A claim
 // that is missed costs the visitor one tick; a wrong one gives a wrong verdict. So any of these words
 // near the claim is enough. A single line break ends nothing, because pasted text wraps anywhere.
-const BREAK = /[.!?;:•|]|\n(?=\s*(?:[A-Z][a-z]|\d|[•*–-]|\n))|(?<!\banything )\b(?:[Bb]ut|BUT)\b/;
-const DENIED = /\b(?:not|never|no longer|hardly|cannot|needs?|neither|nor|far from|anything but|bring(?:s|ing)?|keep(?:ing)?|being|(?:to|will|can|must|should|would|could|may) (?:be|have|get))\b|\b(?:is|was|are|were|has|have|had|do|does|did|wo|ca|could|should|would)n['’]?t\b(?! (?:miss|wait|pass)\b)|\b(?:un|non)[\s-]$/i;
+const BREAK = /[.!?;:•|]|\n(?=\s*(?:[A-Z][a-z]|\d|[•*–-]|\n))|(?<!\b(?:[Aa]nything|ANYTHING) )\b(?:[Bb]ut|BUT)\b/;
+const DENIED = /\b(?:not(?! (?:far|only|just|included|allowed|permitted|required|provided)\b)|never|no longer|hardly|cannot|needs?|neither|nor|(?<!not )far from|anything but|bring(?:s|ing)?|keep(?:ing)?|being|getting|undergoing|soon|partly|partially|half|formerly|previously|looking for|ask about|(?:would|could) (?:use|love|like)|(?:to|will|can|must|should|would|could|may) (?:be|have|get))\b|\b(?:is|was|are|were|has|have|had|do|does|did|wo|ca|could|should|would)n['’]?t\b(?! (?:miss|wait|pass)\b)|\b(?:un|non)[\s-]$/i;
 // These reach only as far as the next comma: "Near the train, newly renovated" does make the claim.
-const ELSEWHERE = /\b(?:near|nearby|neighbou?ring|adjacent|other|overlook(?:s|ing)?|once|if|until|before|next (?:door|to)|close to|across from|steps (?:from|to)|minutes? (?:from|to)|blocks? (?:from|to))\b|\blast\s+$/i;
-const NOT_DONE = /^[\s-]+(?:needed|required|pending)\b|\b(?:planned|scheduled|coming|soon|starts?|starting|begins?|beginning|under ?way|in progress|ago|nearby|next door|across the street|(?:19|20)?\d0s)\b/i;
+const ELSEWHERE = /\b(?:near|nearby|neighbou?ring|adjacent|other|overlook(?:s|ing)?|once|if|until|before|after|next (?:door|to)|close to|across from|steps (?:from|to)|minutes? (?:from|to)|blocks? (?:from|to))\b|\blast\s+$/i;
+const NOT_DONE = /^[\s-]+(?:needed|required|pending|after)\b|\b(?:plans?|planned|scheduled|coming|soon|starts?|starting|begins?|beginning|under ?way|in progress|until|by (?:next|the end|spring|summer|fall|autumn|winter)|ago|nearby|next door|across the street|(?:19|20)?\d0s)\b/i;
 const YEAR_BEFORE = /(?<!\b(?:built|constructed|established) )\b(?:in|since)\s+((?:19|20)\d\d)\b/i;
 // Only after "in" or a bracket, so a rent of $1995 is not a year.
 const YEAR_AFTER = /(?:\b(?:in|since|from|during)\s+(?:the\s+)?(?:(?:early|mid|late)[\s-]+)?|\(\s*)((?:19|20)\d\d)\b/i;
@@ -31,8 +31,10 @@ const firstRecentYear = thisYear => thisYear - data.recent_years + 1;
 function isTakenBack(before, after, since) {
   const lead = before.split(BREAK).at(-1);
   const tail = after.split(BREAK)[0].split(",")[0].slice(0, 45);
+  // "Available soon" is about the apartment, and "with parks nearby" is about the parks.
+  const about = tail.split(/\b(?:available|with|close to|near)\b/i)[0];
   const year = lead.match(YEAR_BEFORE)?.[1] ?? tail.match(YEAR_AFTER)?.[1];
-  return DENIED.test(lead) || ELSEWHERE.test(lead.split(",").at(-1)) || NOT_DONE.test(tail) || /^\?\s*(?:no|not)\b/i.test(after) || Number(year) < since;
+  return DENIED.test(lead) || ELSEWHERE.test(lead.split(",").at(-1)) || NOT_DONE.test(about) || /^\s*\?/.test(after) || Number(year) < since;
 }
 
 /** The sentence around a claim, so the visitor sees how it was read. At most about 200 characters. */

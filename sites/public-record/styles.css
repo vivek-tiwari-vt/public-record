@@ -102,8 +102,6 @@ details a { overflow-wrap: anywhere; font-size: 15px; }
 #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 620px; }
 #agent-app .ns-chat { background: var(--ns-bg); }
 #agent-app .ns-header { flex-wrap: wrap; }
-#agent-app .ns-w-choice { color: var(--ns-fg); }
-#agent-app .ns-consent { background: #fffbeb; }
 #agent-app .ns-msg { overflow-wrap: break-word; }
 #agent-app .ns-msg table { font-size: 15px; }
 
