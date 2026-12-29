@@ -297,6 +297,16 @@ test("a list of individual people is never offered or read", async () => {
   assert.ok(!listsPeople("Crashes", list("prim_contributory_cause", "street_name")));
 });
 
+test("every no says what can be looked up at an address in that place", async () => {
+  const no = async args => (await faked(() => findDatasets(args), { results: [] })).result.reason;
+  assert.match(await no({ place: "San Francisco", topic: "permits" }), /cannot look up an address in San Francisco\.$/);
+  assert.match(await no({ place: "Dallas", topic: "violations" }), /At an address in Dallas, this site can look up only: 311 service requests\.$/);
+  assert.match(await no({ place: "Boston", topic: "food_inspections" }), /cannot look up an address there/);
+  assert.match(await no({ place: "Detroit", topic: "violations" }), /It has: 311 service requests\. It reads them one address at a time\./);
+  const { result } = await faked(() => lookUp({ place: "San Francisco", topic: "violations", address: "1 Main St" }));
+  assert.match(result.reason, /cannot look up an address in San Francisco\.$/);
+});
+
 test("a year or a word that a portal could misread is refused before any request", async () => {
   for (const more of [{ year: 1800 }, { year: "2024" }, { mentions: ["50%"] }, { mentions: ["a_b"] }, { mentions: ["ab"] }, { mentions: Array(9).fill("mice") }]) {
     const { result, asked } = await faked(() => lookUp({ place: "Chicago", topic: "violations", address: "4725 S Michigan Ave", ...more }));

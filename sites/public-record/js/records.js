@@ -62,9 +62,14 @@ export function placeGroups() {
 }
 
 const checkedLabels = portal => approved.filter(item => item.portal === portal.domain).map(item => TOPICS[item.topic].label).join(", ");
-const noneChecked = ({ place, domain }, topic, words = "") => {
-  const has = checkedLabels({ domain });
-  return `This site has no checked dataset of ${TOPICS[topic]?.label ?? (words || topic)} for ${place}.${has ? ` It has: ${has}.` : ""}`;
+/** What an address lookup can give in this place. Every no says it, so that nobody, the chat included, offers more. */
+const addressLookups = portal => {
+  const has = checkedLabels(portal);
+  return has ? `At an address in ${portal.place}, this site can look up only: ${has}.` : `This site cannot look up an address in ${portal.place}.`;
+};
+const noneChecked = (portal, topic, words = "") => {
+  const has = checkedLabels(portal);
+  return `This site has no checked dataset of ${TOPICS[topic]?.label ?? (words || topic)} for ${portal.place}. ${has ? `It has: ${has}.` : addressLookups(portal)}`;
 };
 const approvedDataset = (portal, id) => approved.find(entry => entry.portal === portal && entry.dataset_id === id);
 
@@ -92,7 +97,7 @@ export function findPlace(text) {
   const nearest = covered.map(portal => [score(portal), portal.place]).filter(([value]) => value > 0.4).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, place]) => place);
   const known = notCovered.some(([city]) => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
   return {
-    reason: `${known ? `${text} does not publish its records in the catalog this site reads` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
+    reason: `${known ? `${text} does not publish its records in the catalog this site reads, so this site cannot look up an address there` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
     nearest,
   };
 }
@@ -202,12 +207,12 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
     const dataset = card(entry.portal, entry.dataset_id, await readView(entry.portal, entry.dataset_id), entry);
     return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset) };
   }
-  if (portal.kind === "arcgis") return refuse(`${noneChecked(portal, topic, words)} It cannot search the city's other lists.`, { portal_url: `https://${portal.domain}` });
+  if (portal.kind === "arcgis") return refuse(`${noneChecked(portal, topic, words)} It reads them one address at a time. It cannot search the city's other lists.`, { portal_url: `https://${portal.domain}` });
   if (!TOPICS[topic] && !words) return refuse("Say what to look for, such as parking tickets or tree trimming.");
   const { datasets, checked, withheld } = await searchCatalog(portal, topic, words);
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
-  if (!datasets.length && withheld && !known) return refuse(`This site found lists in ${portal.place}'s portal, but they may describe individual people, so it does not offer them.`, { portal_url: `https://${portal.domain}` });
-  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${words ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""}`, { portal_url: `https://${portal.domain}` });
+  if (!datasets.length && withheld && !known) return refuse(`This site found lists in ${portal.place}'s portal, but they may describe individual people, so it does not offer them. ${addressLookups(portal)}`, { portal_url: `https://${portal.domain}` });
+  if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${words ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""} ${addressLookups(portal)}`, { portal_url: `https://${portal.domain}` });
   return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : []), ...(withheld ? ["This site left out some lists, because they may describe individual people."] : [])] };
 });
 
