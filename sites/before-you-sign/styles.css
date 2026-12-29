@@ -108,6 +108,7 @@ dialog .second-choice { background: #fff; color: var(--ink); box-shadow: inset 0
 #agent-app {
   --ns-font: var(--face); --ns-bg: #fff; --ns-fg: var(--ink); --ns-primary: #2b3a9b; --ns-accent: #2b3a9b;
   --ns-border: #c9cce0; --ns-panelbg: #fff; --ns-msgbg: #eef0fa; --ns-muted: #565a72;
+  --chat-corner: 0; --chat-edge: var(--ink); --chat-tint: #eef0fa; --chat-mark: var(--paper); --chat-deep: var(--ink);
 }
 .assistant-panels { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; margin-top: 16px; }
 #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 620px; }

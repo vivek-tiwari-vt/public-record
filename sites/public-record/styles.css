@@ -96,6 +96,7 @@ details a { overflow-wrap: anywhere; font-size: 15px; }
 #agent-app {
   --ns-font: var(--face); --ns-bg: #fff; --ns-fg: var(--ink); --ns-primary: #0b5d45; --ns-accent: #0b5d45;
   --ns-border: #cbd6d0; --ns-panelbg: #fff; --ns-msgbg: #eef3f0; --ns-muted: #50625b;
+  --chat-corner: 8px; --chat-edge: #8fa39b; --chat-tint: var(--road); --chat-mark: var(--placard); --chat-deep: var(--sign-deep);
 }
 .assistant-panels { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; margin-top: 16px; }
 #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 620px; }

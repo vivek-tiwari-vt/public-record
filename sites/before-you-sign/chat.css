@@ -1,0 +1,77 @@
+/* Gives the chat and its AI model settings the look of the page around them. Both sites use this
+   file, and a test keeps the two copies the same. It changes looks only: the runtime is not edited.
+   A site sets: --chat-corner --chat-edge --chat-tint --chat-mark --chat-deep, and the runtime's --ns-*. */
+#agent-app { font-size: 17px; line-height: 1.55; }
+#agent-app :is(button, input, select, textarea) { font-family: inherit; }
+#agent-app :is(.ns-settings, .ns-action-status) summary { color: var(--ns-primary); }
+
+/* Fields and buttons: the same as in the forms above. */
+#agent-app :is(.ns-inputbar input, .ns-settings-body input, .ns-settings-body select) { box-sizing: border-box; width: 100%; height: 48px; margin: 0; padding: 0 12px; border: 1.5px solid var(--chat-edge); border-radius: var(--chat-corner); background-color: #fff; color: var(--ns-fg); font-size: 17px; }
+#agent-app .ns-settings-body select { appearance: none; padding-right: 40px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2316241f' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat right 14px center; }
+#agent-app :is(.ns-inputbar button, .ns-start-actions button, .ns-profile-actions button, .ns-consent-actions button) { min-height: 48px; padding: 4px 20px; border: 1.5px solid var(--ns-primary) !important; border-radius: var(--chat-corner); background: #fff !important; color: var(--ns-primary) !important; font-size: 17px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+#agent-app :is(.ns-inputbar button, .ns-start-actions button, .ns-profile-actions button, .ns-consent-actions button):hover { background: var(--chat-tint) !important; }
+/* One filled button in each group: the main one. */
+#agent-app :is(.ns-inputbar .ns-send, #ns-apply, .ns-consent-actions [data-d="allow"]) { background: var(--ns-primary) !important; color: #fff !important; }
+#agent-app :is(.ns-inputbar .ns-send, #ns-apply, .ns-consent-actions [data-d="allow"]):hover { background: var(--chat-deep) !important; }
+#agent-app button:disabled { opacity: 0.5; cursor: default; }
+
+/* The bar above the chat. */
+#agent-app .ns-header { gap: 8px 16px; padding: 0 0 12px; border-bottom: 3px solid var(--ns-fg); }
+#agent-app .ns-title { font-size: 20px; font-weight: 800; }
+#agent-app .ns-llmbadge { padding: 4px 12px; border: 0; border-radius: var(--chat-corner); font-size: 16px; font-weight: 600; line-height: 1.4; }
+#agent-app .ns-llmbadge.error { background: var(--chat-mark); color: var(--chat-mark-ink, var(--ns-fg)); }
+#agent-app .ns-devtoggle { min-height: 34px; padding: 2px 4px; border: 0; background: none; color: var(--ns-primary); font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* The chat and the list of who is answering. */
+#agent-app :is(.ns-chat, .ns-agents, .ns-graph, .ns-log) { border: 1.5px solid var(--ns-border); border-radius: var(--chat-corner); }
+#agent-app .ns-action-status { padding: 14px 16px !important; font-size: 16px !important; }
+#agent-app .ns-action-status p { margin: 6px 0 0; color: var(--ns-muted); }
+#agent-app .ns-msgs { padding: 16px; }
+#agent-app .ns-msg { padding: 14px 18px; border-radius: var(--chat-corner); line-height: 1.5; }
+#agent-app .ns-inputbar { padding: 12px; }
+#agent-app .ns-inputbar input { flex: 1 1 220px; width: auto; }
+#agent-app .ns-agents { padding: 16px; }
+#agent-app .ns-agents h3 { color: var(--ns-fg); font-size: 17px; font-weight: 700; letter-spacing: 0; line-height: 1.3; text-transform: none; }
+#agent-app .ns-anode { padding: 10px 0; border: 0; border-top: 1px solid var(--ns-border); border-radius: 0; background: none; }
+#agent-app .ns-anode.active { box-shadow: none; }
+#agent-app .ns-anode:is(:hover, .active) .ns-aname { text-decoration: underline; text-underline-offset: 3px; }
+#agent-app .ns-aname { font-size: 16px; white-space: normal; }
+#agent-app :is(.ns-arole, .ns-aaddr, .ns-status, .ns-turn-status-text) { font-size: 15px; }
+#agent-app .ns-consent :is(.ns-consent-title, .ns-consent-sub, .ns-consent-req) { font: inherit; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+
+/* AI model settings: a part of the page, with one tinted block like the source block of an answer. */
+#agent-app .ns-settings { margin-top: 28px; border-top: 0; font-size: 17px; }
+#agent-app .ns-settings > summary { padding: 4px 0; color: var(--ns-fg); font-size: 22px; font-weight: 800; }
+#agent-app .ns-settings-body { gap: 18px; max-width: 760px; padding: 12px 0 0; }
+#agent-app .ns-settings-body label { gap: 4px; color: var(--ns-fg); font-weight: 600; }
+#agent-app .ns-in-use { font-size: 17px; font-weight: 400; }
+/* "Saved setup" has nothing to choose from until the visitor saves one. */
+#agent-app .ns-settings-body label:has(#ns-profile option:only-child) { display: none; }
+#agent-app .ns-key-help { padding: 20px 24px; border: 0; border-radius: var(--chat-corner); background: var(--chat-tint); }
+#agent-app .ns-key-help > strong { display: block; font-size: 20px; line-height: 1.3; }
+#agent-app .ns-key-help p { margin: 6px 0 12px; font-size: 17px; }
+#agent-app .ns-key-help > a { font-size: 17px; font-weight: 400; }
+#agent-app .ns-key-help > a + p { margin-top: 18px; }
+#agent-app .ns-key-providers { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 12px 20px; margin-bottom: 14px; }
+#agent-app .ns-key-providers a { display: block; padding: 0; border: 0; background: none; color: var(--ns-primary); font-size: 17px; font-weight: 600; }
+/* inline-block, so the link's underline stops above it. */
+#agent-app .ns-key-providers small { display: inline-block; width: 100%; margin: 0; color: var(--ns-muted); font-size: 15px; font-weight: 400; }
+#agent-app .ns-settings-body a { text-decoration: underline; text-underline-offset: 3px; }
+#agent-app .ns-settings-body a:hover { text-decoration-thickness: 2px; }
+#agent-app .ns-start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+/* Your own key on one line, "or", then the three sign-in buttons together. */
+#agent-app .ns-or { flex-basis: 100%; color: var(--ns-muted); font-size: 17px; }
+#agent-app .ns-or ~ .ns-or { display: none; }
+#agent-app .ns-hint { margin: 0; color: var(--ns-muted); font-size: 16px; line-height: 1.5; }
+#agent-app .ns-hint.warn { padding: 12px 16px; border-left: 5px solid var(--chat-mark); background: var(--chat-tint); color: var(--ns-fg); font-weight: 400; }
+#agent-app .ns-hint.warn:empty { display: none; }
+#agent-app .ns-settings-advanced { margin: 0; padding: 0; border: 0; }
+#agent-app .ns-settings-advanced summary { padding: 0; font-size: 17px; }
+#agent-app .ns-settings-advanced-body { display: flex; flex-direction: column; gap: 18px; padding: 14px 0 0; }
+#agent-app .ns-profile-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+@media (max-width: 760px) {
+  #agent-app .ns-start-actions button { flex: 1 1 100%; }
+  #agent-app .ns-key-help { padding: 18px; }
+}

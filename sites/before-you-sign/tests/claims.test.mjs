@@ -92,7 +92,7 @@ test("a cancelled permit does not support a renovation", () => {
 });
 
 test("the shared files are the first site's own", async () => {
-  for (const file of ["js/year-chart.js", "year-chart.css", "data/registry.json"]) {
+  for (const file of ["js/year-chart.js", "year-chart.css", "chat.css", "data/registry.json"]) {
     const [mine, theirs] = await Promise.all(["..", "../../public-record"].map(site => readFile(new URL(`${site}/${file}`, import.meta.url), "utf8")));
     assert.equal(mine, theirs, file);
   }
