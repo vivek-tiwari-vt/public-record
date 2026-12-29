@@ -244,7 +244,7 @@ test("a list of individual people is never offered or read", async () => {
   const { result } = await faked(() => findDatasets({ place: "Oakland", topic: "other", keywords: "tree" }), { results });
   assert.deepEqual(result.datasets.map(({ dataset_id: id }) => id), ["aaaa-0002"]);
   // The portal has that list, so the site must not say that there is none.
-  assert.match(result.warnings.join(" "), /left out lists that match, because they may describe individual people/);
+  assert.match(result.warnings.join(" "), /left out some lists, because they may describe individual people/);
   const only = await faked(() => findDatasets({ place: "Oakland", topic: "other", keywords: "tree" }), { results: results.slice(0, 1) });
   assert.deepEqual([only.result.ok, /individual people/.test(only.result.reason), /no current dataset/.test(only.result.reason)], [false, true, false]);
   for (const read of [() => describeDataset({ portal: OAKLAND, dataset_id: "aaaa-0001" }, chosen), () => queryDataset({ portal: OAKLAND, dataset_id: "aaaa-0001", filters: [{ column: "incidentnum", op: "eq", value: "1" }] }, chosen)]) {

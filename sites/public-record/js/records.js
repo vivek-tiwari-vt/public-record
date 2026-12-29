@@ -183,9 +183,9 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
   if (!TOPICS[topic] && !plain(keywords)) return refuse("Say what to look for, such as parking tickets or tree trimming.");
   const { datasets, checked, withheld } = await searchCatalog(portal, topic, plain(keywords) && String(keywords).trim());
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
-  if (!datasets.length && withheld && !known) return refuse(`${portal.place}'s portal has lists that match, but they may describe individual people, so this site does not offer them.`, { portal_url: `https://${portal.domain}` });
+  if (!datasets.length && withheld && !known) return refuse(`This site found lists in ${portal.place}'s portal, but they may describe individual people, so it does not offer them.`, { portal_url: `https://${portal.domain}` });
   if (!datasets.length) return refuse(known || `${portal.place}'s portal has no current dataset for that.${portal.place === "San Francisco" ? " San Francisco has only four lists in the catalog this site reads." : ""}${plain(keywords) ? " Cities have their own names for things, so try another word, such as solid waste for trash." : ""}`, { portal_url: `https://${portal.domain}` });
-  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : []), ...(withheld ? ["This site left out lists that match, because they may describe individual people."] : [])] };
+  return { ok: true, place: portal.place, verified: false, datasets, warnings: ["Nobody has checked these datasets for this site. The visitor must choose one before it is used.", ...(known ? [known] : []), ...(withheld ? ["This site left out some lists, because they may describe individual people."] : [])] };
 });
 
 // An approved dataset gives its approved columns and nothing else: the others can name people.
@@ -248,7 +248,7 @@ export const lookUp = ({ place, topic, address }) => answering(async () => {
   if (!found.ok) return { ...found, dataset };
   const warnings = [...ageWarning(dataset.updated), ...cautions(entry)];
   if (found.open !== null && found.by_status["(blank)"]) warnings.push(`${found.by_status["(blank)"]} of these records have no status, so the open count may be too low.`);
-  if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only.");
+  if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only, or write the street name with or without a space.");
   if (found.match === "close") warnings.push("The typed address was not complete, so check that the matched address is the right one.");
   if (!found.counts_complete) warnings.push("The portal cut the list short, so the real counts may be higher.");
   if (!found.rows_complete) warnings.push("The newest records come from the most common spellings of this address only.");

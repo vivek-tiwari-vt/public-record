@@ -69,6 +69,17 @@ test("LaSalle and La Salle are one street name", () => {
   assert.equal(pickMatches(single, parseAddress("5 1 0 Main Rd"), [{ address: "5 10 MAIN RD" }]).kind, "none");
 });
 
+test("Parkhill and Park Hill are one street name", () => {
+  const rows = ["140 PARK HILL AVENUE", "140 PARKHILL AVENUE", "140 PARK AVENUE", "140 HILL AVENUE"].map(address => ({ address }));
+  for (const text of ["140 Parkhill Avenue", "140 Park Hill Ave"]) {
+    const typed = parseAddress(text);
+    assert.match(addressFilter(single, typed), /like '%PARK%HILL%'/, text);
+    assert.deepEqual(pickMatches(single, typed, rows).rows, rows.slice(0, 2), text);
+  }
+  assert.match(addressFilter(single, parseAddress("100 Lakeview Ave")), /like '%LAKE%VIEW%'/);
+  assert.match(addressFilter(single, parseAddress("100 Hill St")), /like '%HILL%'/);
+});
+
 test("drops neighbors and other streets", () => {
   const rows = ["701 5TH AVE", "701 5th AVE", "701 5TH AVE N", "701 N 145TH ST", "701 15TH AVE"].map(address => ({ address }));
   const found = pickMatches(single, parseAddress("701 5th Ave"), rows);
