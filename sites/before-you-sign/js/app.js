@@ -192,6 +192,12 @@ export async function check({ place, address, claims, text = "" }) {
       show(el("h2", {}, "Which address do you mean?"), el("ul", { className: "options" }, options.map(option => el("li", {}, el("button", { type: "button", onclick: () => { $("#address").value = option; check({ place, address: option, claims, text }); } }, option)))));
       return { ok: false, reason: `The city has more than one address like this: ${options.join("; ")}. Ask the visitor which one it is.` };
     }
+    const failed = answers.filter(answer => !answer.ok);
+    if (failed.length === answers.length && new Set(failed.map(({ reason }) => reason)).size === 1) {
+      show(el("h2", {}, "Nothing could be checked"), el("p", { className: "lead" }, failed[0].reason));
+      return { ok: false, reason: failed[0].reason };
+    }
+    const partly = failed.length ? `${failed.length} of the ${answers.length} requests got no answer, so a claim below may be only partly checked. City portals are sometimes slow, and a second try often works.` : "";
     const results = wanted.map(({ claim, quote }) => ({ claim, quote, ...judge(claim, answers.filter(answer => claim.topics.includes(answer.topic) && answer.about === claim.about), place) }));
     for (const { claim, verdict } of results) {
       const tab = tabs.get(claim.id);
@@ -208,12 +214,13 @@ export async function check({ place, address, claims, text = "" }) {
     show(
       el("h2", {}, headline(results)),
       el("p", { className: "lead" }, `Checked against ${place}'s own records at ${address}. ${NOTE}`),
+      partly ? [el("p", { className: "lead warning" }, partly), el("p", {}, el("button", { type: "button", className: "again", onclick: () => check({ place, address, claims, text }) }, "Check again"))] : null,
       el("ul", { className: "findings" }, results.map(result => finding(result, warned))),
       charts.length ? [el("h2", { className: "second" }, "What the city has on file at this address, year by year"), ...charts] : null);
     return {
       ok: true, place, address,
       verdicts: results.map(({ claim, quote, verdict, because, from }) => ({ claim: claim.label, ...(quote ? { quote } : {}), verdict: VERDICTS[verdict], because, sources: from.map(({ dataset }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url })) })),
-      warnings: [...warned],
+      warnings: [...(partly ? [partly] : []), ...warned],
       note: NOTE,
       partner: { name: PARTNER.name, link: PARTNER.origin },
     };

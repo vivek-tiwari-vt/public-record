@@ -76,7 +76,7 @@ button:disabled { opacity: 0.65; cursor: progress; }
 .source { color: var(--quiet); font-size: 16px; }
 .source p { margin: 0 0 6px; max-width: 90ch; }
 /* A dark bar and dark text, so a warning is not lost in the grey lines around it. */
-.source .warning { border-left: 4px solid var(--ink); padding-left: 12px; color: var(--ink); }
+.warning { border-left: 4px solid var(--ink); padding-left: 12px; color: var(--ink); }
 .query { overflow-wrap: anywhere; }
 summary { cursor: pointer; }
 .second { margin-top: 52px; }
@@ -84,7 +84,7 @@ summary { cursor: pointer; }
 .chart .yc-plot { height: 130px; }
 .one-year:not(:empty) { margin: 0 0 32px; }
 .options { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.options button { border: 2px solid var(--ink); background: #fff; font: 600 18px var(--face); padding: 10px 16px; cursor: pointer; }
+.options button, .again { border: 2px solid var(--ink); background: #fff; font: 600 18px var(--face); padding: 10px 16px; cursor: pointer; }
 .scroll { overflow-x: auto; margin: 0 0 16px; }
 table { width: 100%; border-collapse: collapse; font-size: 16px; }
 caption { text-align: left; padding: 6px 0; color: var(--quiet); }
