@@ -24,11 +24,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://ask-the-house.vercel.app"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "This site calls no other sites."
+    "note": "The page asks Ask the House about noise and air near an address, after the visitor agrees. The chat calls no other sites."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

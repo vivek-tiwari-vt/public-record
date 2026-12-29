@@ -131,7 +131,7 @@ test("the chat's question and every request it leads to are logged", async () =>
 });
 
 test("the shared files are the first site's own", async () => {
-  for (const file of ["js/address.js", "js/year-chart.js", "year-chart.css", "chat.css", "data/registry.json"]) {
+  for (const file of ["js/address.js", "js/house.js", "js/year-chart.js", "year-chart.css", "chat.css", "data/registry.json"]) {
     const [mine, theirs] = await Promise.all(["..", "../../public-record"].map(site => readFile(new URL(`${site}/${file}`, import.meta.url), "utf8")));
     assert.equal(mine, theirs, file);
   }
@@ -173,7 +173,7 @@ test("Ask the House gets the address and a point, only after a yes, and only for
 });
 
 test("only the same number, street, city and state on the map is the same house", async () => {
-  const { STATES, sameHouse } = await import("../js/partner.js");
+  const { STATES, sameHouse } = await import("../js/house.js");
   const { default: registry } = await import("../data/registry.json", { with: { type: "json" } });
   const is = (label, building, state, ...names) => Boolean(sameHouse([{ label, lat: 1, lon: 2 }], building, state, names));
   const yes = [

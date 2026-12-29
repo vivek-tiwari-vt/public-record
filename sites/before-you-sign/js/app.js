@@ -1,7 +1,8 @@
 // The page: the listing, its claims, the verdicts, the building's history and the list of what was sent.
 import registry from "../data/registry.json" with { type: "json" };
 import { CLAIMS, TOPIC_NAMES, VERDICTS, findClaims, judge, oneBuilding, requestsFor } from "./claims.js";
-import { HOUSE, PARTNER, ask, askHouse, log } from "./partner.js";
+import { HOUSE, whereFor } from "./house.js";
+import { PARTNER, ask, askHouse, log } from "./partner.js";
 import { yearChart } from "./year-chart.js";
 
 const $ = selector => document.querySelector(selector);
@@ -148,15 +149,13 @@ const SENSES = { noise: "Noise", air: "Air" };
 
 /** What another site knows about the surroundings, once the visitor asks for it. It changes no verdict. */
 function surroundings({ place, address }, answers) {
-  const { state, aliases, cities = [place], areas = [] } = registry.entries.find(entry => entry.place === place);
-  // New York has a Broadway in more than one borough, so there the borough stands for the city.
-  const area = areas.find(name => [address, ...answers.flatMap(answer => answer.matched ?? []).map(found => found.address.replace(/[()]/g, ""))].some(text => text.toLowerCase().endsWith(` ${name.toLowerCase()}`)));
+  const where = whereFor(registry.entries.find(entry => entry.place === place), address, answers.flatMap(answer => answer.matched ?? []).map(found => found.address));
   const out = el("div", { ariaLive: "polite" });
   const site = () => link(HOUSE.origin, HOUSE.name);
   const button = el("button", { type: "button", className: "again", onclick: async () => {
     button.disabled = true;
     try {
-      const found = await askHouse({ address, place: area ?? place, state, cities, names: area ? [area] : areas.length ? [] : [place, ...[...aliases, ...cities].filter(name => !/ (?:county|parish)$/i.test(name))] }, query => {
+      const found = await askHouse(where, query => {
         $("#house-host").textContent = new URL(HOUSE.origin).host;
         $("#house-query").textContent = query;
         out.replaceChildren(el("p", {}, `Waiting for ${HOUSE.name}.`));

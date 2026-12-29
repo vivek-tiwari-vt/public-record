@@ -1,14 +1,12 @@
 // Contacts other sites, after asking the visitor, and logs every request. For a check, the form and
 // the chat both go through ask(), to Public Record. The chat's own questions to Public Record's assistant
 // go through the runtime, which shows its own card: watchChat() completes that card and logs them too.
-// askHouse() asks a second site about noise and air. Its answer never decides a verdict.
+// askHouse() asks a second site about noise and air (house.js). Its answer never decides a verdict.
 import manifest from "../agent-manifest.json" with { type: "json" };
-import { ActionBridgeClient } from "../runtime/action-transport.js";
-import { parseAddress, streetOf } from "./address.js";
 import { TOPIC_NAMES } from "./claims.js";
+import { HOUSE, askHouse as askTheHouse, call } from "./house.js";
 
 export const PARTNER = { name: "Public Record", origin: manifest.allowed_peers[0] };
-export const HOUSE = { name: "Ask the House", origin: manifest.allowed_peers[1] };
 const NO_ANSWER = "Public Record did not answer, so this could not be checked.";
 const SAID_NO = "You said no, so it was not sent";
 
@@ -19,21 +17,6 @@ const keyOf = ({ place, address }) => JSON.stringify([place, address]);
 
 /** One request in plain words. */
 export const inWords = ({ topic, about, year, address, place }) => `${TOPIC_NAMES[topic][0].toUpperCase()}${TOPIC_NAMES[topic].slice(1)}${about ? ` ${about}` : ""}${year ? ` from ${year}` : ""} at ${address}, ${place}`;
-
-/** Run one action of another site and return its answer, or null when there is none. */
-async function call(site, name, args) {
-  // A bridge does one action at a time, so each request has its own.
-  const client = new ActionBridgeClient(`${site.origin}/bridge/action-bridge.html`, site.name);
-  try {
-    await client.connect();
-    return await client.request("execute", { name, args, requestId: crypto.randomUUID(), slyData: {} });
-  } catch (error) {
-    console.error(error);
-    return null;
-  } finally {
-    client.dispose();
-  }
-}
 
 /**
  * Ask Public Record for records, after the visitor agrees.
@@ -58,68 +41,8 @@ export async function ask(where, requests, confirm) {
   }));
 }
 
-// Another site wrote these texts, so only short plain ones are kept.
-const texts = list => (Array.isArray(list) ? list : []).filter(text => typeof text === "string" && text.trim()).slice(0, 6).map(text => text.slice(0, 400));
-
-export const STATES = { CA: "California", FL: "Florida", IL: "Illinois", KY: "Kentucky", LA: "Louisiana", MD: "Maryland", MI: "Michigan", MN: "Minnesota", MO: "Missouri", NC: "North Carolina", NY: "New York", OH: "Ohio", TN: "Tennessee", TX: "Texas", WA: "Washington" };
-const inOneWord = name => name.replaceAll(" ", "");
-
-/**
- * The place on the map that is this address: the same house number, street, city and state. A
- * street written another way is refused, because an answer about another building is worse than none.
- *
- * :param building: House number and street, such as 4725 S Michigan Ave.
- * :param names: The ways to write the city, or the borough in a city that has them.
- */
-export function sameHouse(places, building, state, names) {
-  const wanted = parseAddress(building);
-  if (!wanted) return undefined;
-  const cities = names.map(name => name.toLowerCase());
-  const found = (Array.isArray(places) ? places : []).flatMap(place => {
-    const { label, lat, lon } = place ?? {};
-    if (typeof label !== "string" || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
-    // "4725, South Michigan Avenue, Chicago, Cook County, Illinois". A building's name may come first.
-    const parts = label.split(",").map(part => part.trim());
-    const at = parts.slice(0, 2).findIndex(part => part.toUpperCase() === wanted.house);
-    const street = at < 0 ? null : parseAddress(`${parts[at]} ${parts[at + 1]}`);
-    const rest = parts.slice(at + 2);
-    const same = street && street.direction === wanted.direction && inOneWord(street.name) === inOneWord(wanted.name) && (!wanted.type || street.type === wanted.type)
-      && rest.includes(STATES[state]) && rest.some(part => cities.includes(part.toLowerCase().replace(/^(?:city of|the) /, "")));
-    return same ? [{ place, type: street.type }] : [];
-  });
-  // "100 Park" can be Park Avenue or Park Place.
-  return new Set(found.map(({ type }) => type)).size === 1 ? found[0].place : undefined;
-}
-
-/**
- * Ask the House what is near an address, after the visitor agrees. It gets the house number, street,
- * city and state, without the apartment, and then the point on the map that it found.
- *
- * :param where: {address, place, state, names, cities}. names are as in sameHouse(), and cities are
- *   the city names to drop from the end of the address.
- * :param confirm: Shows the address to the visitor and resolves to true or false.
- * :param send: Runs one action of another site.
- * :return: {ok: true, label, senses}, {ok: false, reason}, or null when the visitor said no.
- */
-export async function askHouse({ address, place, state, names, cities }, confirm, send = call) {
-  const building = streetOf(address, cities);
-  const query = `${building}, ${place}, ${state}`;
-  const yes = await confirm(query);
-  const note = (words, args, decision) => log.push({ words: `${words}, from ${HOUSE.name}`, args, at: new Date(), decision });
-  note("The point on the map for an address", { query }, yes ? "You allowed it" : SAID_NO);
-  if (!yes) return null;
-  const found = await send(HOUSE, "find_place", { query });
-  if (!found) return { ok: false, reason: `${HOUSE.name} did not answer.` };
-  const spot = sameHouse(found.places, building, state, names);
-  if (!spot) return { ok: false, reason: `${HOUSE.name} did not find this exact address on its map, so it was not asked about noise and air.` };
-  const point = { lat: spot.lat, lon: spot.lon };
-  const senses = await Promise.all(["noise", "air"].map(async sense => {
-    note(`${sense === "noise" ? "Noise" : "Air"} near that point`, point, "Covered by the same yes");
-    const answer = await send(HOUSE, `sense_${sense}`, point);
-    return { sense, answered: Array.isArray(answer?.findings), facts: texts(answer?.findings?.map?.(finding => finding?.fact)), questions: texts(answer?.ask), limits: texts(answer?.limits), sources: texts(answer?.sources) };
-  }));
-  return { ok: true, label: spot.label.slice(0, 200), senses };
-}
+/** Ask the House what is near an address, and log what was sent. */
+export const askHouse = (where, confirm, send) => askTheHouse(where, confirm, (words, args, yes) => log.push({ words: `${words}, from ${HOUSE.name}`, args, at: new Date(), decision: yes === "same" ? "Covered by the same yes" : yes ? "You allowed it" : SAID_NO }), send);
 
 /**
  * Put the chat's questions to Public Record in the same log, and ask about each one. One question

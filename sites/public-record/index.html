@@ -20,6 +20,7 @@
   <header class="top">
     <a class="name" href="./">Public Record</a>
     <nav aria-label="Main">
+      <a href="#why">Why trust it</a>
       <a href="#more">Other records</a>
       <a href="#assistant">Ask a question</a>
       <a href="connect.html">Use this on your site</a>
@@ -46,6 +47,37 @@
 
     <section id="answer" class="answer" aria-live="polite" hidden></section>
 
+    <section id="why" class="why" aria-labelledby="why-heading">
+      <h2 id="why-heading">Why you can trust an answer here</h2>
+      <ul>
+        <li>
+          <h3>It says when it does not know</h3>
+          <p>When a city has no current list for your question, the page says so and does not guess. Finding nothing is never called good news.</p>
+          <button id="show-unknown" type="button" class="plain">Ask something it cannot answer</button>
+        </li>
+        <li>
+          <h3>Fixed rules decide, not an AI</h3>
+          <p>The lookup above uses no AI. Written rules pick the list and match the address, and the city's own system does the counting. The chat below uses AI to understand your question, but it has to go through the same rules.</p>
+          <button id="show-rules" type="button" class="plain">See the exact requests behind an answer</button>
+        </li>
+        <li>
+          <h3>You always see which list answered</h3>
+          <p><span id="checked-lists">A person checked every list that the lookup reads.</span> For anything else, you see what a place publishes, and nothing is read until you choose.</p>
+          <button id="show-unchecked" type="button" class="plain">Choose a list nobody has checked</button>
+        </li>
+        <li>
+          <h3>Anyone can check an answer again</h3>
+          <p>One press asks the city the same question and says what changed. A link lets somebody else do it, without taking your word for it.</p>
+          <a class="plain" href="#check?place=Chicago&amp;topic=violations&amp;address=4725+S+Michigan+Ave&amp;total=237&amp;open=168&amp;at=2026-12-28T21:38:00Z">Check our answer from December 28, 2026</a>
+        </li>
+        <li>
+          <h3>Sites work together, after you say yes</h3>
+          <p>This page can ask a site by another team what is around the building. It first shows you what it would send, and to whom. Other sites can <a href="connect.html">use this lookup</a> too.</p>
+          <button id="show-together" type="button" class="plain">See two sites answer about one address</button>
+        </li>
+      </ul>
+    </section>
+
     <section id="more" class="more" aria-labelledby="more-heading">
       <h2 id="more-heading">Pick the right records</h2>
       <p>Looking for something else, such as pet licenses in Seattle or towed vehicles in Chicago? Search what a place publishes, then choose the list that fits. No records are read from it until you do.</p>
@@ -61,7 +93,7 @@
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask in your own words</h2>
       <p>The chat answers from the same public records and names its source each time. It needs an AI provider, which you connect yourself.</p>
-      <p class="assistant-note">Your messages, and the records the chat reads, go to the AI provider you choose in the settings below. The lookup above sends the address only to the city's data portal.</p>
+      <p class="assistant-note">Your messages, and the records the chat reads, go to the AI provider you choose in the settings below. The lookup above sends the address to the city's data portal, and to Ask the House only when you allow it.</p>
       <p id="assistant-status" role="status">Loading the chat. If this message stays, the chat could not load, and the lookup above still works.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -73,6 +105,22 @@
       </div>
     </section>
   </main>
+
+  <dialog id="consent-house" aria-labelledby="house-heading">
+    <form method="dialog">
+      <h2 id="house-heading">Ask the House about noise and air here?</h2>
+      <p>Ask the House is another website, at <b id="house-host"></b>. Someone else made it and runs it. This is all that will be sent:</p>
+      <ul>
+        <li>The address: <b id="house-query"></b></li>
+        <li>Then the point on the map that it finds for this address</li>
+      </ul>
+      <p>To find the address, Ask the House sends it to OpenStreetMap. It sends the point to the map and air services it reads.</p>
+      <div class="actions">
+        <button value="allow">Allow</button>
+        <button value="no" class="second">Don't send anything</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer>
     <p id="coverage"></p>

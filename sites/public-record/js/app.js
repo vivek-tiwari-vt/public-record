@@ -1,5 +1,7 @@
 // The page: the lookup form, the answer, and the choice between unchecked datasets.
 import { TOPICS, coveredPlaces, describeDataset, findDatasets, findPlace, lookUp, lookupPlaces, placeGroups, queryDataset } from "./records.js";
+import registry from "../data/registry.json" with { type: "json" };
+import { HOUSE, askHouse, whereFor } from "./house.js";
 import { moment, readRecheck, whatChanged } from "./recheck.js";
 import { yearChart } from "./year-chart.js";
 
@@ -153,7 +155,7 @@ const OPEN_WORDS = { violations: "still open", permits: "active", service_reques
  *
  * :param among: The section stands among others, so it has a heading already and starts short.
  * :param retry: Reads the same records again.
- * :return: {brief, nodes}: a few words for the overview, and the answer itself.
+ * :return: {count, brief, nodes}: the count and a few words for the sign, and the answer itself.
  */
 function foundRecords(result, asked, among, retry) {
   const { place, topic, address } = asked;
@@ -198,7 +200,9 @@ function foundRecords(result, asked, among, retry) {
   const several = result.spellings > 1;
   const rest = result.spellings - result.matched.length;
   return {
-    brief: `${records(total)}${unsure ? "" : `, ${result.open ? number(result.open) : "none"} ${OPEN_WORDS[topic]}`}`,
+    count: number(total),
+    // Two lists can have two buildings for one typed address, so a row says when its address is not simply the typed one.
+    brief: [unsure ? "on file" : `${result.open ? number(result.open) : "none"} ${OPEN_WORDS[topic]}`, ...(result.match === "close" || where.endsWith(")") ? [`at ${where}`] : [])].join(", "),
     nodes: [
       title(`${place} has ${records(total)}${about} at ${where}.${open}`),
       el("p", { className: "lead" }, `${among ? "" : `These are ${label}. `}One record is one ${result.one_record_is}.`),
@@ -247,25 +251,97 @@ async function oneKind(asked, among, retry) {
   return listsToChoose(await findDatasets({ place, topic }), asked, among, retry);
 }
 
+/** Open a card and wait for the visitor's answer. Closing it any other way is a no. */
+function answerOn(card) {
+  card.returnValue = "";
+  card.showModal();
+  return new Promise(resolve => card.addEventListener("close", () => resolve(card.returnValue === "allow"), { once: true }));
+}
+
+/** An arrow that points north, turned by some degrees. */
+function arrow(turn) {
+  const box = el("span", { className: "arrow", ariaHidden: "true" });
+  box.style.transform = `rotate(${turn}deg)`;
+  return box;
+}
+
+/**
+ * The second sign on the post: what another team's site says is near the building. It stays empty until the
+ * visitor agrees to ask. What it says never changes a count.
+ *
+ * :param matched: The addresses the city's lists had. It fills while they answer.
+ */
+function aroundSign(asked, matched) {
+  const entry = registry.entries.find(({ place }) => place === asked.place);
+  if (!entry) return null;
+  const sign = el("section", { className: "plate near", ariaLive: "polite" });
+  const site = () => link(HOUSE.origin, HOUSE.name);
+  const small = el("div", { className: "small-print" });
+  const heading = () => el("h3", { tabIndex: -1 }, "Around the building");
+  const put = (...nodes) => sign.replaceChildren(heading(), ...nodes.filter(Boolean));
+  const button = text => el("button", { type: "button", onclick: look }, text);
+  async function look() {
+    const sent = [];
+    const found = await askHouse(whereFor(entry, asked.address, matched), query => {
+      $("#house-host").textContent = new URL(HOUSE.origin).host;
+      $("#house-query").textContent = query;
+      put(el("p", {}, `Waiting for ${HOUSE.name}.`));
+      return answerOn($("#consent-house"));
+    }, (words, args, yes) => yes && sent.push([words, args])).catch(error => {
+      console.error(error);
+      return { ok: false, reason: "Something went wrong on this page. Reload it and try again." };
+    });
+    if (!found) put(el("p", {}, `Nothing was sent to ${HOUSE.name}.`), button("Ask about noise and air"));
+    else if (!found.ok) put(el("p", {}, found.reason), button("Try again"));
+    else {
+      const signs = found.senses.flatMap(({ signs: lines }) => lines);
+      const silent = found.senses.filter(({ answered }) => !answered).map(({ sense }) => sense);
+      put(
+        signs.length ? el("ul", {}, signs.map(({ fact, figure, turn }) => el("li", {}, el("span", {}, fact), figure ? el("b", {}, figure, turn === undefined ? null : arrow(turn)) : null))) : el("p", {}, "It found nothing to report. That does not prove there is nothing."),
+        silent.length ? el("p", {}, `It did not answer about ${silent.join(" or ")}.`) : null,
+        el("p", { className: "by" }, "From ", site(), ", a site by another team, in its own words. Nobody has checked them for this page."));
+      small.replaceChildren(
+        el("p", {}, `${HOUSE.name} looked at this place on its map: ${found.label}.`),
+        ...[...new Set(found.senses.flatMap(({ limits, sources }) => [...limits, ...sources]))].map(text => el("p", {}, text)));
+    }
+    if (sent.length) small.append(el("details", {}, el("summary", {}, `Show exactly what was sent to ${HOUSE.name}`), sent.map(([words, args]) => el("p", {}, `${words}: `, el("code", {}, JSON.stringify(args))))));
+    sign.querySelector("h3").focus({ preventScroll: true });
+  }
+  put(el("p", {}, "The city's records stop at the front door. ", site(), ", a site by another team, reads maps and air data for the street outside."), button("Ask about noise and air"));
+  return [sign, small];
+}
+
 /** Every kind of record at one address, each in its own section, which fills as soon as its answer is there. */
 async function everyKind(asked) {
+  const matched = [];
   const kinds = Object.entries(TOPICS).map(([topic, { label }]) => {
     const id = `on-file-${topic}`;
-    const brief = el("span", { className: "quiet" }, "Reading");
+    const figure = el("b", {}, el("small", {}, "Reading"));
     const body = el("div", {});
     const fill = async () => {
-      brief.textContent = "Reading";
+      figure.replaceChildren(el("small", {}, "Reading"));
       body.replaceChildren(el("p", { className: "quiet" }, `Asking ${asked.place}'s data portal.`));
       const answer = await oneKind({ ...asked, topic }, true, fill).catch(error => {
         console.error(error);
         return { brief: "No answer", nodes: [el("p", { className: "note bad" }, "Something went wrong on this page, so there is no answer. Reload it and try again.")] };
       });
-      brief.textContent = answer.brief;
+      matched.push(...(answer.result?.matched ?? []).map(({ address }) => address));
+      figure.replaceChildren(answer.count ?? "", el("small", {}, answer.brief));
       body.replaceChildren(...answer.nodes.flat().filter(Boolean));
     };
-    return { fill, entry: el("li", {}, el("a", { href: `#${id}` }, capital(label)), brief), section: el("section", { id, className: "kind", ariaLive: "off" }, el("h3", {}, capital(label)), body) };
+    return { fill, entry: el("li", {}, el("a", { href: `#${id}` }, capital(label)), figure), section: el("section", { id, className: "kind", ariaLive: "off" }, el("h3", {}, capital(label)), body) };
   });
-  show($("#answer"), el("h2", {}, `${asked.address}, ${asked.place}`), el("ul", { className: "kinds" }, kinds.map(({ entry }) => entry)), kinds.map(({ section }) => section));
+  const [around, small] = aroundSign(asked, matched) ?? [];
+  show($("#answer"),
+    el("div", { className: `post${around ? "" : " alone"}` },
+      el("h2", { className: "plate blade" }, `${asked.address}, ${asked.place}`),
+      el("section", { className: "plate" },
+        el("h3", {}, "On file with the city"),
+        el("ul", {}, kinds.map(({ entry }) => entry)),
+        el("p", { className: "by" }, "From the city's own lists. Press a line to read its records.")),
+      around),
+    small,
+    kinds.map(({ section }) => section));
   await Promise.all(kinds.map(({ fill }) => fill()));
 }
 
@@ -412,6 +488,24 @@ $("#search").onsubmit = event => {
 };
 $("#outside").textContent = `${new Intl.ListFormat("en").format(groups.outside.map(item => item.place))} are not covered: they do not publish in the catalog this site reads. San Francisco has only four lists there.`;
 $("#coverage").textContent = `Address lookups work in ${groups.checked.map(item => item.place).join(", ")}, on records a person has checked. In ${groups.searchable.length} more cities, counties and states, you choose the list yourself.`;
+
+// Each reason to trust an answer has a button that shows it, on real records.
+const lists = lookupPlaces().reduce((sum, { topics }) => sum + topics.length, 0);
+$("#checked-lists").textContent = `A person checked the ${lists} lists, from ${groups.checked.length} governments, that the lookup reads.`;
+const DEMO = { place: "Chicago", topic: "violations", address: "4725 S Michigan Ave" };
+const SHOWN = {
+  "show-unknown": () => run({ place: "Gainesville", topic: "service_requests", address: "200 E University Ave" }),
+  "show-rules": async () => {
+    await run(DEMO);
+    const requests = [...document.querySelectorAll("#answer details")].find(node => node.textContent.startsWith("Show the exact requests"));
+    if (!requests) return;
+    requests.open = true;
+    requests.scrollIntoView({ block: "center" });
+  },
+  "show-unchecked": () => search("Seattle", "pet licenses"),
+  "show-together": () => run({ ...DEMO, topic: "all" }),
+};
+for (const [id, onclick] of Object.entries(SHOWN)) $(`#${id}`).onclick = onclick;
 
 /** Open a link that asks the city again. */
 function fromLink() {
