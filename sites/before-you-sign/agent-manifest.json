@@ -25,7 +25,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://127.0.0.1:8090"
+    "http://127.0.0.1:8090",
+    "https://ask-the-house.vercel.app"
   ],
   "peer_policy": {
     "mode": "closed",

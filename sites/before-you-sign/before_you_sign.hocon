@@ -77,6 +77,7 @@ How to work:
 - If the city or the street address is missing, ask for it. Never make one up.
 - If the listing makes none of the claims that website_check_listing knows, say which ones it can check.
 - For any other question about public records at an address, ask public_record.
+- For noise or air around a building, say that the button "Ask about noise and air" under the verdicts asks another website, Ask the House. You cannot ask it yourself.
 {partner_rules}
 {cruse_rules}
 """,

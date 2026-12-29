@@ -134,3 +134,33 @@ test("the shared files are the first site's own", async () => {
     assert.equal(mine, theirs, file);
   }
 });
+
+test("Ask the House gets the address and a point, only after a yes, and only for the same house", async () => {
+  const { askHouse, log } = await import("../js/partner.js");
+  const where = { address: "4725 S Michigan Ave, Apt 3B", place: "Chicago", state: "IL", names: ["Chicago", "LA"] };
+  const spot = { label: "4725, South Michigan Avenue, Chicago, Illinois, 60615, United States", lat: 41.8, lon: -87.6 };
+  const run = async (yes, places) => {
+    const sent = [];
+    const from = log.length;
+    const answer = await askHouse(where, async () => yes, async (site, name, args) => {
+      sent.push([site.origin, name, args]);
+      return name === "find_place" ? { ok: true, places } : { findings: [{ fact: "A busy road is 55 m to the north." }, { fact: 7 }], ask: "no list", limits: ["x".repeat(900)] };
+    });
+    return { answer, sent, logged: log.slice(from) };
+  };
+  const no = await run(false, [spot]);
+  assert.deepEqual([no.answer, no.sent.length, no.logged.length], [null, 0, 1]);
+  assert.match(no.logged[0].decision, /not sent/);
+
+  const yes = await run(true, [{ ...spot, label: "14725, South Michigan Avenue, Chicago" }, { ...spot, label: "4725, Main Street, Dallas" }, spot]);
+  assert.deepEqual(yes.sent.map(([, name, args]) => [name, args]), [["find_place", { query: "4725 S Michigan Ave, Chicago, IL" }], ["sense_noise", { lat: 41.8, lon: -87.6 }], ["sense_air", { lat: 41.8, lon: -87.6 }]]);
+  // The log holds exactly what was sent.
+  assert.deepEqual(yes.logged.map(({ args }) => args), yes.sent.map(([, , args]) => args));
+  assert.equal(yes.answer.label, spot.label);
+  assert.deepEqual([yes.answer.senses[0].facts, yes.answer.senses[0].questions, yes.answer.senses[0].limits[0].length], [["A busy road is 55 m to the north."], [], 400]);
+
+  // "LA" is too short to prove a city: it is in "Dallas" and "Atlanta".
+  const other = await run(true, [{ ...spot, label: "4725, Main Street, Atlanta" }]);
+  assert.deepEqual([other.answer.ok, other.sent.length], [false, 1]);
+  assert.match(other.answer.reason, /did not find this exact address/);
+});

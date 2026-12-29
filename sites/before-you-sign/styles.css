@@ -80,6 +80,9 @@ button:disabled { opacity: 0.65; cursor: progress; }
 .query { overflow-wrap: anywhere; }
 summary { cursor: pointer; }
 .second { margin-top: 52px; }
+.around .again { margin-bottom: 20px; }
+.sense { margin-top: 24px; max-width: 74ch; }
+.sense p { margin: 0 0 8px; }
 .chart { margin-top: 28px; }
 .chart .yc-plot { height: 130px; }
 .one-year:not(:empty) { margin: 0 0 32px; }

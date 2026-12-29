@@ -1,7 +1,7 @@
 // The page: the listing, its claims, the verdicts, the building's history and the list of what was sent.
 import registry from "../data/registry.json" with { type: "json" };
 import { CLAIMS, TOPIC_NAMES, VERDICTS, findClaims, judge, requestsFor } from "./claims.js";
-import { PARTNER, ask, log } from "./partner.js";
+import { HOUSE, PARTNER, ask, askHouse, log } from "./partner.js";
 import { yearChart } from "./year-chart.js";
 
 const $ = selector => document.querySelector(selector);
@@ -48,9 +48,13 @@ function tick(ids) {
 
 /** Ask the visitor, on a card that shows exactly what will be sent and to whom. */
 function confirm(items) {
-  const card = $("#consent");
   $("#consent-host").textContent = new URL(PARTNER.origin).host;
   $("#consent-items").replaceChildren(...items.map(({ words, args }) => el("li", {}, words, args.mentions ? el("span", { className: "quiet" }, ` (words: ${args.mentions.map(word => word.trim()).join(", ")})`) : "")));
+  return answerOn($("#consent"));
+}
+
+/** Open a card and wait for the visitor's answer. Closing it any other way is a no. */
+function answerOn(card) {
   card.returnValue = "";
   card.showModal();
   return new Promise(resolve => card.addEventListener("close", () => resolve(card.returnValue === "allow"), { once: true }));
@@ -140,6 +144,45 @@ function history(where, answers, warned) {
   });
 }
 
+const SENSES = { noise: "Noise", air: "Air" };
+
+/** What another site knows about the surroundings, once the visitor asks for it. It changes no verdict. */
+function surroundings({ place, address }) {
+  const { state, aliases, cities = [], areas = [] } = registry.entries.find(entry => entry.place === place);
+  const out = el("div", { ariaLive: "polite" });
+  const site = () => link(HOUSE.origin, HOUSE.name);
+  const button = el("button", { type: "button", className: "again", onclick: async () => {
+    button.disabled = true;
+    try {
+      const found = await askHouse({ address, place, state, names: [place, ...aliases, ...cities, ...areas] }, query => {
+        $("#house-host").textContent = new URL(HOUSE.origin).host;
+        $("#house-query").textContent = query;
+        out.replaceChildren(el("p", {}, `Waiting for ${HOUSE.name}.`));
+        return answerOn($("#consent-house"));
+      });
+      if (!found) out.replaceChildren(el("p", {}, `Nothing was sent to ${HOUSE.name}.`));
+      else if (!found.ok) out.replaceChildren(el("p", { className: "warning" }, found.reason));
+      else out.replaceChildren(
+        el("p", {}, site(), ` looked at this place on the map: ${found.label}. These are its own words. Nobody has checked them for this page.`),
+        ...found.senses.map(({ sense, answered, facts, questions, limits, sources }) => el("div", { className: "sense" },
+          el("h3", {}, SENSES[sense]),
+          !answered ? el("p", { className: "warning" }, `${HOUSE.name} did not answer about this.`) : facts.length ? el("ul", {}, facts.map(text => el("li", {}, text))) : el("p", {}, "It found nothing to report. That does not prove there is nothing."),
+          questions.length ? el("p", {}, "Worth asking: ", questions.join(" ")) : null,
+          [...limits, ...sources].map(text => el("p", { className: "quiet" }, text)))));
+    } catch (error) {
+      console.error(error);
+      out.replaceChildren(el("p", { className: "warning" }, "Something went wrong on this page. Reload it and try again."));
+    } finally {
+      button.disabled = false;
+      showLog();
+    }
+  } }, `Ask about noise and air`);
+  return el("section", { className: "around" },
+    el("h2", { className: "second" }, "Noise and air around this address"),
+    el("p", { className: "lead" }, "City records say little about the street outside. ", site(), ", a website made by someone else, reads open maps and air data. Its answer changes no verdict above."),
+    button, out);
+}
+
 function headline(results) {
   const against = results.filter(({ verdict }) => verdict === "disagree").length;
   const agree = results.filter(({ verdict }) => verdict === "agree").length;
@@ -220,7 +263,8 @@ export async function check({ place, address, claims, text = "" }) {
       el("p", { className: "lead" }, `Checked against ${place}'s own records at ${address}. ${NOTE}`),
       partly ? [el("p", { className: "lead warning" }, partly), el("p", {}, el("button", { type: "button", className: "again", onclick: () => check({ place, address, claims, text }) }, "Check again"))] : null,
       el("ul", { className: "findings" }, findings),
-      charts.length ? [el("h2", { className: "second" }, "What the city has on file at this address, year by year"), ...charts] : null);
+      charts.length ? [el("h2", { className: "second" }, "What the city has on file at this address, year by year"), ...charts] : null,
+      surroundings(where));
     return {
       ok: true, place, address,
       verdicts: results.map(({ claim, verdict, because, from }) => ({ claim: claim.label, verdict: VERDICTS[verdict], because, sources: from.map(({ dataset, recheck_url: recheck }) => ({ name: dataset.name, publisher: dataset.publisher, updated: dataset.updated, url: dataset.url, recheck_url: recheck })) })),

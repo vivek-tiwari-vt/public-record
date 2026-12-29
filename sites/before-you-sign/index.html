@@ -52,7 +52,7 @@
 
     <section id="sent" class="sent" aria-labelledby="sent-heading" hidden>
       <h2 id="sent-heading">What left your browser</h2>
-      <p>Each line is one request or question to Public Record, with everything it held. A question from the chat can lead to several requests, and each has its own line. A check never sends the listing's text. What you type in the chat below also goes to the AI provider you connect, and opening this page loads its typeface from Google Fonts. Those two are not in this list.</p>
+      <p>Each line is one request or question to another website, with everything it held. A question from the chat can lead to several requests, and each has its own line. A check never sends the listing's text. What you type in the chat below also goes to the AI provider you connect, and opening this page loads its typeface from Google Fonts. Those two are not in this list.</p>
       <ol id="sent-list"></ol>
     </section>
 
@@ -78,6 +78,22 @@
       <p>Public Record is another website, at <b id="consent-host"></b>. It reads the city's open data. This is all that will be sent:</p>
       <ul id="consent-items"></ul>
       <p>The listing's text stays in this browser. After you allow this, pressing a year in a chart asks for that year at the same address.</p>
+      <div class="buttons">
+        <button value="allow">Allow</button>
+        <button value="no" class="second-choice">Don't send anything</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="consent-house" aria-labelledby="house-heading">
+    <form method="dialog">
+      <h2 id="house-heading">Ask the House about noise and air here?</h2>
+      <p>Ask the House is another website, at <b id="house-host"></b>. Someone else made it and runs it. This is all that will be sent:</p>
+      <ul>
+        <li>The address: <b id="house-query"></b></li>
+        <li>Then the point on the map that it finds for this address</li>
+      </ul>
+      <p>To find the address, Ask the House sends it to OpenStreetMap. It sends the point to the map and air services it reads. The listing's text stays in this browser.</p>
       <div class="buttons">
         <button value="allow">Allow</button>
         <button value="no" class="second-choice">Don't send anything</button>
