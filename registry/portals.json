@@ -268,6 +268,17 @@
    "datasets": 31
   },
   {
+   "domain": "data.baltimorecity.gov",
+   "place": "Baltimore",
+   "state": "MD",
+   "aliases": [
+    "Baltimore MD",
+    "Baltimore City"
+   ],
+   "kind": "arcgis",
+   "org": "UWYHeuuJISiGmgXx"
+  },
+  {
    "domain": "data.bayareametro.gov",
    "place": null,
    "state": null,
@@ -337,6 +348,17 @@
    "datasets": 1103
   },
   {
+   "domain": "data.charlottenc.gov",
+   "place": "Charlotte",
+   "state": "NC",
+   "aliases": [
+    "Charlotte NC",
+    "City of Charlotte"
+   ],
+   "kind": "arcgis",
+   "org": "9Nl857LBlQVyzq54"
+  },
+  {
    "domain": "data.cincinnati-oh.gov",
    "place": "Cincinnati",
    "state": "OH",
@@ -404,6 +426,17 @@
    "datasets": 27
   },
   {
+   "domain": "data.clevelandohio.gov",
+   "place": "Cleveland",
+   "state": "OH",
+   "aliases": [
+    "Cleveland OH",
+    "City of Cleveland"
+   ],
+   "kind": "arcgis",
+   "org": "dty2kHktVXHrqO8i"
+  },
+  {
    "domain": "data.colorado.gov",
    "place": "State of Colorado",
    "state": "CO",
@@ -468,6 +501,17 @@
     "Delaware"
    ],
    "datasets": 183
+  },
+  {
+   "domain": "data.detroitmi.gov",
+   "place": "Detroit",
+   "state": "MI",
+   "aliases": [
+    "Detroit MI",
+    "City of Detroit"
+   ],
+   "kind": "arcgis",
+   "org": "qvkbeam7Wirps6zC"
   },
   {
    "domain": "data.dumfriesva.gov",
@@ -572,6 +616,17 @@
    "datasets": 361
   },
   {
+   "domain": "data.louisvilleky.gov",
+   "place": "Louisville",
+   "state": "KY",
+   "aliases": [
+    "Louisville KY",
+    "Louisville Metro"
+   ],
+   "kind": "arcgis",
+   "org": "79kfd2K6fskCAkyg"
+  },
+  {
    "domain": "data.macoupincountyil.gov",
    "place": "Macoupin County",
    "state": "IL",
@@ -660,6 +715,18 @@
     "Napa County CA"
    ],
    "datasets": 82
+  },
+  {
+   "domain": "data.nashville.gov",
+   "place": "Nashville",
+   "state": "TN",
+   "aliases": [
+    "Nashville TN",
+    "Metro Nashville",
+    "Davidson County TN"
+   ],
+   "kind": "arcgis",
+   "org": "HdTo6HJqh92wn4D8"
   },
   {
    "domain": "data.nhitc.org",
@@ -801,6 +868,17 @@
     "City of Providence"
    ],
    "datasets": 122
+  },
+  {
+   "domain": "data.raleighnc.gov",
+   "place": "Raleigh",
+   "state": "NC",
+   "aliases": [
+    "Raleigh NC",
+    "City of Raleigh"
+   ],
+   "kind": "arcgis",
+   "org": "v400IkDOw1ad7Yad"
   },
   {
    "domain": "data.ramseycountymn.gov",
@@ -1163,6 +1241,18 @@
    "datasets": 112
   },
   {
+   "domain": "gis-mdc.opendata.arcgis.com",
+   "place": "Miami-Dade County",
+   "state": "FL",
+   "aliases": [
+    "Miami-Dade",
+    "Miami-Dade FL",
+    "Miami-Dade County FL"
+   ],
+   "kind": "arcgis",
+   "org": "8Pc9XBTAsYuxx9Ny"
+  },
+  {
    "domain": "gnb.socrata.com",
    "place": null,
    "state": null,
@@ -1482,6 +1572,17 @@
     "Maryland"
    ],
    "datasets": 1517
+  },
+  {
+   "domain": "opendata.minneapolismn.gov",
+   "place": "Minneapolis",
+   "state": "MN",
+   "aliases": [
+    "Minneapolis MN",
+    "City of Minneapolis"
+   ],
+   "kind": "arcgis",
+   "org": "afSMGVsC7QlRK1kZ"
   },
   {
    "domain": "openinformation.novascotia.ca",

@@ -30,6 +30,7 @@ const capital = text => text[0].toUpperCase() + text.slice(1);
 const records = total => `${number(total)} ${Number(total) === 1 ? "record" : "records"}`;
 const link = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
 const action = (text, onclick) => el("button", { type: "button", className: "plain", onclick }, text);
+const updated = ({ updated: date, newest_record: newest }) => (!date && newest ? `The city does not say when it last updated this list. Its newest record is from ${longDate(newest)}.` : `Last updated ${longDate(date)}.`);
 const notes = warnings => (warnings ?? []).map(text => el("p", { className: "note" }, text));
 
 function cell(value) {
@@ -50,7 +51,7 @@ function table(caption, columns, rows) {
 function source(dataset, queries, onSwitch) {
   return el("aside", { className: "source" },
     el("p", { className: "list-name" }, dataset.name, el("span", { className: `badge ${dataset.verified ? "yes" : "no"}` }, dataset.verified ? "Checked by a person" : "Not checked")),
-    el("p", {}, `Published by ${dataset.publisher}. Last updated ${longDate(dataset.updated)}.`),
+    el("p", {}, `Published by ${dataset.publisher}. ${updated(dataset)}`),
     el("div", { className: "actions" }, link(dataset.url, "Open it on the city's site"), onSwitch ? action("Wrong records? Pick another list", onSwitch) : null),
     requests(queries));
 }
@@ -87,6 +88,7 @@ async function busy(form, region, message, work) {
 
 /** The records of one lookup. Among other sections it starts short, and a button shows the rest. */
 function recordTable({ rows, total, year }, columns, short) {
+  if (!rows.length) return el("p", { className: "note" }, "The city gives no date for these records, so none is listed here. Open the list on the city's site to read them.");
   const from = year ? ` from ${year}` : "";
   const draw = shown => table(total > shown.length ? `The newest ${shown.length} of ${number(total)}${from}` : `Every record${from}, newest first`, columns, shown);
   if (!short || rows.length <= FEW) return draw(rows);
@@ -154,7 +156,7 @@ function foundRecords(result, asked, among, retry) {
   const { dataset, roles, total } = result;
   const where = result.matched[0]?.address ?? address;
   const label = TOPICS[topic].label;
-  const change = () => search(place, label, topic);
+  const change = coveredPlaces().includes(place) ? () => search(place, label, topic) : null;
   if (!total) {
     const shorter = address.split(",")[0].replace(/\s+(?:APT|UNIT|STE|SUITE|#).*$/i, "").replace(/^(\S+)\s+[NSEW]\s+/i, "$1 ").replace(/\s+(?:ST|STREET|AVE|AVENUE|RD|ROAD|BLVD|DR|DRIVE|LN|PL|CT|PKWY)\.?$/i, "").trim();
     return {
@@ -366,4 +368,5 @@ $("#search").onsubmit = event => {
   event.preventDefault();
   search($("#search-place").value.trim(), $("#search-words").value.trim());
 };
+$("#outside").textContent = `${new Intl.ListFormat("en").format(groups.outside.map(item => item.place))} are not covered: they do not publish in the catalog this site reads. San Francisco has only four lists there.`;
 $("#coverage").textContent = `Address lookups work in ${groups.checked.map(item => item.place).join(", ")}, on records a person has checked. In ${groups.searchable.length} more cities, counties and states, you choose the list yourself.`;

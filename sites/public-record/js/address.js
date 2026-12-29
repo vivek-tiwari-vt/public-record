@@ -6,7 +6,7 @@
 // strings that are the same address, so a neighbor's records are never counted.
 
 const STREET_TYPES = {
-  ALLEY: "ALY ALLEY", AVE: "AV AVE AVENUE", BLVD: "BL BLVD BOULEVARD", CIR: "CIR CIRCLE",
+  ALLEY: "ALY ALLEY", AVE: "AV AVE AVENUE", BLVD: "BL BLVD BOULEVARD BV", CIR: "CIR CIRCLE",
   CT: "CT COURT", DR: "DR DRIVE", EXPY: "EXPY EXPRESSWAY", FWY: "FWY FREEWAY",
   HWY: "HWY HIGHWAY", LN: "LN LANE", LOOP: "LOOP", PKWY: "PKWY PARKWAY PKY", PL: "PL PLACE",
   PLZ: "PLZ PLAZA", RD: "RD ROAD", SQ: "SQ SQUARE", ST: "ST STREET STR", TER: "TER TERRACE TERR",
@@ -101,7 +101,8 @@ export function parseAddress(text, cities = []) {
       return words.length > 1 && typeOf.has(word) ? typePrefix(word) : word.replace(/[^A-Z0-9]+/g, " ").replace(NAME_START, "$1 ").replace(NAME_END, " ");
     })
     .join(" ").trim();
-  return name ? { house: match[1].replace(/\s+/g, " "), direction, name, type, search } : null;
+  // Baltimore writes 400 as 0400.
+  return name ? { house: match[1].replace(/\s+/g, " ").replace(/^0+(?=\d)/, ""), direction, name, type, search } : null;
 }
 
 function nameFilter(column, name) {
@@ -113,14 +114,18 @@ function nameFilter(column, name) {
 }
 
 /**
- * Build the wide filter for an address. starts_with() on the plain column is what makes it
+ * Build the wide filter for an address. The start of the plain column is what makes it
  * fast: the same search with upper() alone took over 30 seconds on some portals.
+ *
+ * :param startsWith: Writes "this column starts with this text" the way the portal wants it.
+ * :param houseDigits: The length to which the dataset fills up a house number with zeros, if it does.
  */
-export function addressFilter(roles, address) {
+export function addressFilter(roles, address, startsWith = (column, text) => `starts_with(${column}, ${quote(text)})`, houseDigits = 0) {
   if (roles.address_mode === "split") {
     return `${roles.house_number} = ${quote(address.house)} AND ${nameFilter(roles.street_name, address.search)}`;
   }
-  return `starts_with(${roles.address}, ${quote(`${address.house} `)}) AND ${nameFilter(roles.address, address.search)}`;
+  const starts = [...new Set([address.house, address.house.padStart(houseDigits, "0")])].map(house => startsWith(roles.address, `${house} `));
+  return `${starts.length > 1 ? `(${starts.join(" OR ")})` : starts[0]} AND ${nameFilter(roles.address, address.search)}`;
 }
 
 /** List the columns that hold the address, in reading order. */

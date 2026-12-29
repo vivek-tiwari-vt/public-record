@@ -4,7 +4,7 @@ import { TOPICS, coveredPlaces, describeDataset, findDatasets, lookUp, queryData
 const place = { type: "string", minLength: 2, maxLength: 80, description: "The city, county or state the visitor named, such as Chicago or Brooklyn." };
 const topic = (names, description) => ({ type: "string", enum: names, description });
 const portal = { type: "string", minLength: 4, maxLength: 100, description: "The portal from find_datasets." };
-const datasetId = { type: "string", minLength: 9, maxLength: 9, description: "The dataset_id from find_datasets." };
+const datasetId = { type: "string", minLength: 9, maxLength: 32, description: "The dataset_id from find_datasets." };
 const object = (required, properties) => ({ type: "object", additionalProperties: false, required, properties });
 
 /**
@@ -30,7 +30,7 @@ export function actionDefinitions({ isChosen = () => false, onFound = () => {} }
     },
     {
       name: "find_datasets",
-      description: `Find which dataset holds the records for a place and topic. Call it for a question that is not about one address, before describe_dataset. Returns the checked dataset, or up to 5 unchecked ones that the visitor must choose from on this page before any is used. Covers ${coveredPlaces().length} places.`,
+      description: `Find which dataset holds the records for a place and topic. Call it for a question that is not about one address, before describe_dataset. Returns the checked dataset, or up to 5 unchecked ones that the visitor must choose from on this page before any is used. Searches ${coveredPlaces().length} places.`,
       effect: "read",
       inputSchema: object(["place", "topic"], {
         place,

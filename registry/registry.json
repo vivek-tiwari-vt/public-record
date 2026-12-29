@@ -976,6 +976,622 @@
       },
       "verified": true,
       "approved_on": "2026-12-28"
+    },
+    {
+      "place": "Cleveland",
+      "aliases": [
+        "Cleveland OH",
+        "City of Cleveland"
+      ],
+      "state": "OH",
+      "portal": "data.clevelandohio.gov",
+      "topic": "violations",
+      "dataset_id": "3fbae9a4d11f4af0be19912109c0cbff",
+      "service": "https://services3.arcgis.com/dty2kHktVXHrqO8i/arcgis/rest/services/Complaint_Violation_Notices/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "Issued Building Violations",
+      "publisher": "Department of Building and Housing",
+      "row_is": "violation notice",
+      "roles": {
+        "address_mode": "single",
+        "address": "ADDRESS",
+        "date": "FILE_DATE",
+        "status": "RECORD_STATUS",
+        "record_id": "V_PERMIT_ID",
+        "description": "VIOLATION_CITATIONS"
+      },
+      "open_status_values": [
+        "Post&Photo (NC)",
+        "VN Created & Mailed",
+        "Open",
+        "Chief Approved",
+        "Court Stat",
+        "Awaiting Reinspection",
+        "Placard Post/Photo",
+        "Post&Photo (C)",
+        "Paralegal to Law",
+        "VN Mailed by Clerk",
+        "Summons Approved",
+        "BBS/BOZA Appeal",
+        "Packet to Paralegal from Chief",
+        "Filed w/Clerk of Courts",
+        "Prosecution Packet to Chief",
+        "Demo Packet to Legal",
+        "Post&Photo (P)",
+        "Demo File to Chief",
+        "Packet Sent to Legal",
+        "Packet to Chief for Revision",
+        "Court Date Set",
+        "Lockbox Processed",
+        "To Inspector for Revision",
+        "Prosecution Pkt Created",
+        "BBS Appeal",
+        "Court Judgment",
+        "Demolition Approved",
+        "Pending",
+        "Packet to Chief for Inspector",
+        "BOZA Dismissed",
+        "BOZA Denied",
+        "Affidavit Requested",
+        "Approved for Demo",
+        "BBS Appeal Resolved",
+        "Demolition Not Approved",
+        "Inspections Complete",
+        "S/W Packet Sent to Legal",
+        "Structure Razed"
+      ],
+      "test_address": {
+        "address": "9500 Euclid Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "This list starts in 2015.",
+      "note": "The words that mean open are the ones the city itself marks ACTIVE_VIOLATION = Yes, counted on Dec 28, 2026."
+    },
+    {
+      "place": "Cleveland",
+      "aliases": [
+        "Cleveland OH",
+        "City of Cleveland"
+      ],
+      "state": "OH",
+      "portal": "data.clevelandohio.gov",
+      "topic": "permits",
+      "dataset_id": "c08ddeaf2d1e41679a03103ff4e9fe17",
+      "service": "https://services3.arcgis.com/dty2kHktVXHrqO8i/arcgis/rest/services/Building_Permits/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "Issued Building Permits",
+      "publisher": "Department of Building and Housing",
+      "row_is": "permit",
+      "roles": {
+        "address_mode": "single",
+        "address": "PRIMARY_ADDRESS",
+        "date": "ISSUE_DATE",
+        "status": "CURRENT_TASK_STATUS",
+        "record_id": "PERMIT_ID",
+        "description": "WORK_DESCRIPTION"
+      },
+      "open_status_values": [],
+      "test_address": {
+        "address": "9500 Euclid Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "This list starts in 2015.",
+      "note": "The status names the last step of the city's process, so none is counted as active."
+    },
+    {
+      "place": "Cleveland",
+      "aliases": [
+        "Cleveland OH",
+        "City of Cleveland"
+      ],
+      "state": "OH",
+      "portal": "data.clevelandohio.gov",
+      "topic": "service_requests",
+      "dataset_id": "7ed7b5f316fc40e99b10dbcffde4ebbe",
+      "service": "https://services3.arcgis.com/dty2kHktVXHrqO8i/arcgis/rest/services/Data_311/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "311 Service Requests",
+      "publisher": "City of Cleveland",
+      "row_is": "service request",
+      "roles": {
+        "address_mode": "single",
+        "address": "address",
+        "date": "requested_datetime",
+        "status": "status_description",
+        "record_id": "service_request_id",
+        "description": "service_name"
+      },
+      "open_status_values": [
+        "Open"
+      ],
+      "test_address": {
+        "address": "10900 Euclid Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "This list starts on February 29, 2024. Older requests are in an archive."
+    },
+    {
+      "place": "Nashville",
+      "aliases": [
+        "Nashville TN",
+        "Metro Nashville",
+        "Davidson County TN"
+      ],
+      "state": "TN",
+      "portal": "data.nashville.gov",
+      "topic": "violations",
+      "dataset_id": "038de0cf3d35435c8c563b731265c036",
+      "service": "https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Property_Standards_Violations_2/FeatureServer/0",
+      "object_id": "ObjectId",
+      "name": "Property Standards Requests",
+      "publisher": "Metro Codes Administration",
+      "row_is": "property standards request",
+      "roles": {
+        "address_mode": "single",
+        "address": "Property_Address",
+        "date": "Date_Received",
+        "status": "Status",
+        "record_id": "Request_Nbr",
+        "description": "Violations_Noted"
+      },
+      "open_status_values": [
+        "OPEN"
+      ],
+      "test_address": {
+        "address": "860 Murfreesboro Pike",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/Chicago",
+      "caution": "These are requests to look into a problem, and not each one was found to be a violation. The list covers the last three years."
+    },
+    {
+      "place": "Nashville",
+      "aliases": [
+        "Nashville TN",
+        "Metro Nashville",
+        "Davidson County TN"
+      ],
+      "state": "TN",
+      "portal": "data.nashville.gov",
+      "topic": "permits",
+      "dataset_id": "2576bfb2d74f418b8ba8c4538e4f729f",
+      "service": "https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Building_Permits_Issued_2/FeatureServer/0",
+      "object_id": "ObjectId",
+      "name": "Building Permits Issued",
+      "publisher": "Metro Codes Administration",
+      "row_is": "permit",
+      "roles": {
+        "address_mode": "single",
+        "address": "Address",
+        "date": "Date_Issued",
+        "record_id": "Permit__",
+        "description": "Permit_Type_Description"
+      },
+      "open_status_values": [],
+      "test_address": {
+        "address": "2800 Opryland Dr",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/Chicago",
+      "caution": "The list covers the last three years."
+    },
+    {
+      "place": "Nashville",
+      "aliases": [
+        "Nashville TN",
+        "Metro Nashville",
+        "Davidson County TN"
+      ],
+      "state": "TN",
+      "portal": "data.nashville.gov",
+      "topic": "service_requests",
+      "dataset_id": "9fe11d5a413240ed968f5c8d71877944",
+      "service": "https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/hubNashville_(311)_Service_Requests_1/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "hubNashville (311) Service Requests",
+      "publisher": "Metro Nashville",
+      "row_is": "service request",
+      "roles": {
+        "address_mode": "single",
+        "address": "Address",
+        "date": "Date_Time_Opened",
+        "status": "Status",
+        "record_id": "Request__",
+        "description": "Subrequest_Type"
+      },
+      "open_status_values": [
+        "New",
+        "Assigned",
+        "In Progress",
+        "Pending",
+        "Active",
+        "Engineering Review",
+        "Pending WO Completion"
+      ],
+      "test_address": {
+        "address": "1900 West End Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/Chicago"
+    },
+    {
+      "place": "Baltimore",
+      "aliases": [
+        "Baltimore MD",
+        "Baltimore City"
+      ],
+      "state": "MD",
+      "portal": "data.baltimorecity.gov",
+      "topic": "violations",
+      "dataset_id": "87f2524498a64caca3cc7e37a3a355f7",
+      "service": "https://services1.arcgis.com/UWYHeuuJISiGmgXx/arcgis/rest/services/ECB_OB/FeatureServer/0",
+      "object_id": "ObjectID",
+      "name": "Environmental Citations",
+      "publisher": "Baltimore City Environmental Control Board",
+      "row_is": "citation",
+      "roles": {
+        "address_mode": "single",
+        "address": "ViolationLocation",
+        "date": "ViolationDate",
+        "record_id": "CitationNo",
+        "description": "Description"
+      },
+      "open_status_values": [],
+      "test_address": {
+        "address": "(address removed)",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "house_digits": 4,
+      "caution": "These are fines for things such as trash, weeds and unsafe buildings. The city's building code notices are not in this list, and some fines have no house number.",
+      "note": "The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used."
+    },
+    {
+      "place": "Miami-Dade County",
+      "aliases": [
+        "Miami-Dade",
+        "Miami-Dade FL",
+        "Miami-Dade County FL"
+      ],
+      "state": "FL",
+      "portal": "gis-mdc.opendata.arcgis.com",
+      "topic": "violations",
+      "dataset_id": "da0e434c7a914bb983222393dab2b897",
+      "service": "https://services.arcgis.com/8Pc9XBTAsYuxx9Ny/arcgis/rest/services/CCVIOL_gdb/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "Code Compliance Violation",
+      "publisher": "Miami-Dade County",
+      "row_is": "case",
+      "roles": {
+        "address_mode": "single",
+        "address": "ADDRESS",
+        "date": "CASE_DATE",
+        "status": "STAT_DESC",
+        "record_id": "CASE_NUM",
+        "description": "PROBLEM_DESC"
+      },
+      "open_status_values": [
+        "Open"
+      ],
+      "test_address": {
+        "address": "(address removed)",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "This list covers only the parts of the county outside its cities, so the City of Miami is not in it."
+    },
+    {
+      "place": "Charlotte",
+      "aliases": [
+        "Charlotte NC",
+        "City of Charlotte"
+      ],
+      "state": "NC",
+      "portal": "data.charlottenc.gov",
+      "topic": "violations",
+      "dataset_id": "f1c8670d7b6346ecbe17197a7316fff4",
+      "service": "https://gis.charlottenc.gov/arcgis/rest/services/HNS/CodeEnforcementCasesAll/MapServer/0",
+      "object_id": "OBJECTID",
+      "name": "Code Enforcement Cases All",
+      "publisher": "City of Charlotte",
+      "row_is": "case",
+      "roles": {
+        "address_mode": "single",
+        "address": "FullAddress",
+        "date": "DateCreated",
+        "status": "CaseStatus",
+        "record_id": "CaseNumber",
+        "description": "CaseType"
+      },
+      "open_status_values": [
+        "Open",
+        "New"
+      ],
+      "test_address": {
+        "address": "5200 Albemarle Rd",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "queries_in_local_time": true,
+      "note": "The city's server gives no date of the last update, so the date of the newest record stands in for it."
+    },
+    {
+      "place": "Detroit",
+      "aliases": [
+        "Detroit MI",
+        "City of Detroit"
+      ],
+      "state": "MI",
+      "portal": "data.detroitmi.gov",
+      "topic": "service_requests",
+      "dataset_id": "9f6987d3fd1b4b7a9d1689ab86ef29e8",
+      "service": "https://services2.arcgis.com/qvkbeam7Wirps6zC/arcgis/rest/services/improve_detroit/FeatureServer/0",
+      "object_id": "ObjectId",
+      "name": "Improve Detroit Issues",
+      "publisher": "City of Detroit",
+      "row_is": "request",
+      "roles": {
+        "address_mode": "single",
+        "address": "address",
+        "date": "created_at",
+        "status": "status",
+        "record_id": "issue_id",
+        "description": "request_type"
+      },
+      "open_status_values": [
+        "Open",
+        "Acknowledged"
+      ],
+      "test_address": {
+        "address": "1001 Woodward Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York"
+    },
+    {
+      "place": "Louisville",
+      "aliases": [
+        "Louisville KY",
+        "Louisville Metro"
+      ],
+      "state": "KY",
+      "portal": "data.louisvilleky.gov",
+      "topic": "food_inspections",
+      "dataset_id": "469afd1263934cfb878c43bf9bd95d5e",
+      "service": "https://services1.arcgis.com/79kfd2K6fskCAkyg/arcgis/rest/services/FoodServiceData/FeatureServer/0",
+      "object_id": "ObjectId",
+      "name": "Restaurant Inspection Scores",
+      "publisher": "Louisville Metro Public Health and Wellness",
+      "row_is": "inspection",
+      "roles": {
+        "address_mode": "single",
+        "address": "Address",
+        "date": "InspectionDate",
+        "status": "Grade",
+        "record_id": "InspectionID",
+        "description": "TypeDescription",
+        "business": "EstablishmentName"
+      },
+      "open_status_values": [],
+      "test_address": {
+        "address": "700 Central Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "dates_are_text": true,
+      "caution": "The list covers about the last year."
+    },
+    {
+      "place": "Louisville",
+      "aliases": [
+        "Louisville KY",
+        "Louisville Metro"
+      ],
+      "state": "KY",
+      "portal": "data.louisvilleky.gov",
+      "topic": "permits",
+      "dataset_id": "0251a88cefdc4ab3a0d85943074e6d7b",
+      "service": "https://services1.arcgis.com/79kfd2K6fskCAkyg/arcgis/rest/services/active_construction_permits/FeatureServer/0",
+      "object_id": "ObjectId",
+      "name": "Active Construction Permits",
+      "publisher": "Department of Codes and Regulations",
+      "row_is": "permit",
+      "roles": {
+        "address_mode": "single",
+        "address": "ADDRESS",
+        "date": "ISSUE_DATE",
+        "status": "PERMIT_STATUS",
+        "record_id": "PERMIT_NUMBER",
+        "description": "PERMIT_TYPE"
+      },
+      "open_status_values": [
+        "Issued"
+      ],
+      "test_address": {
+        "address": "700 Central Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "This list holds active permits only, so finished work is missing from it."
+    },
+    {
+      "place": "Louisville",
+      "aliases": [
+        "Louisville KY",
+        "Louisville Metro"
+      ],
+      "state": "KY",
+      "portal": "data.louisvilleky.gov",
+      "topic": "service_requests",
+      "dataset_id": "8b181a19081441cea3403c7f19816751",
+      "service": "https://services1.arcgis.com/79kfd2K6fskCAkyg/arcgis/rest/services/metro_311_2026/FeatureServer/0",
+      "object_id": "ObjectId",
+      "name": "Metro 311 Service Requests 2026",
+      "publisher": "Louisville Metro 311",
+      "row_is": "service request",
+      "roles": {
+        "address_mode": "single",
+        "address": "address",
+        "date": "requested_datetime",
+        "status": "status_description",
+        "record_id": "service_request_id",
+        "description": "service_name"
+      },
+      "open_status_values": [
+        "OPEN"
+      ],
+      "test_address": {
+        "address": "1200 Story Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "This list covers 2026 only."
+    },
+    {
+      "place": "Minneapolis",
+      "aliases": [
+        "Minneapolis MN",
+        "City of Minneapolis"
+      ],
+      "state": "MN",
+      "portal": "opendata.minneapolismn.gov",
+      "topic": "violations",
+      "dataset_id": "96f3ea4697a64e0abaa2f33853048e0b",
+      "service": "https://services.arcgis.com/afSMGVsC7QlRK1kZ/arcgis/rest/services/CaseViolations/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "Case Violations",
+      "publisher": "City of Minneapolis",
+      "row_is": "violation",
+      "roles": {
+        "address_mode": "single",
+        "address": "Display",
+        "date": "Processed_Date",
+        "status": "Status_Violation_Case",
+        "record_id": "Violation_Case_Number",
+        "description": "Violation_Code_Description"
+      },
+      "open_status_values": [],
+      "test_address": {
+        "address": "110 Grant St W",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "record_repeats": "A case with several violations has one row for each.",
+      "note": "The status is the case's. The city does not say what Enforce and Assessed mean, so none is counted as open."
+    },
+    {
+      "place": "Minneapolis",
+      "aliases": [
+        "Minneapolis MN",
+        "City of Minneapolis"
+      ],
+      "state": "MN",
+      "portal": "opendata.minneapolismn.gov",
+      "topic": "permits",
+      "dataset_id": "df4bfccbe60b42a6a93fb7bc1fd84cc0",
+      "service": "https://services.arcgis.com/afSMGVsC7QlRK1kZ/arcgis/rest/services/CCS_Permits/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "CCS Permits",
+      "publisher": "City of Minneapolis",
+      "row_is": "permit",
+      "roles": {
+        "address_mode": "single",
+        "address": "Display",
+        "date": "issueDate",
+        "status": "status",
+        "record_id": "permitNumber",
+        "description": "workType"
+      },
+      "open_status_values": [
+        "Issued",
+        "Open",
+        "In Process"
+      ],
+      "test_address": {
+        "address": "1000 Nicollet Mall",
+        "expected_min_rows": 10
+      },
+      "verified": false
+    },
+    {
+      "place": "Minneapolis",
+      "aliases": [
+        "Minneapolis MN",
+        "City of Minneapolis"
+      ],
+      "state": "MN",
+      "portal": "opendata.minneapolismn.gov",
+      "topic": "food_inspections",
+      "dataset_id": "4eea8bf452e34f8c9d9ac07c54c0b4ab",
+      "service": "https://services.arcgis.com/afSMGVsC7QlRK1kZ/arcgis/rest/services/Food_Inspections/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "Food Inspections",
+      "publisher": "City of Minneapolis",
+      "row_is": "inspection finding",
+      "roles": {
+        "address_mode": "single",
+        "address": "FullAddress",
+        "date": "DateOfInspection",
+        "status": "ViolationStatus",
+        "record_id": "InspectionIDNumber",
+        "description": "FoodCodeText",
+        "business": "BusinessName"
+      },
+      "open_status_values": [],
+      "test_address": {
+        "address": "920 Lake St E",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "record_repeats": "An inspection has one row for each finding."
+    },
+    {
+      "place": "Raleigh",
+      "aliases": [
+        "Raleigh NC",
+        "City of Raleigh"
+      ],
+      "state": "NC",
+      "portal": "data.raleighnc.gov",
+      "topic": "permits",
+      "dataset_id": "bdfad82b15344d37beb28d7f90b6c4be",
+      "service": "https://services.arcgis.com/v400IkDOw1ad7Yad/arcgis/rest/services/Building_Permits/FeatureServer/0",
+      "object_id": "OBJECTID",
+      "name": "Building Permits",
+      "publisher": "City of Raleigh",
+      "row_is": "permit",
+      "roles": {
+        "address_mode": "single",
+        "address": "originaladdress1",
+        "date": "applieddate",
+        "status": "statuscurrentmapped",
+        "record_id": "permitnum",
+        "description": "workclass"
+      },
+      "open_status_values": [
+        "Permit Issued"
+      ],
+      "test_address": {
+        "address": "3000 New Bern Ave",
+        "expected_min_rows": 10
+      },
+      "verified": false,
+      "time_zone": "America/New_York",
+      "caution": "The date is the day of the application. Plumbing, electrical and mechanical permits are not in this list."
     }
   ]
 }

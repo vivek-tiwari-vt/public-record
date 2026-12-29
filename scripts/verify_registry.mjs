@@ -9,7 +9,8 @@ import { realpathSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { PortalError, getJson, lookupAddress, namesPerson, shownColumns } from "../sites/public-record/js/lookup.js";
+import { lookupAddress, namesPerson, shownColumns } from "../sites/public-record/js/lookup.js";
+import { PortalError, getJson, portalOf } from "../sites/public-record/js/portals.js";
 
 const MAX_AGE_DAYS = 400;
 const RETRY_TIMEOUT_MS = 30000;
@@ -25,12 +26,28 @@ export function staticProblems(entry, view, now = Date.now()) {
     if (!known.has(column)) problems.push(`column ${column} (${role}) does not exist`);
     if (namesPerson(column)) problems.push(`column ${column} (${role}) may name a person`);
   }
+  if (entry.service && !known.has(entry.object_id)) problems.push(`column ${entry.object_id} (object_id) does not exist`);
   const dateType = view.columns.find(column => column.fieldName === entry.roles.date)?.dataTypeName;
-  if (dateType && !/date/.test(dateType)) problems.push(`date column ${entry.roles.date} holds ${dateType}, not dates`);
+  // A list that writes its dates as text must say so. Then check() reads the dates themselves.
+  if (dateType && !/date/.test(dateType) && !(entry.dates_are_text && dateType === "text")) problems.push(`date column ${entry.roles.date} holds ${dateType}, not dates`);
   if (view.provenance !== "official") problems.push(`the portal marks it ${view.provenance}, not official`);
-  const age = Math.floor((now / 1000 - view.rowsUpdatedAt) / 86400);
-  if (!(age <= MAX_AGE_DAYS)) problems.push(`last updated ${age} days ago`);
+  const knownAt = view.rowsUpdatedAt ? view.rowsUpdatedAt * 1000 : Date.parse(view.newestRecord);
+  const age = Math.floor((now - knownAt) / 86400000);
+  if (!(age <= MAX_AGE_DAYS)) problems.push(`${view.newestRecord ? "newest record is from" : "last updated"} ${age} days ago`);
   return problems;
+}
+
+/** Whether an ArcGIS list is the government's own: published by the account the owner approved for the place, at this address. */
+export function provenance(entry, item, portal) {
+  const layer = entry.service.replace(/(FeatureServer)\/\d+$/, "$1");
+  return portal?.org && item.orgId === portal.org && item.url === layer && item.access === "public" ? "official" : `as another account's (${item.orgId ?? "unknown"}, ${item.url ?? "no address"})`;
+}
+
+/** Every date must read as a date, and none as a day that has not come. */
+export function dateProblem(entry, rows, now = Date.now()) {
+  const dates = rows.map(row => row[entry.roles.date]).filter(Boolean);
+  if (dates.some(date => !/^\d{4}-\d{2}-\d{2}T/.test(date) || Number.isNaN(Date.parse(date)))) return `column ${entry.roles.date} holds something that is not a date`;
+  return entry.service && dates.some(date => Date.parse(date) > now + 86400000) ? `column ${entry.roles.date} holds dates in the future` : null;
 }
 
 /** Counts are rows, so a record that fills several rows makes them wrong unless the entry says why. */
@@ -55,17 +72,19 @@ async function check(entry, portals) {
   const started = Date.now();
   const done = result => ({ entry, seconds: (Date.now() - started) / 1000, ...result });
   try {
-    const view = await twice(timeout => getJson(`https://${entry.portal}/api/views/${entry.dataset_id}.json`, timeout));
+    const view = await twice(timeout => portalOf(entry).view(entry, timeout));
+    const portal = portals.find(item => item.domain === entry.portal && item.place === entry.place);
+    if (entry.service) view.provenance = provenance(entry, await twice(timeout => getJson(`https://www.arcgis.com/sharing/rest/content/items/${entry.dataset_id}?f=json`, timeout)), portal);
     const problems = staticProblems(entry, view);
-    if (!portals.some(portal => portal.domain === entry.portal && portal.place === entry.place)) problems.push(`portals.json does not map ${entry.portal} to ${entry.place}`);
-    const updated = new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10);
+    if (!portal) problems.push(`portals.json does not map ${entry.portal} to ${entry.place}`);
+    const updated = view.rowsUpdatedAt ? new Date(view.rowsUpdatedAt * 1000).toISOString().slice(0, 10) : `on a date the city does not give; its newest record is from ${view.newestRecord}`;
     if (problems.length) return done({ problems, updated });
     const { address, expected_min_rows: minimum } = entry.test_address;
     const lookup = await twice(timeout => lookupAddress(entry, address, { limit: 20, timeout }));
     if (!lookup.ok) problems.push(lookup.reason);
     else if (lookup.total < minimum) problems.push(`test lookup found ${lookup.total} rows, expected at least ${minimum}`);
     else if (!lookup.rows.length) problems.push("the counts found rows but the row query returned none");
-    else problems.push(...[repeatProblem(entry, lookup.rows)].filter(Boolean));
+    else problems.push(...[repeatProblem(entry, lookup.rows), dateProblem(entry, lookup.rows)].filter(Boolean));
     return done({ problems, updated, lookup });
   } catch (error) {
     const gone = error.status === 404 || error.status === 400;
@@ -79,7 +98,7 @@ function review(results) {
   const lines = ["# Registry review", "", `Made by \`node scripts/verify_registry.mjs --review\` on ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC. Rows show only the columns in the entry's roles.`, ""];
   for (const { entry, problems, unreachable, lookup, updated } of results) {
     const { address_mode: mode, ...roles } = entry.roles;
-    lines.push(`## ${entry.place}: ${entry.topic}`, "", `[${entry.name}](https://${entry.portal}/d/${entry.dataset_id}), ${entry.publisher}. Updated ${updated ?? "unknown"}. ${entry.verified ? "Verified." : "Not verified."}`, "");
+    lines.push(`## ${entry.place}: ${entry.topic}`, "", `[${entry.name}](${portalOf(entry).page(entry)}), ${entry.publisher}. Updated ${updated ?? "unknown"}. ${entry.verified ? "Verified." : "Not verified."}`, "");
     lines.push(`- Roles (${mode}): ${Object.entries(roles).map(([role, column]) => `${role} = ${column ? `\`${column}\`` : "none"}`).join(", ")}`);
     lines.push(`- One row is one ${entry.row_is}.${entry.record_repeats ? ` ${entry.record_repeats}` : ""}`);
     lines.push(`- Means open: ${entry.open_status_values.join(", ") || "not counted"}`);

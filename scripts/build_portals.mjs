@@ -1,4 +1,5 @@
-// Builds registry/portals.json: every Socrata portal with a dataset in the public catalog.
+// Builds registry/portals.json: every Socrata portal with a dataset in the public catalog, and the
+// ArcGIS portals written there by hand, which have no such catalog.
 //   node scripts/build_portals.mjs
 // place, state and aliases are written by hand in portals.json and kept by each rebuild. A portal
 // without a place is listed but never matched, and the script names it so a person can add one.
@@ -48,11 +49,13 @@ async function readSlice(start, end) {
 }
 const complete = (await Promise.all(STARTS.map((start, index) => readSlice(start, STARTS[index + 1])))).every(Boolean);
 
-const old = new Map(JSON.parse(await readFile(file, "utf8").catch(() => '{"portals":[]}')).portals.map(portal => [portal.domain, portal]));
+const known = JSON.parse(await readFile(file, "utf8").catch(() => '{"portals":[]}')).portals;
+const old = new Map(known.map(portal => [portal.domain, portal]));
+const byHand = known.filter(portal => portal.kind === "arcgis");
 const rows = [...portals].map(([domain, datasets]) => {
   const { place = null, state = null, aliases = [] } = old.get(domain) ?? {};
   return { domain, place, state, aliases, datasets };
-});
+}).concat(byHand);
 rows.sort((a, b) => a.domain.localeCompare(b.domain));
 // Two portals with one name would make a place ambiguous.
 const taken = new Map();

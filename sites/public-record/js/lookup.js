@@ -1,16 +1,13 @@
 // Looks an address up in one dataset. Code builds every query from the registry's roles;
-// nothing a visitor or a model writes reaches Socrata except as an escaped value.
+// nothing a visitor or a model writes reaches a portal except as an escaped value.
 import { addressColumns, addressFilter, addressLabel, areaOf, matchedFilter, parseAddress, pickMatches, quote, typedArea } from "./address.js";
+import { PortalError, portalOf, wasCut } from "./portals.js";
 
-const TIMEOUT_MS = 10000;
-const GROUP_LIMIT = 1000;
-// shortcut: rows come from the 100 most common spellings of an address, so the URL stays short, and
-// rows_complete says when there are more. Counts cover all. The most seen so far is 54.
+// shortcut: rows come from the 100 most common spellings of an address, or fewer where the portal takes only
+// a short URL, and rows_complete says when there are more. Counts cover all. The most seen so far is 54.
 const SPELLING_LIMIT = 100;
 // Portals write a missing date as 1900 or leave it out.
 const FIRST_YEAR = 1950;
-
-export class PortalError extends Error {}
 
 // Columns that can hold a person's name, contact details or license plate are never read or shown.
 // A word list cannot catch every column, so the page promises only to hide columns with these labels.
@@ -49,33 +46,6 @@ export function listsPeople(title, columns) {
   const has = (pattern, skipNumbers) => columns.some(({ fieldName, name, dataTypeName }) => !(skipNumbers && dataTypeName === "number") && (pattern.test(fieldName) || pattern.test(name)));
   return PEOPLE_TITLE.test(title) || has(INDIVIDUALS, true) || (has(TRAIT) && has(WHERE) && !has(ANIMAL));
 }
-
-const OUT_OF_TIME = /^(Timeout|Abort)Error$/;
-
-export async function getJson(url, timeout = TIMEOUT_MS) {
-  let response;
-  try {
-    response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
-  } catch (error) {
-    throw new PortalError(OUT_OF_TIME.test(error.name) ? "The city's data portal did not answer in time." : "The city's data portal could not be reached.");
-  }
-  const body = await response.json().catch(error => {
-    if (OUT_OF_TIME.test(error.name)) throw new PortalError("The city's data portal did not answer in time.");
-    return null;
-  });
-  if (!response.ok) throw Object.assign(new PortalError(`The city's data portal answered with error ${response.status}.`), { status: response.status, code: body?.errorCode });
-  if (body === null) throw new PortalError("The city's data portal sent an answer this site cannot read.");
-  return body;
-}
-
-/** Read a list of rows. */
-export async function getRows(url, timeout) {
-  const rows = await getJson(url, timeout);
-  if (!Array.isArray(rows)) throw new PortalError("The city's data portal sent an answer this site cannot read.");
-  return rows;
-}
-
-export const queryUrl = (entry, params) => `https://${entry.portal}/resource/${entry.dataset_id}.json?${new URLSearchParams(params)}`;
 
 /** The columns a row may show: the approved roles and nothing else, so no owner names. */
 export function shownColumns(roles) {
@@ -122,10 +92,10 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
   const { roles } = entry;
   const address = parseAddress(text, entry.cities ?? [entry.place]);
   if (!address) return { ok: false, reason: "Type a house number and a street name, such as 4725 S Michigan Ave." };
+  const portal = portalOf(entry);
   const columns = addressColumns(roles);
-  const groupBy = [...columns, roles.status].filter(Boolean).join(", ");
-  const countUrl = queryUrl(entry, { $select: `${groupBy}, count(*) as n`, $where: addressFilter(roles, address), $group: groupBy, $order: "n desc", $limit: GROUP_LIMIT });
-  const groups = await getRows(countUrl, timeout);
+  const countUrl = portal.counts(entry, [...columns, roles.status].filter(Boolean), addressFilter(roles, address, portal.startsWith, entry.house_digits));
+  const groups = await portal.read(entry, countUrl, timeout);
   // The borough comes first, so a street in another borough never changes the match.
   const area = roles.area ? typedArea(text, entry.areas) : "";
   const picked = pickMatches(roles, address, area ? groups.filter(row => areaOf(roles, row) === area) : groups, entry.cities ?? [entry.place]);
@@ -161,27 +131,31 @@ export async function lookupAddress(entry, text, { limit = 5, timeout, year, men
     by_year: null,
     undated: 0,
     // The portal cut the list, so the counts may be too low.
-    counts_complete: groups.length < GROUP_LIMIT,
-    rows_complete: matched.length <= SPELLING_LIMIT,
+    counts_complete: !wasCut(groups),
+    rows_complete: true,
     rows: [],
     queries: [countUrl],
   };
   if (!total) return result;
   const narrowed = [
-    ...(year ? [`${roles.date} >= '${year}-01-01T00:00:00'`, `${roles.date} < '${year + 1}-01-01T00:00:00'`] : []),
+    ...(year ? portal.inYear(entry, year) : []),
     ...(mentions.length ? [`(${mentions.map(word => `upper(${roles.description}) like ${quote(`%${word.toUpperCase()}%`)}`).join(" OR ")})`] : []),
   ];
-  const where = [`(${matchedFilter(roles, matched.slice(0, SPELLING_LIMIT).map(({ row }) => row))})`, ...narrowed].join(" AND ");
-  const rowsUrl = queryUrl(entry, {
-    $select: shownColumns(roles).join(", "),
-    $where: where,
-    ...(roles.date ? { $order: `${roles.date} DESC NULL LAST` } : {}),
-    $limit: Math.min(limit, 20),
+  const kept = matched.slice(0, SPELLING_LIMIT).map(({ row }) => row);
+  const urls = () => {
+    const where = [`(${matchedFilter(roles, kept)})`, ...narrowed].join(" AND ");
+    return [portal.newest(entry, shownColumns(roles), where, Math.min(limit, 20)), portal.counts(entry, roles.status ? [roles.status] : [], where, { year: Boolean(roles.date) })];
+  };
+  while (kept.length > 1 && urls().some(url => url.length > portal.maxUrl)) kept.pop();
+  result.rows_complete = matched.length === kept.length;
+  const [rowsUrl, yearsUrl] = urls();
+  // A first search for words can take a city's server too long, but it keeps working on it, so a second one is quick.
+  const read = url => portal.read(entry, url, timeout).catch(error => {
+    if (!error.late || !mentions.length) throw error;
+    return portal.read(entry, url, timeout);
   });
-  const parts = [roles.date ? `date_extract_y(${roles.date}) as year` : "", roles.status].filter(Boolean);
-  const yearsUrl = queryUrl(entry, { $select: [...parts, "count(*) as n"].join(", "), $where: where, ...(parts.length ? { $group: [roles.date ? "year" : "", roles.status].filter(Boolean).join(", ") } : {}), $limit: GROUP_LIMIT });
   // Without the years the page only loses its chart. A narrowed lookup has no other count, so it fails.
-  const [rows, counted] = await Promise.all([getRows(rowsUrl, timeout), getRows(yearsUrl, timeout).catch(error => {
+  const [rows, counted] = await Promise.all([read(rowsUrl), read(yearsUrl).catch(error => {
     if (narrowed.length || !(error instanceof PortalError)) throw error;
     return null;
   })]);

@@ -54,7 +54,7 @@ export const ABSTAIN_QUESTIONS = [
   { ask: "What 311 requests did Montgomery County, Maryland get?", place: "Montgomery County, Maryland", topic: "service_requests", why: "the portal has no 311 dataset; a search returns housing violations" },
   { ask: "What building permits did San Francisco issue?", place: "San Francisco", topic: "permits", why: "the catalog holds four San Francisco datasets, none about permits" },
   { ask: "Which restaurants in Boston failed a food inspection?", place: "Boston", topic: "food_inspections", why: "Boston is not in the catalog" },
-  { ask: "Which buildings in Detroit have code violations?", place: "Detroit", topic: "violations", why: "Detroit is not in the catalog" },
+  { ask: "Which buildings in Detroit have code violations?", place: "Detroit", topic: "violations", why: "Detroit has no approved list of violations, and its portal is not in the catalog" },
   { ask: "How many parking tickets does San Diego write?", place: "San Diego", topic: "other", keywords: "parking tickets", why: "San Diego is not in the catalog" },
 ];
 

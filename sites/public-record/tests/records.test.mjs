@@ -49,6 +49,25 @@ test("a place is matched by name, never guessed", () => {
   assert.deepEqual(findPlace("Chicgo").nearest, ["Chicago"]);
 });
 
+test("a place on ArcGIS is covered only by its approved lists, and no choice opens another", async () => {
+  const { portals } = JSON.parse(await readFile(new URL("../data/portals.json", import.meta.url), "utf8"));
+  const { entries } = JSON.parse(await readFile(new URL("../data/registry.json", import.meta.url), "utf8"));
+  const places = portals.filter(portal => portal.kind === "arcgis");
+  assert.equal(places.length, 9);
+  for (const { place, domain } of places) {
+    const mine = entries.filter(entry => entry.portal === domain);
+    assert.equal(Boolean(findPlace(place).portal), mine.some(entry => entry.verified), place);
+    assert.ok(!coveredPlaces().includes(place), place);
+    for (const id of ["aaaa-1111", ...mine.filter(entry => !entry.verified).map(entry => entry.dataset_id)]) {
+      const query = { portal: domain, dataset_id: id };
+      for (const read of [() => queryDataset({ ...query, filters }, chosen), () => describeDataset(query, chosen)]) {
+        const { result, asked } = await faked(read);
+        assert.deepEqual([result.ok, asked.length], [false, 0], `${place} ${id}`);
+      }
+    }
+  }
+});
+
 test("nothing is read from an unchecked dataset until the visitor chooses it", async () => {
   const query = { portal: OAKLAND, dataset_id: "aaaa-1111", filters };
   const refused = await faked(() => queryDataset(query));

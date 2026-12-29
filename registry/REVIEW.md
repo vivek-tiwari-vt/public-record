@@ -1,6 +1,6 @@
 # Registry review
 
-Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Rows show only the columns in the entry's roles.
+Made by `node scripts/verify_registry.mjs --review` on 2026-12-29 04:45 UTC. Rows show only the columns in the entry's roles.
 
 ## New York City: violations
 
@@ -36,7 +36,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 
 ## New York City: food_inspections
 
-[DOHMH New York City Restaurant Inspection Results](https://data.cityofnewyork.us/d/43nn-pn8j), Department of Health and Mental Hygiene (DOHMH). Updated 2026-12-25. Verified.
+[DOHMH New York City Restaurant Inspection Results](https://data.cityofnewyork.us/d/43nn-pn8j), Department of Health and Mental Hygiene (DOHMH). Updated 2026-12-28. Verified.
 
 - Roles (split): house_number = `building`, street_name = `street`, area = `boro`, business = `dba`, date = `inspection_date`, status = `grade`, record_id = none, description = `violation_description`
 - One row is one violation found at an inspection.
@@ -47,24 +47,24 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 
 | inspection_date | grade | violation_description | dba | building | street | boro |
 |---|---|---|---|---|---|---|
-| 2026-11-27T00:00:00.000 | N | Cold TCS food item held above 41 °F; smoked or processed fish held abo | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
 | 2026-11-27T00:00:00.000 | N | Sanitized equipment or utensil, including in-use food dispensing utens | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
 | 2026-11-27T00:00:00.000 | N | Pesticide not properly labeled or used by unlicensed individual. Pesti | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
+| 2026-11-27T00:00:00.000 | N | Cold TCS food item held above 41 °F; smoked or processed fish held abo | KRISPY KREME DOUGHNUTS | 200 | BROADWAY | Manhattan |
 
 ## New York City: service_requests
 
-[311 Service Requests from 2020 to Present](https://data.cityofnewyork.us/d/erm2-nwe9), 311. Updated 2026-12-28. Verified.
+[311 Service Requests from 2020 to Present](https://data.cityofnewyork.us/d/erm2-nwe9), 311. Updated 2026-12-29. Verified.
 
 - Roles (single): address = `incident_address`, area = `borough`, date = `created_date`, status = `status`, record_id = `unique_key`, description = `complaint_type`
 - One row is one service request.
 - Means open: Open, In Progress, Assigned, Pending, Started
-- Test "100 Broadway, Manhattan": pass. exact match, 135 rows, open 0. Matched: 100 BROADWAY (MANHATTAN) (135)
+- Test "100 Broadway, Manhattan": pass. exact match, 136 rows, open 0. Matched: 100 BROADWAY (MANHATTAN) (136)
 
 | created_date | status | unique_key | complaint_type | incident_address | borough |
 |---|---|---|---|---|---|
+| 2026-12-27T12:54:31.000 | Closed | 71617833 | Vendor Enforcement | 100 BROADWAY | MANHATTAN |
 | 2026-12-07T12:56:25.000 | Closed | 71393391 | Vendor Enforcement | 100 BROADWAY | MANHATTAN |
 | 2026-10-25T11:29:15.000 | Closed | 70893852 | Vendor Enforcement | 100 BROADWAY | MANHATTAN |
-| 2026-09-29T16:21:07.000 | Closed | 70589424 | Vendor Enforcement | 100 BROADWAY | MANHATTAN |
 
 ## Chicago: violations
 
@@ -79,7 +79,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 |---|---|---|---|---|
 | 2026-09-10T00:00:00.000 | OPEN | 7542530 | RESTORE EXIT AND EM | 4725 S MICHIGAN AVE |
 | 2026-09-10T00:00:00.000 | OPEN | 7542536 | DEFECTIVE FIXTURES | 4725 S MICHIGAN AVE |
-| 2026-09-10T00:00:00.000 | OPEN | 7542441 | SOIL/WASTE,VENT PIPE MATRL | 4725 S MICHIGAN AVE |
+| 2026-09-10T00:00:00.000 | OPEN | 7542528 | SECURE RACEWAY | 4725 S MICHIGAN AVE |
 
 ## Chicago: permits
 
@@ -115,7 +115,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 
 ## Chicago: service_requests
 
-[311 Service Requests](https://data.cityofchicago.org/d/v6vf-nfxy), City of Chicago. Updated 2026-12-28. Verified.
+[311 Service Requests](https://data.cityofchicago.org/d/v6vf-nfxy), City of Chicago. Updated 2026-12-29. Verified.
 
 - Roles (single): address = `street_address`, date = `created_date`, status = `status`, record_id = `sr_number`, description = `sr_type`
 - One row is one service request.
@@ -163,7 +163,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 
 ## Seattle: permits
 
-[Building Permits](https://cos-data.seattle.gov/d/76t5-zqzr), City of Seattle. Updated 2026-12-28. Verified.
+[Building Permits](https://cos-data.seattle.gov/d/76t5-zqzr), City of Seattle. Updated 2026-12-29. Verified.
 
 - Roles (single): address = `originaladdress1`, date = `issueddate`, status = `statuscurrent`, record_id = `permitnum`, description = `permittypedesc`
 - One row is one permit.
@@ -317,7 +317,7 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 
 ## Cincinnati: food_inspections
 
-[Cincinnati Food Safety Program](https://data.cincinnati-oh.gov/d/rg6p-b3h3), City of Cincinnati. Updated 2026-12-28. Verified.
+[Cincinnati Food Safety Program](https://data.cincinnati-oh.gov/d/rg6p-b3h3), City of Cincinnati. Updated 2026-12-29. Verified.
 
 - Roles (single): address = `address`, business = `business_name`, date = `action_date`, status = `action_status`, record_id = `recordnum_insp`, description = `violation_description`
 - One row is one inspection finding. An inspection has one row for each finding and follow-up.
@@ -422,3 +422,268 @@ Made by `node scripts/verify_registry.mjs --review` on 2026-12-28 22:48 UTC. Row
 | 2026-10-16T09:43:00.000 | CLOSED | 1245852 | OUTSIDE OVERFLOW | 222 ST. LOUIS STREET |
 | 2026-04-23T11:12:00.000 | CLOSED | 1202810 | POTHOLE | 222 ST LOUIS ST |
 | 2026-02-26T09:41:00.000 | CLOSED | 1191219 | POTHOLE | 222 SAINT LOUIS ST |
+
+## Cleveland: violations
+
+[Issued Building Violations](https://data.clevelandohio.gov/datasets/3fbae9a4d11f4af0be19912109c0cbff), Department of Building and Housing. Updated 2026-12-27. Not verified.
+
+- Roles (single): address = `ADDRESS`, date = `FILE_DATE`, status = `RECORD_STATUS`, record_id = `V_PERMIT_ID`, description = `VIOLATION_CITATIONS`
+- One row is one violation notice.
+- Means open: Post&Photo (NC), VN Created & Mailed, Open, Chief Approved, Court Stat, Awaiting Reinspection, Placard Post/Photo, Post&Photo (C), Paralegal to Law, VN Mailed by Clerk, Summons Approved, BBS/BOZA Appeal, Packet to Paralegal from Chief, Filed w/Clerk of Courts, Prosecution Packet to Chief, Demo Packet to Legal, Post&Photo (P), Demo File to Chief, Packet Sent to Legal, Packet to Chief for Revision, Court Date Set, Lockbox Processed, To Inspector for Revision, Prosecution Pkt Created, BBS Appeal, Court Judgment, Demolition Approved, Pending, Packet to Chief for Inspector, BOZA Dismissed, BOZA Denied, Affidavit Requested, Approved for Demo, BBS Appeal Resolved, Demolition Not Approved, Inspections Complete, S/W Packet Sent to Legal, Structure Razed
+- Note: The words that mean open are the ones the city itself marks ACTIVE_VIOLATION = Yes, counted on Dec 28, 2026.
+- Visitors are told: This list starts in 2015.
+- Test "9500 Euclid Ave": pass. exact match, 355 rows, open 4. Matched: 9500 EUCLID AVE, CLEVELAND, OH, 44195-0001 (355)
+
+| FILE_DATE | RECORD_STATUS | V_PERMIT_ID | VIOLATION_CITATIONS | ADDRESS |
+|---|---|---|---|---|
+| 2025-12-11T00:00:00 | Closed | V25040242 | 69[A17.1 8.6.4.7]: PITS SHALL BE KEPT DRY AND CLEAN | 9500 EUCLID AVE, CLEVELAND, OH, 44195-0001 |
+| 2025-12-11T00:00:00 | Closed | V25040240 | 159[C.C.O. 3141.05] RESPONSIBILITY OF OWNER: THE OWNER OF A BUILDING O | 9500 EUCLID AVE, CLEVELAND, OH, 44195-0001 |
+| 2025-12-11T00:00:00 | Closed | V25040239 | 159[C.C.O. 3141.05] RESPONSIBILITY OF OWNER: THE OWNER OF A BUILDING O | 9500 EUCLID AVE, CLEVELAND, OH, 44195-0001 |
+
+## Cleveland: permits
+
+[Issued Building Permits](https://data.clevelandohio.gov/datasets/c08ddeaf2d1e41679a03103ff4e9fe17), Department of Building and Housing. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `PRIMARY_ADDRESS`, date = `ISSUE_DATE`, status = `CURRENT_TASK_STATUS`, record_id = `PERMIT_ID`, description = `WORK_DESCRIPTION`
+- One row is one permit.
+- Means open: not counted
+- Note: The status names the last step of the city's process, so none is counted as active.
+- Visitors are told: This list starts in 2015.
+- Test "9500 Euclid Ave": pass. exact match, 522 rows, open not counted. Matched: 9500 EUCLID AVE, CLEVELAND, OH, 44106 (269); 9500 EUCLID AVE, CLEVELAND, OH, 44195 (178); 9500 EUCLID AVE, CLEVELAND, OH, 44114 (20); 9500 EUCLID AVE, CLEVELAND, OH (14); and 14 more spellings
+
+| ISSUE_DATE | CURRENT_TASK_STATUS | PERMIT_ID | WORK_DESCRIPTION | PRIMARY_ADDRESS |
+|---|---|---|---|---|
+| 2026-12-09T00:00:00 | Inspection Pending | LEL26-052524 | REPAIR Permit for all P cars | 9500 EUCLID AVE, CLEVELAND, OH, 44106 |
+| 2026-12-09T00:00:00 | Inspection Pending | LEL26-052518 | REPAIR Cleveland Clinic Neuro Institute "V ELEVATORS" | 9500 EUCLID AVE, CLEVELAND, OH, 44106 |
+| 2026-11-10T00:00:00 | Inspection Pending | BCH26-047572 | BUILDING PERMIT NO. BCB26-035623 6500 Installed Cost of Ductwork Suppl | 9500 EUCLID AVE, CLEVELAND, OH, 44195 |
+
+## Cleveland: service_requests
+
+[311 Service Requests](https://data.clevelandohio.gov/datasets/7ed7b5f316fc40e99b10dbcffde4ebbe), City of Cleveland. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `address`, date = `requested_datetime`, status = `status_description`, record_id = `service_request_id`, description = `service_name`
+- One row is one service request.
+- Means open: Open
+- Visitors are told: This list starts on February 29, 2024. Older requests are in an archive.
+- Test "10900 Euclid Ave": pass. exact match, 27 rows, open 1. Matched: 10900 Euclid Ave, Cleveland 44106 (25); 10900 Euclid Ave, Cleveland, OH 44106, US (2)
+
+| requested_datetime | status_description | service_request_id | service_name | address |
+|---|---|---|---|---|
+| 2026-10-01T16:28:54 | Open | 202000410046 | Debris in Street | 10900 Euclid Ave, Cleveland, OH 44106, US |
+| 2026-08-18T16:18:14 | Closed | 101000391800 | Traffic Signal Repair | 10900 Euclid Ave, Cleveland 44106 |
+| 2026-07-27T06:51:58 | Closed | 101000374165 | Dead Animal Pickup | 10900 Euclid Ave, Cleveland 44106 |
+
+## Nashville: violations
+
+[Property Standards Requests](https://data.nashville.gov/datasets/038de0cf3d35435c8c563b731265c036), Metro Codes Administration. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `Property_Address`, date = `Date_Received`, status = `Status`, record_id = `Request_Nbr`, description = `Violations_Noted`
+- One row is one property standards request.
+- Means open: OPEN
+- Visitors are told: These are requests to look into a problem, and not each one was found to be a violation. The list covers the last three years.
+- Test "860 Murfreesboro Pike": pass. exact match, 21 rows, open 1. Matched: 860 MURFREESBORO PIKE (21)
+
+| Date_Received | Status | Request_Nbr | Violations_Noted | Property_Address |
+|---|---|---|---|---|
+| 2026-07-23T00:00:00 | OPEN | 26-1485264 | Exterior of Bldgs Insect Screens Nonres,PLUMBING SYSTEMS – GENERAL REQ | 860 MURFREESBORO PIKE |
+| 2026-03-05T00:00:00 | DONE | 26-1467355 | INTERIOR REPAIR | 860 MURFREESBORO PIKE |
+| 2026-02-24T00:00:00 | DONE | 26-1465848 | INTERIOR OF BUILDINGS - SURFACES,INTERIOR REPAIR | 860 MURFREESBORO PIKE |
+
+## Nashville: permits
+
+[Building Permits Issued](https://data.nashville.gov/datasets/2576bfb2d74f418b8ba8c4538e4f729f), Metro Codes Administration. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `Address`, date = `Date_Issued`, record_id = `Permit__`, description = `Permit_Type_Description`
+- One row is one permit.
+- Means open: not counted
+- Visitors are told: The list covers the last three years.
+- Test "2800 Opryland Dr": pass. exact match, 17 rows, open not counted. Matched: 2800 OPRYLAND DR (17)
+
+| Date_Issued | Permit__ | Permit_Type_Description | Address |
+|---|---|---|---|
+| 2026-12-09T00:00:00 | 2026055027 | Building Commercial - Rehab | 2800 OPRYLAND DR |
+| 2026-10-07T00:00:00 | 2026056089 | Building Commercial - Rehab | 2800 OPRYLAND DR |
+| 2026-09-08T00:00:00 | 2026048775 | Building Commercial - Rehab | 2800 OPRYLAND DR |
+
+## Nashville: service_requests
+
+[hubNashville (311) Service Requests](https://data.nashville.gov/datasets/9fe11d5a413240ed968f5c8d71877944), Metro Nashville. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `Address`, date = `Date_Time_Opened`, status = `Status`, record_id = `Request__`, description = `Subrequest_Type`
+- One row is one service request.
+- Means open: New, Assigned, In Progress, Pending, Active, Engineering Review, Pending WO Completion
+- Test "1900 West End Ave": pass. exact match, 1541 rows, open 0. Matched: 1900 West End Ave, Nashville, TN 37203, United States (781); 1900 West End Ave, Nashville, TN 37203, USA (754); 1900 WEST END AVE (3); 1900 West End Ave, Nashville, TN 37203, USA,1900 West End Ave, Nashvil (2); and 1 more spellings
+
+| Date_Time_Opened | Status | Request__ | Subrequest_Type | Address |
+|---|---|---|---|---|
+| 2026-12-26T20:56:02 | Closed | 2367831 | Control Number Request for Towing | 1900 West End Ave, Nashville, TN 37203, USA |
+| 2026-12-12T23:53:27 | Closed | 2359882 | Control Number Request for Towing | 1900 West End Ave, Nashville, TN 37203, USA |
+| 2026-12-05T21:10:30 | Closed | 2354509 | Control Number Request for Towing | 1900 West End Ave, Nashville, TN 37203, USA |
+
+## Baltimore: violations
+
+[Environmental Citations](https://data.baltimorecity.gov/datasets/87f2524498a64caca3cc7e37a3a355f7), Baltimore City Environmental Control Board. Updated 2026-12-25. Not verified.
+
+- Roles (single): address = `ViolationLocation`, date = `ViolationDate`, record_id = `CitationNo`, description = `Description`
+- One row is one citation.
+- Means open: not counted
+- Note: The city marks each citation O, P, V or A and does not say what the letters mean, so the status is not used.
+- Visitors are told: These are fines for things such as trash, weeds and unsafe buildings. The city's building code notices are not in this list, and some fines have no house number.
+- Test "(address removed)": pass. exact match, 49 rows, open not counted. Matched: (address removed) (49)
+
+| ViolationDate | CitationNo | Description | ViolationLocation |
+|---|---|---|---|
+
+## Miami-Dade County: violations
+
+[Code Compliance Violation](https://gis-mdc.opendata.arcgis.com/datasets/da0e434c7a914bb983222393dab2b897), Miami-Dade County. Updated 2026-12-23. Not verified.
+
+- Roles (single): address = `ADDRESS`, date = `CASE_DATE`, status = `STAT_DESC`, record_id = `CASE_NUM`, description = `PROBLEM_DESC`
+- One row is one case.
+- Means open: Open
+- Visitors are told: This list covers only the parts of the county outside its cities, so the City of Miami is not in it.
+- Test "(address removed)": pass. exact match, 93 rows, open 18. Matched: (address removed) (93)
+
+| CASE_DATE | STAT_DESC | CASE_NUM | PROBLEM_DESC | ADDRESS |
+|---|---|---|---|---|
+
+## Charlotte: violations
+
+[Code Enforcement Cases All](https://data.charlottenc.gov/datasets/f1c8670d7b6346ecbe17197a7316fff4), City of Charlotte. Updated on a date the city does not give; its newest record is from 2026-12-28. Not verified.
+
+- Roles (single): address = `FullAddress`, date = `DateCreated`, status = `CaseStatus`, record_id = `CaseNumber`, description = `CaseType`
+- One row is one case.
+- Means open: Open, New
+- Note: The city's server gives no date of the last update, so the date of the newest record stands in for it.
+- Test "5200 Albemarle Rd": pass. exact match, 106 rows, open 0. Matched: 5200 ALBEMARLE RD CHARLOTTE, NC 28212 (106)
+
+| DateCreated | CaseStatus | CaseNumber | CaseType | FullAddress |
+|---|---|---|---|---|
+| 2026-05-11T15:03:03 | Closed | 20260022412 | Nuisance | 5200 ALBEMARLE RD CHARLOTTE, NC 28212 |
+| 2025-09-12T11:01:07 | Closed | 20250050976 | Nuisance | 5200 ALBEMARLE RD CHARLOTTE, NC 28212 |
+| 2025-08-21T09:51:17 | Closed | 20250046410 | Nuisance | 5200 ALBEMARLE RD CHARLOTTE, NC 28212 |
+
+## Detroit: service_requests
+
+[Improve Detroit Issues](https://data.detroitmi.gov/datasets/9f6987d3fd1b4b7a9d1689ab86ef29e8), City of Detroit. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `address`, date = `created_at`, status = `status`, record_id = `issue_id`, description = `request_type`
+- One row is one request.
+- Means open: Open, Acknowledged
+- Test "1001 Woodward Ave": pass. exact match, 17 rows, open 1. Matched: 1001 Woodward Ave (17)
+
+| created_at | status | issue_id | request_type | address |
+|---|---|---|---|---|
+| 2025-02-10T09:07:52 | Closed | 18351152 | Investigate Fire Hydrant Related Issues | 1001 Woodward Ave |
+| 2024-04-08T11:48:56 | Archived | 16359662 | Traffic Sign Issue | 1001 Woodward Ave |
+| 2023-11-26T09:54:42 | Archived | 15660073 | Curbside Solid Waste Issue | 1001 Woodward Ave |
+
+## Louisville: food_inspections
+
+[Restaurant Inspection Scores](https://data.louisvilleky.gov/datasets/469afd1263934cfb878c43bf9bd95d5e), Louisville Metro Public Health and Wellness. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `Address`, date = `InspectionDate`, status = `Grade`, record_id = `InspectionID`, description = `TypeDescription`, business = `EstablishmentName`
+- One row is one inspection.
+- Means open: not counted
+- Visitors are told: The list covers about the last year.
+- Test "700 Central Ave": pass. exact match, 64 rows, open not counted. Matched: 700 CENTRAL AVE (64)
+
+| InspectionDate | Grade | InspectionID | TypeDescription | EstablishmentName | Address |
+|---|---|---|---|---|---|
+| 2026-11-19T00:00:00 | A | 2082444 | FOOD SERVICE | STARTING GATE COURTYARD PREMIUM | 700 CENTRAL AVE |
+| 2026-11-19T00:00:00 | A | 2082442 | FOOD SERVICE | STARTING GATE COURTYARD CONCESSIONS | 700 CENTRAL AVE |
+| 2026-11-06T00:00:00 | A | 2078855 | FOOD SERVICE | FOOD COURT | 700 CENTRAL AVE |
+
+## Louisville: permits
+
+[Active Construction Permits](https://data.louisvilleky.gov/datasets/0251a88cefdc4ab3a0d85943074e6d7b), Department of Codes and Regulations. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `ADDRESS`, date = `ISSUE_DATE`, status = `PERMIT_STATUS`, record_id = `PERMIT_NUMBER`, description = `PERMIT_TYPE`
+- One row is one permit.
+- Means open: Issued
+- Visitors are told: This list holds active permits only, so finished work is missing from it.
+- Test "700 Central Ave": pass. exact match, 28 rows, open 28. Matched: 700 CENTRAL AVE (28)
+
+| ISSUE_DATE | PERMIT_STATUS | PERMIT_NUMBER | PERMIT_TYPE | ADDRESS |
+|---|---|---|---|---|
+| 2026-12-21T00:00:00 | Issued | COM-ELC-26-02373 | Electrical Commercial | 700 CENTRAL AVE |
+| 2026-12-04T00:00:00 | Issued | COM-ELC-26-02309 | Electrical Commercial | 700 CENTRAL AVE |
+| 2026-11-06T00:00:00 | Issued | COM-HVAC-26-01231 | HVAC Commercial | 700 CENTRAL AVE |
+
+## Louisville: service_requests
+
+[Metro 311 Service Requests 2026](https://data.louisvilleky.gov/datasets/8b181a19081441cea3403c7f19816751), Louisville Metro 311. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `address`, date = `requested_datetime`, status = `status_description`, record_id = `service_request_id`, description = `service_name`
+- One row is one service request.
+- Means open: OPEN
+- Visitors are told: This list covers 2026 only.
+- Test "1200 Story Ave": pass. exact match, 71 rows, open 54. Matched: 1200 STORY AVE (71)
+
+| requested_datetime | status_description | service_request_id | service_name | address |
+|---|---|---|---|---|
+| 2026-12-22T00:00:00 | OPEN | SR-NOEM-26-185230 | Odor | 1200 STORY AVE |
+| 2026-11-20T00:00:00 | OPEN | SR-NOEM-26-172713 | Odor | 1200 STORY AVE |
+| 2026-11-20T00:00:00 | OPEN | SR-NOEM-26-173052 | Odor | 1200 STORY AVE |
+
+## Minneapolis: violations
+
+[Case Violations](https://opendata.minneapolismn.gov/datasets/96f3ea4697a64e0abaa2f33853048e0b), City of Minneapolis. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `Display`, date = `Processed_Date`, status = `Status_Violation_Case`, record_id = `Violation_Case_Number`, description = `Violation_Code_Description`
+- One row is one violation. A case with several violations has one row for each.
+- Means open: not counted
+- Note: The status is the case's. The city does not say what Enforce and Assessed mean, so none is counted as open.
+- Test "110 Grant St W": pass. exact match, 132 rows, open not counted. Matched: 110 GRANT ST W (118); 110 GRANT ST W #RAMP (14)
+
+| Processed_Date | Status_Violation_Case | Violation_Case_Number | Violation_Code_Description | Display |
+|---|---|---|---|---|
+| 2026-12-17T13:28:11 | Enforce | CE1412759 | Interior | 110 GRANT ST W |
+| 2026-12-11T13:25:12 | Enforce | CE1412563 | Unit Doors Self-Close And Latch | 110 GRANT ST W |
+| 2026-12-11T13:25:12 | Enforce | CE1412563 | Security Doors | 110 GRANT ST W |
+
+## Minneapolis: permits
+
+[CCS Permits](https://opendata.minneapolismn.gov/datasets/df4bfccbe60b42a6a93fb7bc1fd84cc0), City of Minneapolis. Updated 2026-12-28. Not verified.
+
+- Roles (single): address = `Display`, date = `issueDate`, status = `status`, record_id = `permitNumber`, description = `workType`
+- One row is one permit.
+- Means open: Issued, Open, In Process
+- Test "1000 Nicollet Mall": pass. exact match, 217 rows, open 6. Matched: 1000 NICOLLET MALL (214); 1000 NICOLLET MALL #2ND FL (3)
+
+| issueDate | status | permitNumber | workType | Display |
+|---|---|---|---|---|
+| 2026-11-09T10:59:41 | Issued | BLDG1202567 | Remodel | 1000 NICOLLET MALL |
+| 2026-11-04T12:37:34 | Issued | BLDG1203347 | RoofWind | 1000 NICOLLET MALL |
+| 2026-11-03T09:25:44 | Issued | BLDG1207721 | ComMFDNR | 1000 NICOLLET MALL |
+
+## Minneapolis: food_inspections
+
+[Food Inspections](https://opendata.minneapolismn.gov/datasets/4eea8bf452e34f8c9d9ac07c54c0b4ab), City of Minneapolis. Updated 2026-12-25. Not verified.
+
+- Roles (single): address = `FullAddress`, date = `DateOfInspection`, status = `ViolationStatus`, record_id = `InspectionIDNumber`, description = `FoodCodeText`, business = `BusinessName`
+- One row is one inspection finding. An inspection has one row for each finding.
+- Means open: not counted
+- Test "920 Lake St E": pass. exact match, 738 rows, open not counted. Matched: 920 LAKE ST E #151 (136); 920 LAKE ST E #150 (98); 920 LAKE ST E #152 (78); 920 LAKE ST E #160 S (74); and 12 more spellings
+
+| DateOfInspection | ViolationStatus | InspectionIDNumber | FoodCodeText | BusinessName | FullAddress |
+|---|---|---|---|---|---|
+| 2026-11-24T12:00:00 |  | 4095377 |  | THE KITCHEN BY BAKED BRAND | 920 LAKE ST E #151 |
+| 2026-11-24T12:00:00 |  | 4095377 |  | THE KITCHEN BY BAKED BRAND | 920 LAKE ST E #151 |
+| 2026-11-24T12:00:00 | Observed | 4095377 | Post a sign at all handwashing sinks used by employees to remind them  | THE KITCHEN BY BAKED BRAND | 920 LAKE ST E #151 |
+
+## Raleigh: permits
+
+[Building Permits](https://data.raleighnc.gov/datasets/bdfad82b15344d37beb28d7f90b6c4be), City of Raleigh. Updated 2026-12-27. Not verified.
+
+- Roles (single): address = `originaladdress1`, date = `applieddate`, status = `statuscurrentmapped`, record_id = `permitnum`, description = `workclass`
+- One row is one permit.
+- Means open: Permit Issued
+- Visitors are told: The date is the day of the application. Plumbing, electrical and mechanical permits are not in this list.
+- Test "3000 New Bern Ave": pass. exact match, 350 rows, open 10. Matched: 3000 NEW BERN AVE (333); 3000 New Bern Ave (11); 3000 New Bern Ave UNIT 1 (3); 3000 NEW BERN AVE G100 (1); and 2 more spellings
+
+| applieddate | statuscurrentmapped | permitnum | workclass | originaladdress1 |
+|---|---|---|---|---|
+| 2026-12-01T08:21:37 | n/a | BLDNR-057355-2026 | Alteration/Repairs | 3000 New Bern Ave SRGRY |
+| 2026-07-13T07:54:29 | Permit Finaled | BLDNR-033755-2026 | Alteration/Repairs | 3000 New Bern Ave |
+| 2025-11-25T14:21:12 | Permit Issued | BLDNR-053682-2025 | Alteration/Repairs | 3000 New Bern Ave |

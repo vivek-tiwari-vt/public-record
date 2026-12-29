@@ -7,7 +7,8 @@
 import portalData from "../data/portals.json" with { type: "json" };
 import registryData from "../data/registry.json" with { type: "json" };
 import { parseAddress, typedArea } from "./address.js";
-import { getJson, getRows, listsPeople, lookupAddress, namesPerson, PortalError, queryUrl, shownColumns } from "./lookup.js";
+import { listsPeople, lookupAddress, namesPerson, shownColumns } from "./lookup.js";
+import { getJson, getRows, PortalError, portalOf, queryUrl } from "./portals.js";
 
 // search: the names cities give the topic. about: what a dataset's name must say. kind: a name that is
 // enough when the publisher's own description says the rest, as for Cambridge's "Sanitary Inspections".
@@ -30,8 +31,10 @@ const MAX_BYTES = 60000;
 const MAX_SPELLINGS = 5;
 const STATES = Object.fromEntries("AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming".split(",").map(state => [state.slice(3).toUpperCase(), state.slice(0, 2)]));
 
-const covered = portalData.portals.filter(portal => portal.place);
 const approved = registryData.entries.filter(entry => entry.verified);
+// The catalog this site searches lists only Socrata portals. A place on ArcGIS has its approved lists and nothing else.
+const covered = portalData.portals.filter(portal => portal.place && (portal.kind !== "arcgis" || approved.some(entry => entry.portal === portal.domain)));
+const notCovered = Object.entries(NOT_COVERED).filter(([place]) => !covered.some(portal => portal.place === place));
 const plain = text => String(text ?? "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
 const short = (text, length = MAX_TEXT) => (text.length > length ? `${text.slice(0, length - 1)}…` : text);
 const refuse = (reason, more = {}) => ({ ok: false, reason, ...more });
@@ -41,7 +44,7 @@ const day = time => new Date(time).toISOString().slice(0, 10);
 export const lookupPlaces = () => [...Map.groupBy(approved, entry => entry.place)].map(([place, entries]) => ({ place, topics: entries.map(entry => entry.topic) }));
 
 /** Every place whose portal can be searched. */
-export const coveredPlaces = () => covered.map(portal => portal.place).sort();
+export const coveredPlaces = () => covered.filter(portal => portal.kind !== "arcgis").map(portal => portal.place).sort();
 
 const menuEntry = ([place, state]) => ({ place, label: !state || /\bState\b/.test(place) ? place : `${place}, ${state}` });
 
@@ -55,9 +58,10 @@ export function placeGroups() {
   const hasLookup = new Set(approved.map(entry => entry.portal));
   const groups = Object.groupBy(covered, portal => (hasLookup.has(portal.domain) ? "checked" : "searchable"));
   const list = portals => portals.map(portal => menuEntry([portal.place, portal.state])).sort(byName);
-  return { checked: list(groups.checked), searchable: list(groups.searchable), outside: Object.entries(NOT_COVERED).map(menuEntry).sort(byName) };
+  return { checked: list(groups.checked), searchable: list(groups.searchable), outside: notCovered.map(menuEntry).sort(byName) };
 }
 
+const checkedLabels = portal => approved.filter(item => item.portal === portal.domain).map(item => TOPICS[item.topic].label).join(", ");
 const approvedDataset = (portal, id) => approved.find(entry => entry.portal === portal && entry.dataset_id === id);
 
 /**
@@ -82,7 +86,7 @@ export function findPlace(text) {
     return (2 * [...wanted].filter(pair => has.has(pair)).length) / (wanted.size + has.size || 1);
   }));
   const nearest = covered.map(portal => [score(portal), portal.place]).filter(([value]) => value > 0.4).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, place]) => place);
-  const known = Object.keys(NOT_COVERED).some(city => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
+  const known = notCovered.some(([city]) => plain(city) === typed.replace(/ [A-Z]{2}$/, ""));
   return {
     reason: `${known ? `${text} does not publish its records in the catalog this site reads` : `This site does not cover "${short(String(text ?? ""), 60)}"`}.${nearest.length ? ` The closest names it covers: ${nearest.join(", ")}.` : ""}`,
     nearest,
@@ -96,17 +100,14 @@ function card(portal, id, view, entry) {
     publisher: entry?.publisher ?? view.attribution ?? portal,
     portal,
     dataset_id: id,
-    url: `https://${portal}/d/${id}`,
+    url: portalOf(entry ?? {}).page({ portal, dataset_id: id }),
     updated: view.rowsUpdatedAt ? day(view.rowsUpdatedAt * 1000) : null,
+    ...(view.newestRecord ? { newest_record: view.newestRecord } : {}),
     verified: Boolean(entry),
   };
 }
 
-async function readView(portal, id) {
-  const view = await getJson(`https://${portal}/api/views/${id}.json`);
-  if (!Array.isArray(view.columns)) throw new PortalError("The city's data portal did not describe this dataset.");
-  return view;
-}
+const readView = (portal, id) => portalOf(approvedDataset(portal, id) ?? {}).view(approvedDataset(portal, id) ?? { portal, dataset_id: id });
 
 /** What a visitor must know about an approved dataset before reading its records. */
 const cautions = ({ caution, roles }) => [
@@ -115,9 +116,9 @@ const cautions = ({ caution, roles }) => [
   roles.record_id ? null : "This list has no record numbers.",
 ].filter(Boolean);
 
-function ageWarning(updated) {
-  const age = Math.floor((Date.now() - Date.parse(updated)) / DAY);
-  return age > OLD_AFTER ? [`This dataset was last updated ${age} days ago, on ${updated}. Newer records may be missing.`] : [];
+function ageWarning({ updated, newest_record: newest }) {
+  const age = Math.floor((Date.now() - Date.parse(updated ?? newest)) / DAY);
+  return age > OLD_AFTER ? [`${updated ? "This dataset was last updated" : "The newest record in this dataset is from"} ${age} days ago, on ${updated ?? newest}. Newer records may be missing.`] : [];
 }
 
 /** Turn a portal's failure into a plain reason. Anything else is a bug and is thrown. */
@@ -195,8 +196,9 @@ export const findDatasets = ({ place, topic, keywords = "", skip_verified = fals
   const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
   if (entry && !skip_verified) {
     const dataset = card(entry.portal, entry.dataset_id, await readView(entry.portal, entry.dataset_id), entry);
-    return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset.updated) };
+    return { ok: true, place: portal.place, verified: true, datasets: [dataset], warnings: ageWarning(dataset) };
   }
+  if (portal.kind === "arcgis") return refuse(`This site has checked only these lists for ${portal.place}: ${checkedLabels(portal)}. It cannot search the others there.`, { portal_url: `https://${portal.domain}` });
   if (!TOPICS[topic] && !words) return refuse("Say what to look for, such as parking tickets or tree trimming.");
   const { datasets, checked, withheld } = await searchCatalog(portal, topic, words);
   const known = checked ? `This site has already checked ${checked.name}. Use the address lookup for ${TOPICS[checked.topic].label} in ${portal.place}.` : "";
@@ -213,9 +215,10 @@ const usableColumns = (view, entry) => {
 
 const ABOUT_PEOPLE = "This dataset may describe individual people, so this site does not read it.";
 
-/** Accept only a portal from the list and an ID in Socrata's form. */
+/** Accept only a portal from the list, and a dataset that is approved or has an ID in Socrata's form. */
 function datasetProblem({ portal, dataset_id: id }) {
-  if (!covered.some(({ domain }) => domain === portal)) return "This site does not know that portal. Use the portal and dataset_id that find_datasets returned.";
+  if (approvedDataset(portal, id)) return null;
+  if (!covered.some(({ domain, kind }) => domain === portal && kind !== "arcgis")) return "This site does not know that portal. Use the portal and dataset_id that find_datasets returned.";
   return /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(id) ? null : "That is not a dataset ID. Use the dataset_id that find_datasets returned.";
 }
 
@@ -238,7 +241,7 @@ export const describeDataset = ({ portal, dataset_id: id }, isChosen = () => fal
     // Free text can name people, so only short repeated values are listed.
     common_values: !readable ? [] : (column.cachedContents?.top ?? []).filter(({ item, count }) => typeof item === "string" && item.length <= 40 && Number(count) > 20).slice(0, 8).map(({ item }) => item),
   }));
-  const warnings = [...ageWarning(dataset.updated), ...(entry ? cautions(entry) : [])];
+  const warnings = [...ageWarning(dataset), ...(entry ? cautions(entry) : [])];
   if (!readable) warnings.push("Nobody has checked this dataset for this site. The visitor must choose it before any record or value is read.");
   return { ok: true, dataset, verified: dataset.verified, columns, warnings };
 });
@@ -263,8 +266,8 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   if (!portal) return refuse(reason, { nearest });
   const entry = approved.find(item => item.portal === portal.domain && item.topic === topic);
   if (!entry) {
-    const topics = approved.filter(item => item.portal === portal.domain).map(item => TOPICS[item.topic].label);
-    return refuse(`This site has no checked dataset of ${TOPICS[topic]?.label ?? topic} for ${portal.place}.${topics.length ? ` It has: ${topics.join(", ")}.` : ""}`, { not_verified: true });
+    const has = checkedLabels(portal);
+    return refuse(`This site has no checked dataset of ${TOPICS[topic]?.label ?? topic} for ${portal.place}.${has ? ` It has: ${has}.` : ""}`, { not_verified: true });
   }
   // "Brooklyn" as the place says which borough the address is in.
   const borough = entry.areas?.find(area => plain(place).replace(/^THE /, "") === plain(area));
@@ -279,7 +282,7 @@ export const lookUp = ({ place, topic, address, year, mentions = [] }) => answer
   const found = await lookupAddress(entry, typed, { limit: MAX_ROWS, year, mentions });
   const dataset = card(entry.portal, entry.dataset_id, view, entry);
   if (!found.ok) return { ...found, dataset };
-  const warnings = [...ageWarning(dataset.updated), ...cautions(entry)];
+  const warnings = [...ageWarning(dataset), ...cautions(entry)];
   if (found.open !== null && found.by_status["(blank)"]) warnings.push(`${found.by_status["(blank)"]} of these records have no status, so the open count may be too low.`);
   if (!found.total && found.address_total) warnings.push(`None of the ${found.address_total} records at this address ${[mentions.length ? `say ${mentions.join(" or ")}` : "", year ? `are from ${year}` : ""].filter(Boolean).join(" and ")}.${mentions.length ? " The city may use other words." : ""}`);
   else if (!found.total) warnings.push("No matching records were found. That does not prove there are none: the city may write this address in another way. Try the house number and street name only, or write the street name with or without a space.");
@@ -330,6 +333,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   if (problem) return refuse(problem);
   const entry = approvedDataset(portal, id);
   if (!entry && !isChosen(portal, id)) return refuse("Nobody has checked this dataset for this site, and the visitor has not chosen it. Nothing was read. The visitor must choose it on the Public Record page first.", { needs_choice: true, verified: false });
+  if (entry?.service) return refuse(`This site reads ${entry.name} for one address at a time. Use the address lookup.`);
   if (!filters?.length) return refuse("Give at least one filter. This site never reads a whole dataset.");
   const view = await readView(portal, id);
   if (!entry && listsPeople(view.name, view.columns)) return refuse(ABOUT_PEOPLE);
@@ -360,7 +364,7 @@ export const queryDataset = ({ portal, dataset_id: id, filters, order_by: orderB
   }
   const total = Number(count[0]?.n);
   if (!Number.isFinite(total)) throw new PortalError("The city's data portal did not send a count.");
-  const warnings = [...ageWarning(dataset.updated), ...(entry ? cautions(entry) : [])];
+  const warnings = [...ageWarning(dataset), ...(entry ? cautions(entry) : [])];
   if (!entry) warnings.push("Nobody has checked this dataset for this site. Say so in the answer.");
   if (!total) warnings.push("No matching records were found. That does not prove there are none.");
   return { ok: true, verified: Boolean(entry), dataset, total, ...(rows ? { columns: select.map(name => ({ column: name, name: byName.get(name)?.name ?? name })), rows } : {}), warnings, queries };
